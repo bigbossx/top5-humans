@@ -100,16 +100,16 @@ npm run build  # → dist/
 
 ```
 data/                  数据源（见上文）
-build_data.py          统计入口：数据源里的 chat.json + profile.json → recap.json
-recap/                 统计逻辑：lark / group 是群像版，chat_parsers / duo 是双人版
 examples/              虚构的示例数据源和生成脚本
-templates/duo/         双人版模板（单文件，支持微信 / QQ / CSV 导出）
-web/
+tools/                 生成数据的工具（只在更新 recap.json 时用到，网页构建不依赖它）
+  build_data.py        入口：数据源里的 chat.json + profile.json → recap.json
+  recap/               lark 解析群聊导出，group 做统计和颁奖
+web/                   网页
   index.html
   src/
     main.ts            启动：组装风格、音乐、翻页和各页
     config.ts          站点文案（默认值 + profile.site 覆盖）
-    types/recap.ts     数据结构定义（和 recap/group.py 的输出对应）
+    types/recap.ts     数据结构定义（和 tools/recap/group.py 的输出对应）
     data/              读取数据源里的 recap.json
     theme/             风格定义、风格切换、背景配色换算
     audio/             BGM 播放器、Web Audio 合成器和合成曲

@@ -1,4 +1,4 @@
-"""群像版：解析飞书 / Lark 群聊导出（lark-cli im +chat-messages-list --format json 的输出格式）"""
+"""解析飞书 / Lark 群聊导出（lark-cli im +chat-messages-list --format json 的输出格式）"""
 import json
 import re
 from collections import Counter

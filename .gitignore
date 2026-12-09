@@ -12,4 +12,3 @@ data/cards.json
 data/senders.json
 examples/demo/chat.json
 examples/demo/cards.json
-templates/duo/data.js

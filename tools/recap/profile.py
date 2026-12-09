@@ -31,16 +31,8 @@ def resolve(profile, rel):
 
 
 def write_json(data, path):
-    """群像版：写成 JSON，前端按 RecapData 类型直接 import"""
+    """写成 JSON，前端按 web/src/types/recap.ts 里的 RecapData 类型直接 import"""
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write("\n")
-
-
-def write_data_js(data, path, note):
-    """双人版模板（templates/duo）用 <script src="data.js"> 读全局变量"""
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(f"// 由 build_data.py 生成{note}，可以手动微调\nwindow.DATA = ")
-        json.dump(data, f, ensure_ascii=False, indent=2)
-        f.write(";\n")

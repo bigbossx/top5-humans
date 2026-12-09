@@ -1,4 +1,4 @@
-"""各模块共用的小工具：时间解析、短句归一化、比例"""
+"""各模块共用的小工具：停用词、时间解析、短句归一化"""
 import datetime as dt
 import re
 
@@ -27,11 +27,3 @@ def normalize(text):
     t = re.sub(r"(.)\1{3,}", r"\1\1\1\1", t)  # 哈哈哈哈哈哈 → 哈哈哈哈
     t = re.sub(r"[!！~～。.，,？?]+$", "", t)
     return t
-
-
-def pct(a, b):
-    tot = a + b
-    if not tot:
-        return 50, 50
-    x = round(a / tot * 100)
-    return x, 100 - x

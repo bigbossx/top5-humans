@@ -1,7 +1,7 @@
 import type { Member, MemberKey, RecapData } from "../types/recap";
 
 /**
- * 数据源目录里的 recap.json（由 build_data.py 生成，目录见 vite.config.ts）。
+ * 数据源目录里的 recap.json（由 tools/build_data.py 生成，目录见 vite.config.ts）。
  * 构建时打包进 JS，打开页面不用再请求数据。
  */
 import raw from "@data/recap.json";

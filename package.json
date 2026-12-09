@@ -7,8 +7,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "data": "python3 build_data.py --source ${RECAP_DATA:-data}",
-    "demo": "python3 examples/make_demo_chat.py && python3 build_data.py --source examples/demo"
+    "data": "python3 tools/build_data.py --source ${RECAP_DATA:-data}",
+    "demo": "python3 examples/make_demo_chat.py && python3 tools/build_data.py --source examples/demo"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

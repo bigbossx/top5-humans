@@ -1,4 +1,4 @@
-"""群像版统计：成员画像、奖项、月度、线下局、牌局、温度……"""
+"""群聊统计：成员画像、奖项、月度、线下局、牌局、温度……"""
 import datetime as dt
 import json
 import re

@@ -1,5 +1,5 @@
 /**
- * 页面数据契约：由 build_data.py（recap/group.py）生成 web/src/data/recap.json。
+ * 页面数据契约：由 tools/build_data.py（tools/recap/group.py）生成，写在数据源目录的 recap.json。
  * 改了 Python 输出结构，这里要同步改。
  */
 
