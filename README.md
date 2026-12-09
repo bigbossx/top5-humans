@@ -125,6 +125,10 @@ web/                   网页
     styles/            基础样式和 5 套风格的样式
 ```
 
+## 参与贡献
+
+Fork 后提 Pull Request，流程见 [CONTRIBUTING.md](CONTRIBUTING.md)；用 AI 编码助手改代码时，它会读 [AGENTS.md](AGENTS.md)。
+
 ## 调试
 
 地址后面加参数：`#p=3` 直接打开第 4 页，`#still` 关闭动画，`#t=film` 指定风格，可以组合使用，例如 `#t=ink&p=10&still`。
