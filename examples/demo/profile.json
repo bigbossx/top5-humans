@@ -1,0 +1,119 @@
+{
+  "year": 2026,
+  "asOf": "2026-12-31",
+  "group": {
+    "name": "周五干饭小分队",
+    "created": "2026-03-01",
+    "createdBy": "Momo",
+    "createdNote": "Momo 拉起了这个群"
+  },
+  "members": [
+    {
+      "key": "momo",
+      "name": "Momo",
+      "color": "#ffd36e",
+      "ids": [
+        "u_momo"
+      ]
+    },
+    {
+      "key": "leo",
+      "name": "Leo",
+      "color": "#5ee0d6",
+      "ids": [
+        "u_leo"
+      ]
+    },
+    {
+      "key": "kiki",
+      "name": "Kiki",
+      "color": "#ff8fb1",
+      "ids": [
+        "u_kiki"
+      ]
+    },
+    {
+      "key": "bubu",
+      "name": "Bubu",
+      "color": "#9d8cff",
+      "ids": [
+        "u_bubu"
+      ]
+    }
+  ],
+  "awardMinMessages": 50,
+  "poem": "谢谢你们，让普通的日子都有了回声。",
+  "stories": [
+    {
+      "date": "2026.03.14",
+      "title": "第一顿火锅",
+      "tags": [
+        "干饭"
+      ],
+      "text": "建群两周后的第一次线下，四个人点了六盘毛肚。"
+    },
+    {
+      "date": "2026.05.02",
+      "title": "说走就走的海边",
+      "tags": [
+        "出城"
+      ],
+      "text": "早上八点临时决定去看海，晚上十点才到家。"
+    },
+    {
+      "date": "2026.07.19",
+      "title": "KTV 麦霸之夜",
+      "tags": [
+        "唱K"
+      ],
+      "text": "Leo 一个人唱了二十首，其他人负责摇铃。"
+    },
+    {
+      "date": "2026.09.27",
+      "title": "露营遇上大雨",
+      "tags": [
+        "露营",
+        "干饭"
+      ],
+      "text": "帐篷搭好五分钟就开始下雨，最后在车里吃完了烧烤。"
+    },
+    {
+      "date": "2026.12.12",
+      "title": "年末聚餐",
+      "tags": [
+        "干饭"
+      ],
+      "text": "约定明年还要一起去更多地方。"
+    }
+  ],
+  "tagIcons": {
+    "干饭": "🍜",
+    "唱K": "🎤",
+    "出城": "🚗",
+    "露营": "⛺",
+    "麻将": "🀄"
+  },
+  "offlineNote": "",
+  "extraAwards": [
+    {
+      "title": "年度麦霸",
+      "winner": "leo",
+      "desc": "7.19 一个人唱了二十首"
+    },
+    {
+      "title": "最佳组织者",
+      "winner": "momo",
+      "desc": "每次聚会都是 Momo 拍板"
+    }
+  ],
+  "cards": {
+    "file": "cards.json",
+    "alias": {
+      "Momo": "momo",
+      "Leo": "leo",
+      "Kiki": "kiki",
+      "Bubu": "bubu"
+    },
+    "game": "麻将"
+  }
+}

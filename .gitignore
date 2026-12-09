@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vercel/
+.DS_Store
+__pycache__/
+preview/
+raw/
+
+# 数据源里的原始导出：只在本地生成 recap.json 时用到
+data/chat.json
+data/cards.json
+data/senders.json
+examples/demo/chat.json
+examples/demo/cards.json
+templates/duo/data.js

@@ -1,0 +1,214 @@
+/* 版式和组件。颜色都走 CSS 变量，5 套风格在 themes.css 里覆盖 */
+:root{
+  --ink:#f4f1ff; --mute:rgba(244,241,255,.62); --fg:255,255,255;
+  --a:#7c6cff; --b:#ff8fb1; --c:#5ee0d6; --gold:#ffd36e;
+  --base:#0b0a24; --outer:#07061a;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;
+  --hfont:var(--sans);
+  --big:linear-gradient(120deg,#fff,var(--b) 40%,var(--gold) 70%,var(--c));
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--outer);color:var(--ink);font-family:var(--sans);overflow:hidden;transition:background .6s}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+#app{position:relative;width:100%;max-width:430px;height:100dvh;margin:0 auto;overflow:hidden;background:var(--base)}
+@media (min-width:600px){
+  body{display:flex;align-items:center;justify-content:center}
+  #app{height:min(900px,94vh);border-radius:36px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 10px #16152e}
+}
+.pages{position:absolute;inset:0;transition:transform .9s cubic-bezier(.7,0,.2,1);counter-reset:ex}
+.page{position:absolute;left:0;width:100%;height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;display:flex;flex-direction:column;padding:64px 26px 70px;counter-increment:ex}
+.page::-webkit-scrollbar{display:none}
+.page::before,.page::after{content:"";flex:1 0 0}
+/* 外层裁剪，模糊层超出的部分不计入页面滚动高度，否则内容放得下也会先滚背景 */
+.bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;inset:-20%;filter:blur(40px);opacity:.9}
+/* 内容不许被 flex 压扁（卡片 overflow:hidden 会把底部裁掉），放不下就交给页面滚动 */
+.page>*:not(.bg){position:relative;z-index:1;flex-shrink:0}
+
+/* 镭射光栅质感 */
+.holo{position:relative;border-radius:22px;padding:20px;background:rgba(var(--fg),.06);
+  border:1px solid rgba(var(--fg),.14);backdrop-filter:blur(14px);overflow:hidden}
+.holo::before{content:"";position:absolute;inset:-50%;z-index:-1;opacity:.35;
+  background:conic-gradient(from 0deg,#ff8fb1,#ffd36e,#5ee0d6,#7c6cff,#ff8fb1);
+  animation:spin 8s linear infinite;mix-blend-mode:screen;filter:blur(30px)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.rv{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--d,0)*1s + .35s)}
+.page.on .rv{opacity:1;transform:none}
+
+.kicker{font-size:13px;letter-spacing:.2em;color:var(--mute);margin-bottom:12px}
+h1{font-size:40px;line-height:1.15;font-weight:800;letter-spacing:.02em;font-family:var(--hfont)}
+h2{font-size:25px;line-height:1.35;font-weight:700;font-family:var(--hfont)}
+p.t{font-size:15px;line-height:1.8;color:var(--mute)}
+.big{font-size:72px;font-weight:900;line-height:1;letter-spacing:-.02em;font-family:var(--hfont);
+  background:var(--big);-webkit-background-clip:text;background-clip:text;color:transparent}
+.unit{font-size:17px;font-weight:600;margin-left:6px;color:var(--ink)}
+.hl{color:var(--gold);font-weight:700}
+.gap{height:16px}.gap2{height:30px}
+
+/* 小角色：每人一个 */
+.cast{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;row-gap:30px}
+.blob{--s:54px;width:var(--s);height:var(--s);position:relative;flex:none;animation:bob 2.6s ease-in-out infinite;
+  background:radial-gradient(circle at 30% 30%,#fff9,var(--col) 55%);border-radius:46% 54% 50% 50%/55% 50% 50% 45%}
+.blob.s1{border-radius:50% 50% 46% 54%/50% 58% 42% 50%}
+.blob.s2{border-radius:58% 42% 50% 50%/50% 50% 50% 50%}
+.blob.s3{border-radius:44% 56% 60% 40%/52% 46% 54% 48%}
+.blob.gone{opacity:.45;filter:grayscale(.3)}
+.blob i{position:absolute;top:40%;width:6px;height:8px;border-radius:50%;background:#1a1536;animation:blink 4s infinite}
+.blob i:first-child{left:31%}.blob i:nth-child(2){right:31%}
+.blob b{position:absolute;bottom:-19px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute);white-space:nowrap;font-weight:500}
+@keyframes bob{50%{transform:translateY(-7px) rotate(-3deg)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+
+.cta{margin-top:36px;padding:14px 32px;border-radius:999px;font-size:17px;font-weight:700;
+  background:linear-gradient(90deg,var(--a),var(--b));box-shadow:0 10px 30px rgba(124,108,255,.45);align-self:flex-start}
+a.cta{color:#fff}
+.cta.ghost{background:rgba(var(--fg),.1);box-shadow:none;border:1px solid rgba(var(--fg),.25)}
+
+/* 时间线 */
+.tl{margin-top:22px;border-left:2px solid rgba(var(--fg),.2);padding-left:18px;display:flex;flex-direction:column;gap:14px}
+.tl div{position:relative;font-size:15px}
+.tl div::before{content:"";position:absolute;left:-24px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.tl span{display:block;font-size:12px;color:var(--mute);letter-spacing:.08em}
+
+/* 柱状图（月份 / 小时 / 星期共用） */
+.bars{display:flex;align-items:flex-end;gap:5px;height:170px;margin-top:18px}
+.bars.sm{height:110px;gap:4px}
+.bars .mo{flex:1;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars .bar{width:100%;border-radius:7px 7px 3px 3px;background:linear-gradient(to top,var(--a),var(--b));
+  height:0;transition:height 1s cubic-bezier(.2,.8,.2,1);opacity:.5}
+.bars .mo.sel .bar{opacity:1;box-shadow:0 0 16px var(--b)}
+.bars span{font-size:10px;color:var(--mute)}
+.bars .mo.sel span{color:var(--ink);font-weight:700}
+
+/* 关键词气泡 */
+.bubbles{position:relative;height:320px;margin-top:10px}
+.bub{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-weight:700;background:rgba(var(--fg),.08);border:1px solid rgba(var(--fg),.2);backdrop-filter:blur(6px);
+  animation:float 5s ease-in-out infinite;transition:background .3s}
+.bub.sel{background:rgba(255,211,110,.25);border-color:var(--gold)}
+@keyframes float{50%{translate:0 -10px}}
+.story{min-height:50px;font-size:15px;line-height:1.7;margin-top:8px}
+
+/* 年度之最 */
+.best{transition:transform .5s,opacity .3s}
+.best.flip{transform:rotateY(90deg);opacity:0}
+.best .date{font-size:13px;color:var(--mute);letter-spacing:.1em}
+.best .title{font-size:24px;font-weight:800;margin:10px 0}
+.row{display:flex;gap:12px;margin-top:20px}
+
+/* 群外的我们 */
+.tagGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.tagGrid div{border-radius:14px;padding:10px 4px;text-align:center;background:rgba(var(--fg),.07);border:1px solid rgba(var(--fg),.12)}
+.tagGrid i{display:block;font-style:normal;font-size:20px}
+.tagGrid b{display:block;font-size:22px;font-weight:900;margin-top:2px}
+.tagGrid span{font-size:11px;color:var(--mute)}
+.special{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:16px}
+.special div{display:flex;align-items:center;gap:7px;font-size:13px}
+.special .dot{width:16px;height:16px;border-radius:50%;flex:none;background:radial-gradient(circle at 30% 30%,#fff9,var(--col) 55%)}
+.special span:last-child{color:var(--mute);margin-left:auto}
+
+/* 故事卡 */
+.scard{margin-top:18px;min-height:250px;transition:transform .4s,opacity .25s;touch-action:pan-y}
+.scard.flip{transform:rotateY(90deg);opacity:0}
+.scard .date{font-size:13px;color:var(--mute);letter-spacing:.1em}
+.scard .title{font-size:22px;font-weight:800;margin:8px 0}
+.scard .tags{display:flex;gap:6px;flex-wrap:wrap}
+.sdots{display:flex;gap:4px;justify-content:center;margin-top:12px}
+.sdots i{width:6px;height:6px;border-radius:50%;background:rgba(var(--fg),.25);transition:.3s}
+.sdots i.on{width:18px;border-radius:3px;background:var(--gold)}
+
+/* 牌桌 */
+.board{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.board>div{display:grid;grid-template-columns:18px 60px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center}
+.board .dot{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff9,var(--col) 55%)}
+.board .nm{font-size:14px;font-weight:700}
+.board .track{height:10px;border-radius:99px;background:rgba(var(--fg),.08);overflow:hidden}
+.board .track i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--col),#fff8);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.board .track i.neg{background:rgba(var(--fg),.3)}
+.board b{font-size:16px;font-weight:800;text-align:right}
+.board small{grid-column:2/5;font-size:11px;color:var(--mute)}
+
+/* 颁奖 */
+.awards{display:flex;flex-direction:column;gap:7px;margin-top:16px}
+.aw{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(var(--fg),.06);
+  border:1px solid rgba(var(--fg),.1);text-align:left;transition:background .3s,border-color .3s}
+.aw.sel{background:rgba(255,211,110,.16);border-color:var(--gold)}
+.aw .dot{width:26px;height:26px;border-radius:50%;flex:none;background:radial-gradient(circle at 30% 30%,#fff9,var(--col) 55%)}
+.aw .n{flex:1;font-size:15px;font-weight:700}
+.aw .w{font-size:13px;color:var(--mute)}
+.aw .w b{color:var(--ink);font-weight:700;margin-left:4px}
+.award-detail{margin-top:12px;min-height:66px;font-size:14px;line-height:1.7}
+.award-detail .podium{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;color:var(--mute);font-size:13px}
+.award-detail .podium span{white-space:nowrap}
+
+/* 成员卡 */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(var(--fg),.08);border:1px solid rgba(var(--fg),.15)}
+.chip.sel{background:var(--col);color:#1a1536;border-color:transparent}
+.mcard{margin-top:16px;transition:transform .4s,opacity .25s}
+.mcard.flip{transform:rotateY(90deg);opacity:0}
+.mcard .head{display:flex;align-items:center;gap:16px}
+.mcard .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:linear-gradient(90deg,var(--gold),var(--b));color:#2a1631}
+.tag.gray{background:rgba(var(--fg),.15);color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:18px}
+.grid div{font-size:12px;color:var(--mute)}
+.grid b{display:block;font-size:22px;color:var(--ink);font-weight:800;margin-top:2px}
+.grid b small{font-size:12px;font-weight:500;margin-left:3px;color:var(--mute)}
+
+/* 搭子 */
+.pair{display:flex;justify-content:center;align-items:center;gap:22px;margin:26px 0 10px}
+.pair .heart{font-size:30px;animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{30%{transform:scale(1.3)}60%{transform:scale(1)}}
+
+/* 温度计 */
+.thermo{display:flex;gap:24px;align-items:flex-end;margin-top:24px}
+.tube{width:34px;height:240px;border-radius:20px;background:rgba(var(--fg),.08);border:1px solid rgba(var(--fg),.2);position:relative;overflow:hidden;flex:none}
+.tube i{position:absolute;bottom:0;left:0;right:0;height:0;background:linear-gradient(to top,var(--b),var(--gold));transition:height 2s cubic-bezier(.2,.8,.2,1)}
+.badge{display:inline-block;padding:8px 16px;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--b));color:#2a1631;font-weight:800;font-size:15px;margin-top:14px}
+
+/* 手串 */
+.ring{position:relative;width:280px;height:280px;margin:26px auto 0}
+.bead{position:absolute;width:34px;height:34px;border-radius:50%;left:50%;top:50%;margin:-17px;
+  box-shadow:inset -6px -8px 14px rgba(0,0,0,.35),inset 6px 6px 10px rgba(255,255,255,.5),0 0 16px currentColor;
+  transform:rotate(var(--r)) translateY(-112px) scale(0);transition:transform .7s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(var(--i)*.1s + .4s)}
+.page.on .bead{transform:rotate(var(--r)) translateY(-112px) scale(1)}
+.bead.miss{background:rgba(var(--fg),.08)!important;box-shadow:inset 0 0 0 1px rgba(var(--fg),.25);color:transparent}
+.ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+
+.poster-img{width:100%;max-height:52vh;object-fit:contain;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+
+/* 顶部 UI */
+.progress{position:absolute;top:16px;left:20px;right:70px;display:flex;gap:3px;z-index:5}
+.progress i{flex:1;height:3px;border-radius:2px;background:rgba(var(--fg),.2);overflow:hidden}
+.progress i::after{content:"";display:block;height:100%;width:0;background:var(--ink);transition:width .5s}
+.progress i.done::after{width:100%}
+#music{position:absolute;top:8px;right:14px;z-index:6;width:40px;height:40px;border-radius:50%;
+  background:radial-gradient(circle,#222 22%,#111 23%,#333 60%,#111 61%);border:2px solid rgba(var(--fg),.3)}
+#music.play{animation:spin 3s linear infinite}
+#music::after{content:"";position:absolute;inset:15px;border-radius:50%;background:var(--b)}
+.hint{position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);z-index:5;animation:hint 1.8s ease-in-out infinite;pointer-events:none}
+.hint::before{content:"⌃";display:block;font-size:18px;line-height:1}
+@keyframes hint{50%{transform:translateY(-8px);opacity:.5}}
+.toast{position:absolute;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;z-index:9;padding:10px 16px;border-radius:999px;
+  background:rgba(var(--fg),.14);backdrop-filter:blur(10px);font-size:13px;transition:.4s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.theme-btn{margin-top:16px;align-self:flex-start;font-size:13px;color:var(--mute);padding:6px 0;letter-spacing:.04em}
+.theme-btn b{color:var(--ink);font-weight:700}
+.empty{padding:40px 28px;line-height:1.9;color:var(--mute)}
+.empty code{color:var(--gold)}
+
+/* 矮屏（iPhone SE / 8 这类）收紧一点 */
+@media (max-height:720px){
+  .page{padding:52px 22px 58px}
+  h1{font-size:34px} h2{font-size:22px} .big{font-size:58px} .gap2{height:20px}
+  .awards{gap:4px;margin-top:10px} .aw{padding:5px 12px} .aw .n{font-size:14px} .aw .dot{width:20px;height:20px} .award-detail{margin-top:8px;font-size:13px}
+  .bubbles{height:270px} .bars{height:140px} .bars.sm{height:90px}
+  .tagGrid div{padding:7px 2px} .tagGrid b{font-size:19px}
+  .scard{min-height:210px} .grid{gap:10px 12px;margin-top:14px} .grid b{font-size:19px}
+  .ring{transform:scale(.88);margin-top:12px}
+}

@@ -1,0 +1,60 @@
+/* ================= 风格（打开时随机一套，封面可以换） =================
+   holo   星际镭射：深空蓝 + 星际紫，镭射光栅
+   film   旷野胶片：暖色胶片、颗粒、衬线字
+   museum 年度展览：暗色展厅、聚光灯、金框展品
+   album  年度专辑：黑胶唱片、粗字、撞色曲目号
+   ink    人物小传：黑白宣纸、水墨、朱砂印章 */
+.page>.kicker::before{color:var(--gold)}
+
+[data-theme=film]{--ink:#f7ecdc;--mute:rgba(247,236,220,.62);--fg:255,240,220;--a:#c8552e;--b:#f0a35e;--c:#7db3a5;--gold:#ffd08a;
+  --base:#1c130e;--outer:#0f0a07;--hfont:var(--serif);--big:linear-gradient(120deg,#fff3e0,var(--gold) 45%,var(--b))}
+[data-theme=film] .holo{border-radius:4px;background:rgba(255,236,210,.06);border-color:rgba(255,220,180,.3);backdrop-filter:blur(8px)}
+[data-theme=film] .holo::before{display:none}
+[data-theme=film] .bg::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 45%,rgba(0,0,0,.6))}
+[data-theme=film] #app::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.22;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+[data-theme=film] .page>.kicker::before{content:"▸ " counter(ex) "A   ";font-family:Menlo,monospace;letter-spacing:0}
+[data-theme=film] .cta{border-radius:4px;box-shadow:none}
+[data-theme=film] h1,[data-theme=film] h2{letter-spacing:.05em}
+
+[data-theme=museum]{--ink:#f3ece0;--mute:rgba(243,236,224,.58);--fg:243,236,224;--a:#8a6a3c;--b:#c9a46a;--c:#7d9a94;--gold:#e0be7a;
+  --base:#15120e;--outer:#0b0907;--hfont:var(--serif);--big:linear-gradient(180deg,#fff6e2,#e0be7a 60%,#a8823f)}
+[data-theme=museum] .holo{border-radius:2px;background:rgba(20,16,12,.6);border:1px solid #c9a46a;outline:1px solid rgba(201,164,106,.35);outline-offset:5px;backdrop-filter:none;box-shadow:0 30px 60px rgba(0,0,0,.55)}
+[data-theme=museum] .holo::before{display:none}
+[data-theme=museum] .bg::after{content:"";position:absolute;inset:0;background:radial-gradient(55% 42% at 50% -4%,rgba(255,226,170,.26),transparent 72%),linear-gradient(to top,rgba(0,0,0,.45),transparent 30%)}
+[data-theme=museum] .page>.kicker::before{content:"No." counter(ex,decimal-leading-zero) "   ";letter-spacing:.1em}
+[data-theme=museum] .cta{border-radius:2px;background:transparent;border:1px solid var(--gold);color:var(--gold);box-shadow:none;letter-spacing:.2em}
+[data-theme=museum] .aw,[data-theme=museum] .chip,[data-theme=museum] .tagGrid div,[data-theme=museum] .tag,[data-theme=museum] .badge{border-radius:2px}
+[data-theme=museum] h1{font-weight:600;letter-spacing:.08em}
+
+[data-theme=album]{--ink:#fff;--mute:rgba(255,255,255,.6);--fg:255,255,255;--a:#3d5afe;--b:#ff5a1f;--c:#c6ff3d;--gold:#c6ff3d;
+  --base:#0d0d0d;--outer:#000;--hfont:"Helvetica Neue","Arial Black",Arial,"PingFang SC",sans-serif;--big:linear-gradient(#c6ff3d,#c6ff3d)}
+[data-theme=album] .holo{border-radius:0;background:#161616;border:0;border-left:6px solid var(--b);backdrop-filter:none}
+[data-theme=album] .holo::before{display:none}
+[data-theme=album] .bg::after{content:"";position:absolute;width:125%;aspect-ratio:1;right:-58%;bottom:-26%;border-radius:50%;opacity:.7;animation:spin 24s linear infinite;
+  background:radial-gradient(circle,var(--b) 0 13%,#0d0d0d 13.5% 15%,transparent 15.5%),repeating-radial-gradient(circle,#121212 0 2px,#1e1e1e 2px 4px)}
+[data-theme=album] .page>.kicker::before{content:"TRACK " counter(ex,decimal-leading-zero) " — ";font-weight:800}
+[data-theme=album] h1{font-weight:900;letter-spacing:-.02em;font-size:44px}
+[data-theme=album] h2{font-weight:900}
+[data-theme=album] .cta{border-radius:0;background:var(--c);color:#000;box-shadow:6px 6px 0 var(--b)}
+[data-theme=album] .cta.ghost{background:transparent;color:#fff;box-shadow:none}
+[data-theme=album] a.cta{color:#000}
+[data-theme=album] .aw,[data-theme=album] .chip,[data-theme=album] .tagGrid div,[data-theme=album] .tag,[data-theme=album] .badge,[data-theme=album] .bars .bar{border-radius:0}
+
+[data-theme=ink]{--ink:#1b1b1b;--mute:rgba(27,27,27,.58);--fg:27,27,27;--a:#1b1b1b;--b:#b3261e;--c:#5b6b5e;--gold:#b3261e;
+  --base:#f1ebde;--outer:#d9d1c1;--hfont:var(--serif);--big:linear-gradient(#1b1b1b,#1b1b1b)}
+[data-theme=ink] .bg i{opacity:.4;filter:blur(46px)}
+[data-theme=ink] .bg::after{content:"年鉴";position:absolute;right:20px;bottom:74px;writing-mode:vertical-rl;padding:6px 3px;border:2px solid #b3261e;border-radius:3px;
+  color:#b3261e;font:700 15px/1 var(--serif);letter-spacing:.15em;transform:rotate(-6deg);opacity:.75}
+[data-theme=ink] #app::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.3;mix-blend-mode:multiply;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .42 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+[data-theme=ink] .holo{border-radius:3px;background:rgba(255,252,244,.72);border:1.5px solid #1b1b1b;box-shadow:5px 5px 0 rgba(27,27,27,.88);backdrop-filter:none}
+[data-theme=ink] .holo::before{display:none}
+[data-theme=ink] .page>.kicker::before{content:"第" counter(ex,simp-chinese-informal) "回 · "}
+[data-theme=ink] .cta{border-radius:3px;background:#1b1b1b;color:#f1ebde;box-shadow:4px 4px 0 #b3261e}
+[data-theme=ink] .cta.ghost{background:transparent;color:#1b1b1b;border-color:#1b1b1b}
+[data-theme=ink] a.cta{color:#f1ebde}
+[data-theme=ink] .tag,[data-theme=ink] .badge{background:#b3261e;color:#fff}
+[data-theme=ink] .tag.gray{background:rgba(27,27,27,.1);color:#1b1b1b}
+[data-theme=ink] .bub.sel,[data-theme=ink] .aw.sel{background:rgba(179,38,30,.1)}
+[data-theme=ink] .blob{box-shadow:0 0 0 1.5px #1b1b1b}
+[data-theme=ink] .poster-img{box-shadow:0 14px 34px rgba(60,40,20,.3)}
+[data-theme=ink] .toast{background:rgba(255,252,244,.92);box-shadow:0 4px 16px rgba(0,0,0,.12)}

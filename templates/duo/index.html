@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>我们的 2026 · 友情年度回忆录</title>
+<style>
+  :root{
+    --ink:#f4f1ff; --mute:rgba(244,241,255,.62);
+    --a:#7c6cff; --b:#ff8fb1; --c:#5ee0d6; --gold:#ffd36e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#07061a;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow:hidden}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+  #app{position:relative;width:100%;max-width:430px;height:100dvh;margin:0 auto;overflow:hidden;background:#0b0a24}
+  @media (min-width:600px){
+    body{display:flex;align-items:center;justify-content:center}
+    #app{height:min(900px,94vh);border-radius:36px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 10px #16152e}
+  }
+  .pages{position:absolute;inset:0;transition:transform .9s cubic-bezier(.7,0,.2,1)}
+  /* 内容放不下时页内滚动（矮屏 / 横屏 / 文字长），滚到头再翻页 */
+  .page{position:absolute;left:0;width:100%;height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;display:flex;flex-direction:column;padding:64px 28px 72px}
+  .page::-webkit-scrollbar{display:none}
+  .page::before,.page::after{content:"";flex:1 0 0}
+  .bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .bg i{position:absolute;inset:-20%;filter:blur(40px);opacity:.9}
+  .page>*:not(.bg){position:relative;z-index:1;flex-shrink:0}
+
+  /* 镭射光栅质感 */
+  .holo{position:relative;border-radius:22px;padding:22px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);overflow:hidden}
+  .holo::before{content:"";position:absolute;inset:-50%;z-index:-1;opacity:.35;
+    background:conic-gradient(from 0deg,#ff8fb1,#ffd36e,#5ee0d6,#7c6cff,#ff8fb1);
+    animation:spin 8s linear infinite;mix-blend-mode:screen;filter:blur(30px)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* 进场动效：.rv 元素依次出现 */
+  .rv{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--d,0)*1s + .35s)}
+  .page.on .rv{opacity:1;transform:none}
+
+  .kicker{font-size:13px;letter-spacing:.2em;color:var(--mute);margin-bottom:14px}
+  h1{font-size:40px;line-height:1.15;font-weight:800;letter-spacing:.02em}
+  h2{font-size:26px;line-height:1.35;font-weight:700}
+  p.t{font-size:16px;line-height:1.8;color:var(--mute)}
+  .big{font-size:76px;font-weight:900;line-height:1;letter-spacing:-.02em;
+    background:linear-gradient(120deg,#fff,var(--b) 40%,var(--gold) 70%,var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .unit{font-size:18px;font-weight:600;margin-left:6px;color:var(--ink)}
+  .hl{color:var(--gold);font-weight:700}
+  .gap{height:18px}.gap2{height:34px}
+
+  /* 两个小角色 */
+  .duo{display:flex;gap:14px;align-items:flex-end}
+  .blob{width:68px;height:68px;border-radius:46% 54% 50% 50%/55% 50% 50% 45%;position:relative;animation:bob 2.6s ease-in-out infinite}
+  .blob.me{background:radial-gradient(circle at 30% 30%,#b3a9ff,var(--a))}
+  .blob.ta{background:radial-gradient(circle at 30% 30%,#ffc6d6,var(--b));animation-delay:-1.3s;width:60px;height:60px}
+  .blob i{position:absolute;top:40%;width:7px;height:9px;border-radius:50%;background:#1a1536;animation:blink 4s infinite}
+  .blob i:first-child{left:32%}.blob i:last-child{right:32%}
+  .blob b{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute);white-space:nowrap;font-weight:400}
+  @keyframes bob{50%{transform:translateY(-8px) rotate(-3deg)}}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+
+  .cta{margin-top:40px;padding:15px 34px;border-radius:999px;font-size:17px;font-weight:700;
+    background:linear-gradient(90deg,var(--a),var(--b));box-shadow:0 10px 30px rgba(124,108,255,.45);align-self:flex-start}
+  .cta.ghost{background:rgba(255,255,255,.1);box-shadow:none;border:1px solid rgba(255,255,255,.25)}
+
+  /* 关键词气泡 */
+  .bubbles{position:relative;height:330px;margin-top:10px}
+  .bub{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
+    font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);
+    animation:float 5s ease-in-out infinite;transition:transform .3s,background .3s}
+  .bub:active,.bub.sel{background:rgba(255,211,110,.25);border-color:var(--gold)}
+  @keyframes float{50%{translate:0 -10px}}
+  .story{min-height:52px;font-size:15px;line-height:1.7;color:var(--ink);margin-top:10px}
+
+  /* 月份柱状 */
+  .months{display:flex;align-items:flex-end;gap:5px;height:190px;margin-top:20px}
+  .mo{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .mo .bar{width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(to top,var(--a),var(--b));
+    height:0;transition:height 1s cubic-bezier(.2,.8,.2,1);opacity:.55}
+  .mo.sel .bar{opacity:1;box-shadow:0 0 18px var(--b)}
+  .mo span{font-size:10px;color:var(--mute)}
+
+  /* 年度之最 */
+  .best{transition:transform .5s,opacity .3s}
+  .best.flip{transform:rotateY(90deg);opacity:0}
+  .best .date{font-size:13px;color:var(--mute);letter-spacing:.1em}
+  .best .title{font-size:24px;font-weight:800;margin:10px 0}
+  .row{display:flex;gap:12px;margin-top:22px}
+
+  /* 双人对比 */
+  .vs{margin-top:22px;display:flex;flex-direction:column;gap:20px}
+  .vs .lab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:8px}
+  .vs .lab b{color:var(--ink);font-size:15px}
+  .split{height:14px;border-radius:99px;overflow:hidden;display:flex;background:rgba(255,255,255,.08)}
+  .split i{display:block;height:100%;width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+  .split i:first-child{background:var(--a)}.split i:last-child{background:var(--b);margin-left:auto}
+
+  /* 温度计 */
+  .thermo{display:flex;gap:26px;align-items:flex-end;margin-top:26px}
+  .tube{width:34px;height:240px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);position:relative;overflow:hidden}
+  .tube i{position:absolute;bottom:0;left:0;right:0;height:0;background:linear-gradient(to top,var(--b),var(--gold));transition:height 2s cubic-bezier(.2,.8,.2,1)}
+  .badge{display:inline-block;padding:8px 16px;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--b));color:#2a1631;font-weight:800;font-size:15px;margin-top:14px}
+
+  /* 手串 */
+  .ring{position:relative;width:280px;height:280px;margin:30px auto 0}
+  .bead{position:absolute;width:38px;height:38px;border-radius:50%;left:50%;top:50%;margin:-19px;
+    box-shadow:inset -6px -8px 14px rgba(0,0,0,.35),inset 6px 6px 10px rgba(255,255,255,.5),0 0 16px currentColor;
+    transform:rotate(var(--r)) translateY(-110px) scale(0);transition:transform .7s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(var(--i)*.12s + .4s)}
+  .page.on .bead{transform:rotate(var(--r)) translateY(-110px) scale(1)}
+  .bead.miss{background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);color:transparent}
+  .ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+
+  /* 海报 */
+  .poster-img{width:100%;max-height:52vh;object-fit:contain;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+
+  /* 顶部 UI */
+  .progress{position:absolute;top:16px;left:20px;right:70px;display:flex;gap:4px;z-index:5}
+  .progress i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
+  .progress i::after{content:"";display:block;height:100%;width:0;background:#fff;transition:width .5s}
+  .progress i.done::after{width:100%}
+  #music{position:absolute;top:8px;right:14px;z-index:6;width:40px;height:40px;border-radius:50%;
+    background:radial-gradient(circle,#222 22%,#111 23%,#333 60%,#111 61%);border:2px solid rgba(255,255,255,.3)}
+  #music.play{animation:spin 3s linear infinite}
+  #music::after{content:"";position:absolute;inset:15px;border-radius:50%;background:var(--b)}
+  .hint{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);z-index:5;animation:hint 1.8s ease-in-out infinite;pointer-events:none}
+  .hint::before{content:"⌃";display:block;font-size:18px;line-height:1}
+  @keyframes hint{50%{transform:translateY(-8px);opacity:.5}}
+  .toast{position:absolute;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;z-index:9;padding:10px 16px;border-radius:999px;
+    background:rgba(255,255,255,.14);backdrop-filter:blur(10px);font-size:13px;transition:.4s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="progress" id="progress"></div>
+  <button id="music" aria-label="背景音乐"></button>
+  <div class="pages" id="pages"></div>
+  <div class="hint" id="hint">上滑继续</div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="data.js" onerror="void 0"></script>
+<script>
+/* ============================================================
+ * 改这里就行：把你们俩的真实数据填进来
+ * ============================================================ */
+// 双人版：有双人版 data.js 就用真实数据，没有（或者是群像版数据）就用下面的示例
+const DATA = (window.DATA && window.DATA.mode !== "group" && window.DATA) || {
+  year: 2026,
+  me:  { name: "我",   color: "#7c6cff" },
+  ta:  { name: "阿柚", color: "#ff8fb1" },
+  meetDate: "2019-09-03",               // 第一次说话的日期
+  meetPlace: "大学社团招新的摊位前",
+  chat: {
+    messages: 18342,                    // 今年的消息条数
+    voiceMinutes: 1276,                 // 语音通话分钟数
+    stickers: 3410,                     // 表情包数量
+    latest: { time: "03:14", date: "4月17日", note: "你说睡不着，我们从宇宙聊到了明天早饭吃什么" },
+  },
+  keywords: [                            // w = 权重（影响气泡大小）
+    { k: "哈哈哈哈", w: 10, s: "全年说了 2,914 次，笑点低是我们的共同点" },
+    { k: "饿了",     w: 8,  s: "凌晨 1 点之后出现的概率最高" },
+    { k: "冲",       w: 7,  s: "每次说完这个字，就会去做一件冲动的事" },
+    { k: "在吗",     w: 6,  s: "其实每次都在" },
+    { k: "绝了",     w: 5,  s: "主要用来评价对方的穿搭" },
+    { k: "下次一定", w: 5,  s: "说了 37 次，兑现了 12 次（已经很不错了）" },
+    { k: "猫",       w: 4,  s: "你家的猫，出镜次数比你本人还多" },
+  ],
+  months: [ // 每月互动量（相对值）+ 那个月的一件小事
+    [42,"一起跨年后，各自回家过年"],[30,"你寄来的手写贺卡"],[55,"春天第一次一起骑车"],
+    [88,"凌晨 3:14 的那场长聊"],[60,"音乐节淋了一场雨"],[48,"你毕业答辩，我在门口等"],
+    [72,"海边旅行，晒成了两个色号"],[95,"你搬家，我扛了 11 个箱子"],[51,"各自忙，靠表情包维持联络"],
+    [66,"国庆一起去看了展"],[40,"你生日，蛋糕糊了一脸"],[80,"一起写下了这份回忆录"],
+  ],
+  bestDays: [ // 年度最佳一天候选，用户可以「换一个」
+    { date: "2026.07.19", title: "海边的那个傍晚", text: "太阳落下去之前，我们谁也没说话，只是一起看着。" },
+    { date: "2026.08.02", title: "搬家日",         text: "最后一个箱子搬完，我们坐在地板上吃外卖，那是今年最好吃的一顿。" },
+    { date: "2026.04.17", title: "凌晨的长聊",     text: "那天之后，我觉得我们更懂彼此了。" },
+  ],
+  versus: [ // [我的值, TA的值, 标题, 我的标签, TA的标签]
+    [61, 39, "谁先开口",     "我先找你 61%", "你先找我 39%"],
+    [35, 65, "谁更爱发表情包", "我 35%",       "你 65%"],
+    [52, 48, "谁更话痨",     "我 52%",       "你 48%"],
+  ],
+  temperature: 38.6,
+  title: "高烧不退型友情",
+  titleDesc: "全年没有一个月低于 37°，偶尔会因为一起熬夜而发烧",
+  poem: "谢谢你，让普通的日子都有了回声。",
+};
+
+/* ============================================================ */
+const $ = s => document.querySelector(s);
+const pagesEl = $("#pages");
+const daysKnown = Math.floor((new Date(`${DATA.year}-12-31`) - new Date(DATA.meetDate)) / 864e5);
+const fmt = n => n.toLocaleString("zh-CN");
+const bg = (c1, c2, c3) => `<div class="bg"><i style="background:
+  radial-gradient(40% 35% at 20% 20%,${c1},transparent 70%),
+  radial-gradient(45% 40% at 85% 60%,${c2},transparent 70%),
+  radial-gradient(50% 40% at 30% 95%,${c3},transparent 70%),#0b0a24"></i></div>`;
+const duo = `<div class="duo"><div class="blob me"><i></i><i></i><b>${DATA.me.name}</b></div><div class="blob ta"><i></i><i></i><b>${DATA.ta.name}</b></div></div>`;
+
+// 每页带一颗珠子的颜色（收集机制）
+const PAGES = [
+  { bead: null, html: () => `${bg("#3b2bb3","#8a2c6f","#123a6b")}
+    <div class="kicker rv">${DATA.me.name.toUpperCase()} & ${DATA.ta.name} · ${DATA.year}</div>
+    <h1 class="rv" style="--d:.15">我们的<br>${DATA.year} 回忆录</h1>
+    <div class="gap"></div>
+    <p class="t rv" style="--d:.3">一年里那些说过的话、去过的地方、<br>一起笑过的瞬间，都被好好收起来了。</p>
+    <div class="gap2"></div>
+    <div class="rv" style="--d:.45">${duo}</div>
+    <button class="cta rv" style="--d:.6" id="start">点击开启 ✦</button>` },
+
+  { bead: "#b3a9ff", html: () => `${bg("#2c3fb3","#5b2a9c","#0f5a6b")}
+    <div class="kicker rv">第一次相遇</div>
+    <h2 class="rv" style="--d:.1">${DATA.meetDate.replace(/-/g, ".")}<br>${DATA.meetPlace}</h2>
+    <p class="t rv" style="--d:.25">我们说了第一句话。</p>
+    <div class="gap2"></div>
+    <p class="t rv" style="--d:.45">到今年年底，我们已经认识了</p>
+    <div class="rv" style="--d:.55"><span class="big" data-count="${daysKnown}">0</span><span class="unit">天</span></div>
+    <div class="gap"></div>
+    <p class="t rv" style="--d:.8">差不多是 <span class="hl">${(daysKnown / 365).toFixed(1)}</span> 个春夏秋冬。</p>` },
+
+  { bead: "#5ee0d6", html: () => `${bg("#0f6b6b","#2b2a8c","#5a1f6b")}
+    <div class="kicker rv">${DATA.year} 年，我们一共</div>
+    <div class="rv" style="--d:.1"><span class="big" data-count="${DATA.chat.messages}">0</span><span class="unit">条消息</span></div>
+    <div class="gap"></div>
+    <p class="t rv" style="--d:.3">${DATA.chat.voiceMinutes ? `打了 <span class="hl">${fmt(DATA.chat.voiceMinutes)}</span> 分钟电话，` : DATA.chat.voiceMsgs ? `发了 <span class="hl">${fmt(DATA.chat.voiceMsgs)}</span> 条语音，` : ""}互扔了 <span class="hl">${fmt(DATA.chat.stickers)}</span> 个表情包</p>
+    <div class="gap2"></div>
+    <div class="holo rv" style="--d:.55">
+      <div class="kicker" style="margin-bottom:6px">聊得最晚的一次</div>
+      <div><span class="big" style="font-size:52px">${DATA.chat.latest.time}</span><span class="unit">${DATA.chat.latest.date}</span></div>
+      <p class="t" style="margin-top:10px;color:var(--ink)">${DATA.chat.latest.note}</p>
+    </div>` },
+
+  { bead: "#ffd36e", html: () => `${bg("#6b4a0f","#2b2a8c","#7a2050")}
+    <div class="kicker rv">年度关键词</div>
+    <h2 class="rv" style="--d:.1">这一年，我们最常说的是……</h2>
+    <div class="bubbles rv" style="--d:.3" id="bubbles"></div>
+    <div class="story rv" style="--d:.5" id="story">点一点气泡，看看背后的故事</div>` },
+
+  { bead: "#ff8fb1", html: () => `${bg("#7a2050","#2c3fb3","#123a6b")}
+    <div class="kicker rv">我们的 12 个月</div>
+    <h2 class="rv" style="--d:.1">每个月都有一件<br>值得记住的小事</h2>
+    <div class="months rv" style="--d:.25" id="months"></div>
+    <div class="holo rv" style="--d:.4;margin-top:20px;padding:16px 18px">
+      <div class="kicker" style="margin-bottom:4px" id="moLabel"></div>
+      <div style="font-size:16px;font-weight:600" id="moText"></div>
+    </div>` },
+
+  { bead: "#ff9e6e", html: () => `${bg("#8c3a1a","#5b2a9c","#0f3a6b")}
+    <div class="kicker rv">年度最佳一天</div>
+    <h2 class="rv" style="--d:.1">如果只能留下一天</h2>
+    <div class="gap"></div>
+    <div class="holo best rv" style="--d:.3" id="best"></div>
+    <div class="row rv" style="--d:.5">
+      <button class="cta ghost" style="margin:0" id="swap">换一个</button>
+      <button class="cta" style="margin:0" id="pick">就选它</button>
+    </div>` },
+
+  { bead: "#9be36e", html: () => `${bg("#1f6b3a","#7a2050","#2c3fb3")}
+    <div class="kicker rv">双人视角</div>
+    <h2 class="rv" style="--d:.1">${DATA.me.name} vs ${DATA.ta.name}</h2>
+    <div class="vs">${DATA.versus.map((v, i) => `
+      <div class="rv" style="--d:${.25 + i * .15}">
+        <div class="lab"><span>${v[3]}</span><b>${v[2]}</b><span>${v[4]}</span></div>
+        <div class="split"><i data-w="${v[0]}"></i><i data-w="${v[1]}"></i></div>
+      </div>`).join("")}
+    </div>
+    <div class="gap2"></div>
+    <p class="t rv" style="--d:.8">总之，没有谁欠谁，我们扯平了。</p>` },
+
+  { bead: "#ff6e8a", html: () => `${bg("#8c1a3a","#8c5a1a","#2b2a8c")}
+    <div class="kicker rv">友情温度</div>
+    <div class="thermo">
+      <div class="tube rv" style="--d:.2"><i id="mercury"></i></div>
+      <div>
+        <div class="rv" style="--d:.3"><span class="big" id="temp">36.0</span><span class="unit">°C</span></div>
+        <div class="badge rv" style="--d:.6">${DATA.title}</div>
+        <p class="t rv" style="--d:.75;margin-top:14px">${DATA.titleDesc}</p>
+      </div>
+    </div>` },
+
+  { bead: null, html: () => `${bg("#3b2bb3","#8a2c6f","#0f6b6b")}
+    <div class="kicker rv" style="text-align:center">收集完成</div>
+    <h2 class="rv" style="--d:.1;text-align:center">我们的 ${DATA.year} 友情手串</h2>
+    <div class="ring" id="ring"><div class="center"><div style="font-size:14px;color:var(--mute)">一页一颗</div><div id="beadCount" style="font-size:40px;font-weight:900"></div></div></div>
+    <p class="t rv" style="--d:.9;text-align:center;margin-top:20px">${DATA.poem}</p>` },
+
+  { bead: null, html: () => `${bg("#2c3fb3","#7a2050","#6b4a0f")}
+    <div class="kicker rv">最后</div>
+    <h2 class="rv" style="--d:.1">把这一年存下来</h2>
+    <div class="gap"></div>
+    <img class="poster-img rv" style="--d:.25" id="posterImg" alt="分享海报">
+    <p class="t rv" style="--d:.4;font-size:13px;margin-top:10px;text-align:center">手机上长按图片可以保存</p>
+    <div class="row rv" style="--d:.5;justify-content:center">
+      <a class="cta" style="margin:0;text-decoration:none" id="dl" download="我们的${DATA.year}.png">下载海报</a>
+      <button class="cta ghost" style="margin:0" id="replay">再看一遍</button>
+    </div>` },
+];
+
+pagesEl.innerHTML = PAGES.map((p, i) => `<section class="page" style="top:${i * 100}%">${p.html()}</section>`).join("");
+$("#progress").innerHTML = PAGES.map(() => "<i></i>").join("");
+const pageEls = [...document.querySelectorAll(".page")];
+const collected = new Set();
+let idx = -1, lock = false;
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 1800); }
+
+function countUp(el, to, dur = 1600, dec = 0) {
+  const t0 = performance.now();
+  const step = now => {
+    const p = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = dec ? (to * e).toFixed(dec) : fmt(Math.round(to * e));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function go(n) {
+  if (n < 0 || n >= PAGES.length || n === idx || lock) return;
+  lock = true; setTimeout(() => lock = false, 950);
+  idx = n;
+  pagesEl.style.transform = `translateY(${-n * 100}%)`;
+  // 只有当前页可以被 Tab 聚焦；焦点留在旧页里就先移走
+  const ae = document.activeElement;
+  if (ae && pageEls.some((p, i) => i !== n && p.contains(ae))) ae.blur();
+  pageEls.forEach((p, i) => { p.classList.toggle("on", i === n); p.inert = i !== n; });
+  [...$("#progress").children].forEach((b, i) => b.classList.toggle("done", i <= n));
+  $("#hint").style.opacity = n === 0 || n === PAGES.length - 1 ? 0 : 1;
+  const page = pageEls[n];
+  page.scrollTop = 0;
+  if (PAGES[n].bead && !collected.has(n)) { collected.add(n); if (n > 1) toast("✦ 收集到一颗友情珠子"); }
+  setTimeout(() => {
+    page.querySelectorAll("[data-count]").forEach(el => countUp(el, +el.dataset.count));
+    page.querySelectorAll(".split i").forEach(el => el.style.width = el.dataset.w + "%");
+  }, 600);
+  enter[n] && enter[n](page);
+}
+
+/* 各页的进场逻辑 */
+const enter = {
+  3: () => {
+    const box = $("#bubbles"); if (box.childElementCount) return;
+    const W = box.clientWidth, H = 330;
+    const placed = [];
+    DATA.keywords.forEach((kw, i) => {
+      const size = 56 + kw.w * 9;
+      let x, y, tries = 0;
+      do { x = Math.random() * (W - size); y = Math.random() * (H - size); tries++; }
+      while (tries < 200 && placed.some(p => Math.hypot(p.x - x, p.y - y) < (p.s + size) / 2 + 4));
+      placed.push({ x, y, s: size });
+      const b = document.createElement("button");
+      b.className = "bub"; b.textContent = kw.k;
+      b.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;font-size:${12 + kw.w * 1.3}px;animation-delay:${-i * .7}s`;
+      b.onclick = () => { box.querySelectorAll(".bub").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); $("#story").innerHTML = `<b class="hl">「${kw.k}」</b> ${kw.s}`; };
+      box.appendChild(b);
+    });
+  },
+  4: () => {
+    const box = $("#months");
+    if (!box.childElementCount) {
+      const max = Math.max(...DATA.months.map(m => m[0]));
+      box.innerHTML = DATA.months.map((m, i) => `<button class="mo" data-i="${i}"><div class="bar" data-h="${m[0] / max * 100}"></div><span>${i + 1}月</span></button>`).join("");
+      box.querySelectorAll(".mo").forEach(el => el.onclick = () => selMonth(+el.dataset.i));
+      const top = DATA.months.reduce((a, m, i) => m[0] > DATA.months[a][0] ? i : a, 0);
+      selMonth(top, true);
+    }
+    setTimeout(() => box.querySelectorAll(".bar").forEach((b, i) => setTimeout(() => b.style.height = b.dataset.h + "%", i * 60)), 500);
+  },
+  5: () => { if (!$("#best").innerHTML) renderBest(); },
+  7: () => {
+    setTimeout(() => { $("#mercury").style.height = Math.min(100, (DATA.temperature - 30) / 12 * 100) + "%"; countUp($("#temp"), DATA.temperature, 2000, 1); }, 500);
+  },
+  8: () => {
+    const beads = PAGES.map((p, i) => ({ c: p.bead, got: collected.has(i) })).filter(b => b.c);
+    const got = beads.filter(b => b.got).length;
+    $("#beadCount").textContent = `${got}/${beads.length}`;
+    $("#ring").querySelectorAll(".bead").forEach(b => b.remove());
+    beads.forEach((b, i) => {
+      const el = document.createElement("i");
+      el.className = "bead" + (b.got ? "" : " miss");
+      el.style.cssText = `--r:${i / beads.length * 360}deg;--i:${i};background:radial-gradient(circle at 35% 30%,#fff8,${b.c} 45%);color:${b.c}`;
+      $("#ring").appendChild(el);
+    });
+  },
+  9: () => { const url = drawPoster(); $("#posterImg").src = url; $("#dl").href = url; },
+};
+
+function selMonth(i, silent) {
+  $("#months").querySelectorAll(".mo").forEach((el, j) => el.classList.toggle("sel", j === i));
+  $("#moLabel").textContent = `${i + 1} 月${silent ? " · 互动最多的月份" : ""}`;
+  $("#moText").textContent = DATA.months[i][1];
+}
+
+let bestI = 0, bestLocked = false, bestSwapping = false;
+function renderBest() {
+  const b = DATA.bestDays[bestI];
+  $("#best").innerHTML = `<div class="date">${b.date}</div><div class="title">${b.title}</div><p class="t" style="color:var(--ink)">${b.text}</p>`;
+}
+document.addEventListener("click", e => {
+  if (e.target.id === "swap") {
+    if (bestLocked) return toast("已经选好了哦");
+    if (bestSwapping) return;
+    bestSwapping = true;  // 换卡动画期间不能确认，免得确认的和最后显示的不是同一天
+    const card = $("#best"); card.classList.add("flip");
+    setTimeout(() => { bestI = (bestI + 1) % DATA.bestDays.length; renderBest(); card.classList.remove("flip"); bestSwapping = false; }, 300);
+  }
+  if (e.target.id === "pick" && !bestSwapping && !bestLocked) { bestLocked = true; toast(`就是它了：${DATA.bestDays[bestI].title}`); setTimeout(() => go(idx + 1), 900); }
+  if (e.target.id === "start") { startMusic(); go(1); }
+  if (e.target.id === "replay") { lock = false; go(0); }
+});
+
+/* 海报：canvas 画一张 1080×1920 的竖图 */
+function drawPoster() {
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1920;
+  const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 1080, 1920);
+  g.addColorStop(0, "#1b1650"); g.addColorStop(.55, "#4a1f5e"); g.addColorStop(1, "#0f3a4b");
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+  [["#7c6cff", 200, 300, 420], ["#ff8fb1", 900, 900, 460], ["#5ee0d6", 250, 1600, 420]].forEach(([col, cx, cy, r]) => {
+    const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, col + "88"); rg.addColorStop(1, col + "00");
+    x.fillStyle = rg; x.fillRect(0, 0, 1080, 1920);
+  });
+  x.fillStyle = "#fff"; x.textBaseline = "top";
+  const font = (s, w = 700) => x.font = `${w} ${s}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
+  font(34, 400); x.globalAlpha = .7; x.fillText(`${DATA.me.name} & ${DATA.ta.name} · ${DATA.year}`, 90, 140); x.globalAlpha = 1;
+  font(110, 900); x.fillText(`我们的 ${DATA.year}`, 90, 210);
+  const stats = [[fmt(daysKnown), "天 · 认识"], [fmt(DATA.chat.messages), "条 · 消息"], [DATA.chat.latest.time, "· 最晚的一次"], [DATA.temperature + "°", "· 友情温度"]];
+  stats.forEach(([v, l], i) => {
+    const y = 470 + i * 170;
+    font(100, 900); x.fillText(v, 90, y);
+    const w = x.measureText(v).width; font(36, 500); x.globalAlpha = .75; x.fillText(l, 110 + w, y + 52); x.globalAlpha = 1;
+  });
+  // 关键词胶囊
+  font(40, 700); let kx = 90, ky = 1180;
+  DATA.keywords.slice(0, 6).forEach(k => {
+    const w = x.measureText(k.k).width + 60;
+    if (kx + w > 990) { kx = 90; ky += 90; }
+    x.fillStyle = "rgba(255,255,255,.14)"; x.beginPath(); x.roundRect(kx, ky, w, 70, 35); x.fill();
+    x.fillStyle = "#fff"; x.fillText(k.k, kx + 30, ky + 14); kx += w + 20;
+  });
+  // 称号
+  font(46, 800); const tw = x.measureText(DATA.title).width + 80;
+  const bg2 = x.createLinearGradient(90, 0, 90 + tw, 0); bg2.addColorStop(0, "#ffd36e"); bg2.addColorStop(1, "#ff8fb1");
+  x.fillStyle = bg2; x.beginPath(); x.roundRect(90, 1420, tw, 92, 46); x.fill();
+  x.fillStyle = "#2a1631"; x.fillText(DATA.title, 130, 1440);
+  // 手串
+  const beads = PAGES.map((p, i) => collected.has(i) && p.bead).filter(Boolean);
+  beads.forEach((col, i) => {
+    const bx = 120 + i * 92, by = 1640;
+    const rg = x.createRadialGradient(bx - 10, by - 12, 4, bx, by, 38); rg.addColorStop(0, "#fff"); rg.addColorStop(.4, col); rg.addColorStop(1, col);
+    x.fillStyle = rg; x.beginPath(); x.arc(bx, by, 36, 0, Math.PI * 2); x.fill();
+  });
+  font(32, 400); x.fillStyle = "rgba(255,255,255,.7)"; x.fillText(DATA.poem, 90, 1760);
+  return c.toDataURL("image/png");
+}
+
+/* 背景音乐：Web Audio 合成的柔和和弦（不依赖音频文件，可换成自己的 mp3） */
+let actx, master, playing = false, loopT;
+function startMusic() {
+  if (playing) return;
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  actx.resume(); master = actx.createGain(); master.gain.value = .0; master.connect(actx.destination);
+  master.gain.linearRampToValueAtTime(.18, actx.currentTime + 2);
+  const chords = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6], [196, 246.9, 293.7, 392]];
+  let k = 0;
+  const play = () => {
+    const t = actx.currentTime;
+    chords[k++ % chords.length].forEach((f, j) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "sine"; o.frequency.value = f / (j ? 1 : 2);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .8 + j * .15); g.gain.exponentialRampToValueAtTime(.001, t + 3.9);
+      o.connect(g).connect(master); o.start(t + j * .15); o.stop(t + 4);
+    });
+  };
+  play(); loopT = setInterval(play, 3200);
+  playing = true; $("#music").classList.add("play");
+}
+function stopMusic() {
+  if (!playing) return;
+  clearInterval(loopT); master.gain.linearRampToValueAtTime(0, actx.currentTime + .5);
+  playing = false; $("#music").classList.remove("play");
+}
+$("#music").onclick = () => playing ? stopMusic() : startMusic();
+
+/* 翻页手势：触摸上下滑 / 滚轮 / 方向键 */
+let y0 = null, st0 = 0;
+const app = $("#app");
+// 当前页还能往 dir 方向（1 向下 / -1 向上）滚动吗
+const canScroll = dir => { const p = pageEls[idx]; return p && (dir > 0 ? p.scrollTop + p.clientHeight < p.scrollHeight - 4 : p.scrollTop > 4); };
+app.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; st0 = pageEls[idx] ? pageEls[idx].scrollTop : 0; }, { passive: true });
+app.addEventListener("touchend", e => {
+  if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+  // 这一下是在页内滚动（或者还没滚到头），就不翻页
+  if (pageEls[idx] && Math.abs(pageEls[idx].scrollTop - st0) > 2) return;
+  if ((dy < -50 && canScroll(1)) || (dy > 50 && canScroll(-1))) return;
+  if (idx === 0 && dy < -50) return startMusic(), go(1);
+  if (dy < -50) go(idx + 1); else if (dy > 50) go(idx - 1);
+});
+let wheelSum = 0, wheelT;
+app.addEventListener("wheel", e => {
+  const dir = e.deltaY > 0 ? 1 : -1;
+  if (canScroll(dir)) { wheelSum = 0; return; }
+  if (Math.sign(wheelSum) !== dir) wheelSum = 0;
+  wheelSum += e.deltaY;
+  clearTimeout(wheelT); wheelT = setTimeout(() => wheelSum = 0, 300);
+  if (Math.abs(wheelSum) > 60) { wheelSum = 0; go(idx + dir); }
+}, { passive: true });
+addEventListener("keydown", e => {
+  const own = e.target.closest && e.target.closest("button,a,input,textarea,[role=button]");
+  if (own && (e.key === " " || e.key === "Enter" || /^(INPUT|TEXTAREA)$/.test(own.tagName))) return;
+  const dir = ["ArrowDown", "PageDown", " "].includes(e.key) ? 1 : ["ArrowUp", "PageUp"].includes(e.key) ? -1 : 0;
+  if (!dir) return;
+  e.preventDefault();
+  if (canScroll(dir)) pageEls[idx].scrollBy({ top: dir * pageEls[idx].clientHeight * .7, behavior: "smooth" });
+  else go(idx + dir);
+});
+
+go(0);
+</script>
+</body>
+</html>
