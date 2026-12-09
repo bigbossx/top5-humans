@@ -41,6 +41,7 @@ export const bestDay: PageFactory = (ctx) => {
       $("#pick", el).addEventListener("click", () => {
         if (swapping || locked) return;
         locked = true;
+        ctx.fx.signal("pick");
         toast(`就是它了：${data.bestDays[index]!.date}`);
         setTimeout(ctx.next, 900);
       });

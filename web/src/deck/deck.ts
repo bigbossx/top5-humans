@@ -16,6 +16,7 @@ export class Deck {
   private readonly pagesEl = $("#pages");
   private readonly progressEl = $("#progress");
   private readonly hintEl = $("#hint");
+  private readonly changeListeners: ((index: number, from: number) => void)[] = [];
 
   constructor(readonly pages: PageDef[]) {
     this.pagesEl.innerHTML = pages
@@ -24,6 +25,11 @@ export class Deck {
     this.progressEl.innerHTML = pages.map(() => "<i></i>").join("");
     this.els = $$(".page", this.pagesEl);
     pages.forEach((p, i) => p.mount?.(this.els[i]!));
+  }
+
+  /** 切页时（页面自己的 enter 之前）回调 */
+  onChange(listener: (index: number, from: number) => void): void {
+    this.changeListeners.push(listener);
   }
 
   get current(): number {
@@ -47,6 +53,7 @@ export class Deck {
     if (n < 0 || n >= this.pages.length || n === this.index || (this.locked && !force)) return;
     this.locked = true;
     setTimeout(() => (this.locked = false), TRANSITION_MS);
+    const from = this.index;
     this.index = n;
     this.pagesEl.style.transform = `translateY(${-n * 100}%)`;
 
@@ -70,6 +77,7 @@ export class Deck {
       $$("[data-count]", el).forEach((c) => countUp(c, Number(c.dataset.count)));
       $$(".track i", el).forEach((t) => (t.style.width = `${t.dataset.w}%`));
     }, 600);
+    this.changeListeners.forEach((fn) => fn(n, from));
     page.enter?.(el);
   }
 

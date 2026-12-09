@@ -2,6 +2,7 @@ import "./styles/base.css";
 import "./styles/themes.css";
 
 import { BgmPlayer } from "./audio/player";
+import { Fx } from "./fx";
 import { siteTitle } from "./config";
 import { Deck } from "./deck/deck";
 import { bindInput } from "./deck/input";
@@ -17,11 +18,13 @@ applyStillMode();
 
 const theme = new ThemeController();
 const player = new BgmPlayer(() => theme.current);
+const fx = new Fx($("#app"), theme.current.key);
 
 let deck: Deck;
 const ctx: PageContext = {
   theme,
   player,
+  fx,
   next: () => deck.next(),
   restart: () => deck.go(0, { force: true }),
   beads: () => deck.beads(),
@@ -29,7 +32,10 @@ const ctx: PageContext = {
 deck = new Deck(PAGE_ORDER.map((make) => make(ctx)).filter((p) => p !== null));
 
 paintBackgrounds(document, (hex) => theme.tint(hex));
-theme.onChange(() => {
+// 每次翻页：动效跟着换到这一屏（第一屏不播转场）
+deck.onChange((index, from) => fx.enter(deck.pages[index]!.id, deck.els[index]!, index >= from ? 1 : -1, from >= 0));
+theme.onChange((t) => {
+  fx.setTheme(t.key);
   paintBackgrounds(document, (hex) => theme.tint(hex));
   deck.notifyThemeChange();
   player.restart();

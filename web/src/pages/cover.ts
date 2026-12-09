@@ -24,12 +24,14 @@ export const cover: PageFactory = (ctx) => {
     <button class="theme-btn rv" style="--d:.75" id="theme"></button>`,
     mount(el) {
       label(el);
-      $("#start", el).addEventListener("click", () => {
+      $("#start", el).addEventListener("click", (e) => {
+        ctx.fx.burstAt(e.currentTarget as Element, { count: 70 });
         ctx.player.start();
         ctx.next();
       });
-      $("#theme", el).addEventListener("click", () => {
+      $("#theme", el).addEventListener("click", (e) => {
         const t = ctx.theme.roll();
+        ctx.fx.burstAt(e.currentTarget as Element, { count: 30 });
         ctx.player.start();
         toast(t.song ? `${t.name} · ♪ ${t.song.title}` : t.name);
       });

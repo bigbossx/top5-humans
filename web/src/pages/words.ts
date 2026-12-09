@@ -27,7 +27,7 @@ function layoutBubbles(width: number, height: number, sizes: number[]): Placed[]
 }
 
 /** 群聊关键词气泡，点开看是谁说得最多 */
-export const words: PageFactory = () => ({
+export const words: PageFactory = (ctx) => ({
   id: "words",
   bead: "#ff8fb1",
   bg: ["#6b4a0f", "#2b2a8c", "#7a2050"],
@@ -50,6 +50,7 @@ export const words: PageFactory = () => ({
       b.addEventListener("click", () => {
         $$(".bub", box).forEach((x) => x.classList.remove("sel"));
         b.classList.add("sel");
+        ctx.fx.burstAt(b, { count: 28, speed: [80, 220], life: [0.5, 1] });
         $("#story", el).innerHTML = `<b class="hl">「${esc(kw.k)}」</b> ${esc(kw.s)}`;
       });
       box.appendChild(b);

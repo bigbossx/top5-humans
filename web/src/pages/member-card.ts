@@ -25,10 +25,11 @@ function cardHtml(m: MemberView): string {
 }
 
 /** 每个人的年度卡：点名字切换 */
-export const memberCard: PageFactory = () => {
+export const memberCard: PageFactory = (ctx) => {
   const select = (el: HTMLElement, key: string, instant = false) => {
     const card = $("#mcard", el), m = member(key);
     $$(".chip", el).forEach((c) => c.classList.toggle("sel", c.dataset.k === key));
+    ctx.fx.signal("member", m.color); // 环绕光点换成这个人的颜色
     if (instant) card.innerHTML = cardHtml(m);
     else void flipSwap(card, () => (card.innerHTML = cardHtml(m)));
   };

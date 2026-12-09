@@ -5,12 +5,13 @@ import type { PageFactory } from "../deck/types";
 const MEDALS = ["🥇", "🥈", "🥉"];
 
 /** 年度颁奖：每个人都有一座奖杯，点开看颁奖词和前三名 */
-export const awards: PageFactory = () => {
+export const awards: PageFactory = (ctx) => {
   let opened = false;
 
   const select = (el: HTMLElement, i: number) => {
     const a = data.awards[i]!;
     $$(".aw", el).forEach((b, j) => b.classList.toggle("sel", j === i));
+    ctx.fx.signal("award", $$(".aw", el)[i]);
     $("#awardDetail", el).innerHTML = `<b class="hl">${esc(a.title)} · ${esc(member(a.winner).name)}</b>　${esc(a.desc)}
     <div class="podium">${a.top.map(([name, value], j) => `<span>${MEDALS[j]} ${esc(name)} ${esc(value)}</span>`).join("")}<span>${esc(a.unit)}</span></div>`;
   };

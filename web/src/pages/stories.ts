@@ -4,7 +4,7 @@ import { flipSwap } from "../ui/flip";
 import type { PageFactory } from "../deck/types";
 
 /** 名场面：线下故事卡片，按钮 / 左右滑切换 */
-export const stories: PageFactory = () => {
+export const stories: PageFactory = (ctx) => {
   const list = data.stories;
   if (!list.length) return null;
   let index = 0;
@@ -20,6 +20,7 @@ export const stories: PageFactory = () => {
   };
   const show = (el: HTMLElement, i: number) => {
     index = (i + list.length) % list.length;
+    ctx.fx.signal("story", (list[index]!.tags ?? []).map(icon)); // 蹦出这条故事的标签表情
     void flipSwap($("#scard", el), () => draw(el));
   };
 

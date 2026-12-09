@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .bg i{position:absolute;inset:-20%;filter:blur(40px);opacity:.9}
 /* 内容不许被 flex 压扁（卡片 overflow:hidden 会把底部裁掉），放不下就交给页面滚动 */
-.page>*:not(.bg){position:relative;z-index:1;flex-shrink:0}
+.page>*:not(.bg):not(.fx){position:relative;z-index:1;flex-shrink:0}
 
 /* 镭射光栅质感 */
 .holo{position:relative;border-radius:22px;padding:20px;background:rgba(var(--fg),.06);
@@ -212,3 +212,8 @@ a.cta{color:#fff}
   .scard{min-height:210px} .grid{gap:10px 12px;margin-top:14px} .grid b{font-size:19px}
   .ring{transform:scale(.88);margin-top:12px}
 }
+
+/* 动效画布：底层在页面背景之上、内容之下；顶层盖住整个页面，都不挡点击 */
+.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fx-back{z-index:0}
+.fx-top{z-index:4}

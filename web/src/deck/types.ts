@@ -1,4 +1,5 @@
 import type { BgmPlayer } from "../audio/player";
+import type { Fx } from "../fx";
 import type { ThemeController } from "../theme/controller";
 import type { BgColors } from "../ui/background";
 
@@ -28,6 +29,7 @@ export interface Bead {
 export interface PageContext {
   theme: ThemeController;
   player: BgmPlayer;
+  fx: Fx;
   next(): void;
   restart(): void;
   beads(): Bead[];

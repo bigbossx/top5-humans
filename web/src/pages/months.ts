@@ -4,12 +4,13 @@ import { bars, selectBar } from "../ui/bars";
 import type { PageFactory } from "../deck/types";
 
 /** 12 个月：每月消息量 + 流行语 + 线下局 */
-export const months: PageFactory = () => {
+export const months: PageFactory = (ctx) => {
   const busiest = data.months.reduce((best, m, i) => (m[1] > data.months[best]![1] ? i : best), 0);
 
   const select = (el: HTMLElement, i: number, auto = false) => {
     const [label, count, story, offline = [], offlineCount] = data.months[i]!;
     selectBar($("#months", el), i);
+    ctx.fx.signal("season", parseInt(label, 10)); // 换季节
     $("#moLabel", el).textContent = `${label}${auto ? " · 最热闹的月份" : ""}`;
     $("#moText", el).textContent = count ? story : `群里 0 条。${story}`;
     $("#moOff", el).textContent = offline.length ? `群外 ${offlineCount || offline.length} 次：${offline.join(" · ")}` : "";
