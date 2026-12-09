@@ -109,6 +109,8 @@ export interface CardsStats {
 export interface SongConfig {
   src: string;
   title: string;
+  /** 从第几秒开始播（循环时也回到这里），例如跳过很长的前奏；默认 0 */
+  start?: number;
 }
 
 /**

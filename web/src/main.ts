@@ -38,8 +38,8 @@ theme.onChange(() => {
 const musicButton = $("#music");
 musicButton.addEventListener("click", () => player.toggle());
 player.onChange((playing) => musicButton.classList.toggle("play", playing));
-// 页面加载完、还没点开启时，先在后台把当前风格的歌拉下来
-addEventListener("load", () => setTimeout(() => player.prefetch(), 600));
+// 还没点开启时就先在后台下载当前风格的歌（边下边播的格式），点开启时能马上出声
+player.prefetch();
 
 // 封面上滑和点「开启」一样：顺手开始放音乐
 bindInput(deck, () => player.start());

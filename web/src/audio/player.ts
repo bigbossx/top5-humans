@@ -3,13 +3,17 @@
  * 移动端只有用户手势之后才能出声，所以 start() 要在点击 / 滑动的回调里同步调用。
  */
 import type { ActiveTheme } from "../theme/controller";
+import type { SongConfig } from "../types/recap";
 import { Synth } from "./synth";
 
 const SONG_VOLUME = 0.85;
+/** 淡入要短：太长的话前半段几乎听不见，像是点了没反应 */
+const FADE_IN_MS = 350;
 
 export class BgmPlayer {
   private synth = new Synth();
   private audio: HTMLAudioElement | null = null;
+  private current: SongConfig | null = null;
   private songOn = false;
   private fadeTimer = 0;
   private listeners: ((playing: boolean) => void)[] = [];
@@ -36,7 +40,7 @@ export class BgmPlayer {
     if (this._playing) return;
     this.setPlaying(true);
     const { song, key } = this.theme();
-    if (song) this.startSong(song.src, key);
+    if (song) this.startSong(song, key);
     else this.synth.start(key);
   }
 
@@ -65,25 +69,31 @@ export class BgmPlayer {
   prefetch(): void {
     const { song } = this.theme();
     if (this._playing || !song) return;
+    this.load(song);
+  }
+
+  /** 换成这首歌（已经是这首就不动），并停在起播点 */
+  private load(song: SongConfig): HTMLAudioElement {
     const audio = this.ensureAudio();
     const url = new URL(song.src, location.href).href;
     if (audio.src !== url) {
+      // 设置 src 会自动开始加载；位置要在之后设（加载流程会把位置重置为 0），元数据到了以后生效
       audio.src = url;
-      audio.load();
+      audio.currentTime = song.start ?? 0;
     }
+    this.current = song;
+    return audio;
   }
 
-  private startSong(src: string, key: string): void {
-    const audio = this.ensureAudio();
-    const url = new URL(src, location.href).href;
-    if (audio.src !== url) audio.src = url;
+  private startSong(song: SongConfig, key: string): void {
+    const audio = this.load(song);
     if (audio.paused) audio.volume = 0;
     this.songOn = true;
     audio.play().catch((e: DOMException) => {
       // 被新的 src 打断（AbortError）不算失败；其他错误退回合成曲
       if (e.name !== "AbortError" && this.songOn && this.theme().key === key) this.fallbackToSynth();
     });
-    this.fade(SONG_VOLUME, 1200);
+    this.fade(SONG_VOLUME, FADE_IN_MS);
   }
 
   private stopSong(): void {
@@ -100,10 +110,15 @@ export class BgmPlayer {
 
   private ensureAudio(): HTMLAudioElement {
     if (!this.audio) {
-      this.audio = new Audio();
-      this.audio.loop = true;
-      this.audio.preload = "auto";
-      this.audio.addEventListener("error", () => this.songOn && this.fallbackToSynth());
+      const audio = (this.audio = new Audio());
+      audio.preload = "auto";
+      audio.addEventListener("error", () => this.songOn && this.fallbackToSynth());
+      // 自己处理循环：播完回到起播点（原生 loop 只能回到 0 秒）
+      audio.addEventListener("ended", () => {
+        if (!this.songOn) return;
+        audio.currentTime = this.current?.start ?? 0;
+        audio.play().catch(() => {});
+      });
     }
     return this.audio;
   }

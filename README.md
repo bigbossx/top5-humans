@@ -75,7 +75,8 @@ examples/demo/         虚构的示例数据源，结构相同
 ```
 
 - 音频放在数据源的 `assets/bgm/`。建议压成 64kbps AAC，例如 macOS 上 `afconvert -f m4af -d aac -b 64000 in.m4a data/assets/bgm/song-a.m4a`
-- `src` 也可以是完整的网址
+- `src` 也可以是完整的网址；`start` 可以指定从第几秒开始播（循环时也从这里开始），例如 `{ "src": "bgm/a.m4a", "title": "A", "start": 14 }`
+- 歌曲开头的静音建议先剪掉，例如 `ffmpeg -i in.m4a -af silenceremove=start_periods=1:start_threshold=-45dB out.wav`
 - `"random"` 表示每次从已配置的歌里随机挑一首；没配的风格使用合成曲
 
 ## 风格
