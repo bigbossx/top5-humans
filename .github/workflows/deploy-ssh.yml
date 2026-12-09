@@ -1,0 +1,45 @@
+# 可选：main 有新提交时，构建并通过 SSH（rsync）同步到自己的服务器。
+# 没配置下面这些变量时整个 job 会跳过（比如 fork 出去的仓库），不影响 Vercel 等其他部署方式。
+#
+# 仓库 Settings → Secrets and variables → Actions：
+#   Variables：DEPLOY_HOST        服务器地址
+#              DEPLOY_USER        登录用户（建议专用用户，authorized_keys 里用 rrsync 限制只能写网页目录）
+#              DEPLOY_KNOWN_HOSTS 服务器指纹：ssh-keyscan -t ed25519 <服务器地址> 的输出
+#   Secrets：  DEPLOY_SSH_KEY     对应的 SSH 私钥
+name: Deploy over SSH
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ssh
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: ${{ vars.DEPLOY_HOST != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Sync dist/ to server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rsync -rlptz --delete -e "ssh -i ~/.ssh/deploy_key -o BatchMode=yes" dist/ "$TARGET:"

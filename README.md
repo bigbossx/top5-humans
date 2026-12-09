@@ -98,6 +98,8 @@ npm run build  # → dist/
 
 `dist/` 是纯静态文件。仓库里的 `vercel.json` 已配好 Vercel 的构建命令、输出目录和缓存头：带 hash 的静态资源长期缓存，音乐缓存 7 天。
 
+也可以同步到自己的服务器：`.github/workflows/deploy-ssh.yml` 会在 main 有新提交时构建并用 rsync 上传，按文件开头的说明在仓库设置里配好变量和密钥即可；没配置时自动跳过。
+
 ## 目录
 
 ```
