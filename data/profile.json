@@ -53,7 +53,7 @@
   "monthStories": {},
   "catchphrases": {},
   "bestDays": [],
-  "poem": "上班是为了生活，上班群是为了活下去。",
+  "poem": "上班是为了生活，下班是为了我们。",
   "stories": [
     {
       "date": "2026.05.09",
@@ -252,16 +252,16 @@
     },
     "game": "麻将"
   },
-  "titleSuffix": "上班搭子",
+  "titleSuffix": "搭子",
   "site": {
     "title": [
-      "我们的",
-      "上班年鉴"
+      "我们",
+      "这一年"
     ],
-    "bead": "上班珠子",
-    "ring": "上班手串",
+    "bead": "搭子珠子",
+    "ring": "搭子手串",
     "hoursKicker": "摸鱼时刻",
-    "weekendTail": "——我们是纯粹的上班搭子。",
+    "weekendTail": "——群里不说，是因为周末都在线下见。",
     "featuredMember": "vision",
     "bgm": {
       "holo": {
