@@ -267,7 +267,8 @@
     "bgm": {
       "holo": {
         "src": "bgm/dont-forget.m4a",
-        "title": "HENRY《Don't Forget (한강의 밤)》"
+        "title": "HENRY《Don't Forget (한강의 밤)》",
+        "start": 14
       },
       "album": {
         "src": "bgm/balala.m4a",
