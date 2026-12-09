@@ -1,7 +1,5 @@
-import { site } from "../config";
 import { $, $$ } from "../lib/dom";
 import { countUp } from "../lib/format";
-import { toast } from "../ui/toast";
 import { backgroundHtml } from "../ui/background";
 import type { Bead, PageDef } from "./types";
 
@@ -17,6 +15,7 @@ export class Deck {
   private readonly progressEl = $("#progress");
   private readonly hintEl = $("#hint");
   private readonly changeListeners: ((index: number, from: number) => void)[] = [];
+  private readonly beadListeners: ((color: string, segment: HTMLElement) => void)[] = [];
 
   constructor(readonly pages: PageDef[]) {
     this.pagesEl.innerHTML = pages
@@ -25,6 +24,11 @@ export class Deck {
     this.progressEl.innerHTML = pages.map(() => "<i></i>").join("");
     this.els = $$(".page", this.pagesEl);
     pages.forEach((p, i) => p.mount?.(this.els[i]!));
+  }
+
+  /** 收集到珠子时回调：color 是珠子颜色，segment 是顶部进度条上这一页的那一格 */
+  onBead(listener: (color: string, segment: HTMLElement) => void): void {
+    this.beadListeners.push(listener);
   }
 
   /** 切页时（页面自己的 enter 之前）回调 */
@@ -71,7 +75,8 @@ export class Deck {
     el.scrollTop = 0;
     if (page.bead && !this.collected.has(n)) {
       this.collected.add(n);
-      if (n > 1) toast(`✦ 收集到一颗${site.bead}`);
+      const segment = this.segment(n, page.bead);
+      this.beadListeners.forEach((fn) => fn(page.bead!, segment));
     }
     setTimeout(() => {
       $$("[data-count]", el).forEach((c) => countUp(c, Number(c.dataset.count)));
@@ -83,7 +88,19 @@ export class Deck {
 
   /** 调试跳页时把前面几页的珠子也算上 */
   collectUpTo(n: number): void {
-    for (let i = 1; i <= n; i++) if (this.pages[i]?.bead) this.collected.add(i);
+    for (let i = 1; i <= n; i++) {
+      const bead = this.pages[i]?.bead;
+      if (!bead) continue;
+      this.collected.add(i);
+      this.segment(i, bead).classList.add("lit");
+    }
+  }
+
+  /** 进度条上第 n 格，并记下这一页珠子的颜色（点亮时用） */
+  private segment(n: number, color: string): HTMLElement {
+    const el = this.progressEl.children[n] as HTMLElement;
+    el.style.setProperty("--bead", color);
+    return el;
   }
 
   beads(): Bead[] {

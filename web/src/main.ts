@@ -32,6 +32,8 @@ const ctx: PageContext = {
 deck = new Deck(PAGE_ORDER.map((make) => make(ctx)).filter((p) => p !== null));
 
 paintBackgrounds(document, (hex) => theme.tint(hex));
+// 收集珠子：珠子从屏幕中间飞到顶部进度条这一页的那一格，落下时点亮
+deck.onBead((color, segment) => fx.collectBead(color, segment, () => segment.classList.add("lit")));
 // 每次翻页：动效跟着换到这一屏（第一屏不播转场）
 deck.onChange((index, from) => fx.enter(deck.pages[index]!.id, deck.els[index]!, index >= from ? 1 : -1, from >= 0));
 theme.onChange((t) => {

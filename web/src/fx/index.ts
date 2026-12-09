@@ -10,6 +10,7 @@ import { FxLayer, reducedMotion, runLoop, type FxScene } from "./engine";
 import { readPalette, type Palette } from "./kit";
 import { MOMENTS } from "./moments";
 import { burstScene, type BurstOptions } from "./sparks";
+import { beadFlight } from "./bead";
 import { TRANSITIONS } from "./transitions";
 
 /** 这些屏的专属动效盖在内容上面（满屏烟花不能被海报挡住） */
@@ -71,6 +72,14 @@ export class Fx {
     this.top.add(burstScene(r.left - app.left + r.width / 2, r.top - app.top + r.height / 2, {
       colors: this.palette.festive, count: 40, ...options, additive: !this.palette.light,
     }));
+  }
+
+  /** 收集珠子：飞到 target（进度条那一格），落下时调 onArrive；关了动效就直接点亮 */
+  collectBead(color: string, target: Element, onArrive: () => void): void {
+    if (!this.enabled) return onArrive();
+    const r = target.getBoundingClientRect(), app = this.app.getBoundingClientRect();
+    const to = { x: r.left - app.left + r.width / 2, y: r.top - app.top + r.height / 2 };
+    this.top.add(beadFlight(this.top, color, to, this.palette.light, onArrive));
   }
 
   private restartAmbient(): void {
