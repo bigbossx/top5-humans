@@ -27,7 +27,7 @@ data/                  默认数据源（没有时自动用 examples/demo/）
   profile.json         成员、故事线、特别奖、站点文案、BGM 配置
   recap.json           统计结果，由 npm run data 生成，页面直接打包这个文件
   assets/              原样发布的静态文件，例如 assets/bgm/xxx.m4a
-  chat.json            群聊导出（生成 recap.json 时用）
+  chat.json            群聊导出（生成 recap.json 时用；几个群合并统计见下文 chats）
   cards.json           牌局记录（可选）
   senders.json         聊天导出里的发送者 → 成员（可选，也可以直接写在 profile.json 的 ids 里）
 examples/demo/         虚构的示例数据源，结构相同
@@ -42,7 +42,11 @@ examples/demo/         虚构的示例数据源，结构相同
    - `stories`：线下故事线；`extraAwards`：手动颁发的奖项
    - `cards`（可选）：牌局记录文件，格式见 `examples/make_demo_chat.py`
    - `site`（可选）：标题等文案、BGM，见下文
-2. 把群聊导出放成 `data/chat.json`。目前支持飞书 / Lark 群聊导出（`lark-cli im +chat-messages-list --format json` 的输出格式）。
+2. 把群聊导出放成 `data/chat.json`。支持两种格式：
+   - 飞书 / Lark 群聊导出（`lark-cli im +chat-messages-list --format json` 的输出格式）
+   - 微信群聊导出：每行一条消息的 `.jsonl`（字段 `sender_username`、`msg_type`、`content`、`create_time`），成员的 `ids` 填 `wxid_…`，`aliases` 填群昵称（用来识别 @）
+
+   几个群想合在一起统计，在 `profile.json` 里写 `"chats": ["chat.json", "wechat.jsonl"]`：`.jsonl` 按微信解析，其他按飞书解析；「接话搭子」只在同一个群里算。
 3. 生成并预览：
 
    ```bash
@@ -50,7 +54,7 @@ examples/demo/         虚构的示例数据源，结构相同
    npm run dev
    ```
 
-`chat.json`、`cards.json`、`senders.json` 和 `assets/bgm/` 在 `.gitignore` 里；页面只需要 `profile.json` 和 `recap.json`，里面只有统计结果，没有聊天原文。
+`chat.json`、`*.jsonl`、`cards.json`、`senders.json` 和 `assets/bgm/` 在 `.gitignore` 里；页面只需要 `profile.json` 和 `recap.json`，里面只有统计结果，没有聊天原文。
 
 示例数据可以用 `npm run demo` 重新生成。
 
@@ -66,6 +70,7 @@ examples/demo/         虚构的示例数据源，结构相同
     "ring": "回忆手串",
     "hoursKicker": "聊天时刻",
     "weekendTail": "。",
+    "storyLines": ["春天，\n先从饭桌开始", "夏天，\n一局接着一局"],
     "featuredMember": "momo",
     "bgm": {
       "holo": { "src": "bgm/song-a.m4a", "title": "歌名 A" },
@@ -75,6 +80,7 @@ examples/demo/         虚构的示例数据源，结构相同
 }
 ```
 
+- `storyLines`：名场面每页的标题，按页面顺序一页一句，`\n` 换行。故事超过 8 条时按季节分页（一季太多再拆），连起来读最好像一条故事线；没填的页用通用句
 - 音频放在数据源的 `assets/bgm/`。建议压成 64kbps AAC，例如 macOS 上 `afconvert -f m4af -d aac -b 64000 in.m4a data/assets/bgm/song-a.m4a`
 - `src` 也可以是完整的网址；`start` 可以指定从第几秒开始播（循环时也从这里开始），例如 `{ "src": "bgm/a.m4a", "title": "A", "start": 14 }`
 - 歌曲开头的静音建议先剪掉，例如 `ffmpeg -i in.m4a -af silenceremove=start_periods=1:start_threshold=-45dB out.wav`
@@ -108,8 +114,8 @@ npm run build  # → dist/
 data/                  数据源（见上文）
 examples/              虚构的示例数据源和生成脚本
 tools/                 生成数据的工具（只在更新 recap.json 时用到，网页构建不依赖它）
-  build_data.py        入口：数据源里的 chat.json + profile.json → recap.json
-  recap/               lark 解析群聊导出，group 做统计和颁奖
+  build_data.py        入口：数据源里的聊天导出 + profile.json → recap.json
+  recap/               lark / wechat 解析群聊导出，group 做统计和颁奖
 web/                   网页
   index.html
   src/

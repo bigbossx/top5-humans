@@ -127,6 +127,11 @@ export interface SiteConfig {
   hoursKicker: string;
   /** 「周末一共只说了 N 句」后面接的话 */
   weekendTail: string;
+  /**
+   * 名场面每一页的标题，按页面顺序一页一句，用 \n 换行；连起来读最好是一条故事线。
+   * 故事超过 8 条才会分页（按季节，一季太多再拆），没填或不够的页用通用句
+   */
+  storyLines?: string[];
   /** 年度卡默认先展示谁（成员 key） */
   featuredMember?: string;
   /** 每套风格的 BGM：一首歌，或者 "random"（从配置的歌里随机挑）；没配的风格用合成曲 */

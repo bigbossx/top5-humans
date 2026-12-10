@@ -10,5 +10,6 @@ raw/
 data/chat.json
 data/cards.json
 data/senders.json
+data/*.jsonl
 examples/demo/chat.json
 examples/demo/cards.json

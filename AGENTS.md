@@ -75,7 +75,7 @@ web/src/
 ## 隐私和内容规则（必须遵守）
 
 - 仓库里只出现成员的**英文名 / 昵称**，不要出现任何人的真实姓名、手机号、账号 ID。
-- 不要提交 `data/chat.json`、`data/cards.json`、`data/senders.json`（已在 `.gitignore` 里），也不要在任何文件、提交信息、PR 描述里引用聊天原文。
+- 不要提交 `data/chat.json`、`data/*.jsonl`、`data/cards.json`、`data/senders.json`（已在 `.gitignore` 里），也不要在任何文件、提交信息、PR 描述里引用聊天原文。
 - 不要新增其他平台的商标、插画、角色或有版权的素材。音乐文件只由维护者添加。
 
 ## 提交前自检

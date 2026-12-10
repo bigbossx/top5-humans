@@ -16,7 +16,7 @@ import { temperature } from "./temperature";
 import { total } from "./total";
 import { words } from "./words";
 
-/** 页面顺序。返回 null 的页（没有搭子、没有牌局……）会被跳过 */
+/** 页面顺序。返回 null 的页（没有搭子、没有牌局……）会被跳过；名场面按故事多少展开成一到几页 */
 export const PAGE_ORDER: PageFactory[] = [
   cover,
   start,
@@ -26,7 +26,7 @@ export const PAGE_ORDER: PageFactory[] = [
   months,
   bestDay,
   offline,
-  stories,
+  ...stories,
   cards,
   awards,
   memberCard,

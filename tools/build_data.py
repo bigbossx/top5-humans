@@ -4,9 +4,12 @@
 结果里只有统计数字和关键词，不包含聊天原文。
 
   python3 tools/build_data.py --source data
-      读数据源目录里的 profile.json（+ senders.json）+ chat.json，写出 data/recap.json
+      读数据源目录里的 profile.json（+ senders.json）+ 聊天导出，写出 data/recap.json
 
-统计逻辑在 tools/recap/ 里：lark 解析飞书 / Lark 群聊导出，group 做统计和颁奖。
+聊天导出默认是 chat.json；profile 里写 "chats": ["chat.json", "wechat.jsonl"] 可以把几个群合在一起统计。
+.jsonl 按微信导出解析，其余按飞书 / Lark 导出解析。
+
+统计逻辑在 tools/recap/ 里：lark / wechat 解析聊天导出，group 做统计和颁奖。
 """
 import argparse
 import os
@@ -15,12 +18,23 @@ import sys
 from recap.group import build_group
 from recap.lark import parse_lark
 from recap.profile import load_profile, write_json
+from recap.wechat import parse_wechat
+
+
+def parse_chats(paths, members):
+    msgs = []
+    for p in paths:
+        parse = parse_wechat if p.endswith(".jsonl") else parse_lark
+        part = parse(p, members, chat=p)
+        print(f"读入 {os.path.basename(p)}：{len(part):,} 条")
+        msgs += part
+    return sorted(msgs, key=lambda m: m.t)
 
 
 def build(a, profile):
     if not any(m.get("ids") for m in profile["members"]):
         sys.exit("成员没有 ids：在 profile.json 或同目录的 senders.json 里填上每个人在聊天导出里的 sender id（格式见 tools/recap/profile.py）")
-    msgs = parse_lark(a.chat, profile["members"])
+    msgs = parse_chats(a.chat, profile["members"])
     data = build_group(msgs, profile)
     write_json(data, a.out)
     c = data["chat"]
@@ -46,17 +60,19 @@ def build(a, profile):
 def main():
     ap = argparse.ArgumentParser(description="群聊导出 + profile → 页面数据 recap.json")
     ap.add_argument("--source", help="数据源目录：读 profile.json（+ senders.json）+ chat.json，写 recap.json")
-    ap.add_argument("--chat", help="群聊导出文件（不用 --source 时）")
+    ap.add_argument("--chat", action="append", help="群聊导出文件，可以给多次（默认用 profile 的 chats，没有就是 chat.json）")
     ap.add_argument("--profile", help="profile.json（不用 --source 时）")
     ap.add_argument("--out", help="输出路径，默认写到 profile 所在目录的 recap.json")
     a = ap.parse_args()
     if a.source:
-        a.chat = a.chat or os.path.join(a.source, "chat.json")
         a.profile = a.profile or os.path.join(a.source, "profile.json")
-    if not (a.chat and a.profile):
-        ap.error("用 --source 指定数据源目录，或者同时给 --chat 和 --profile")
-    a.out = a.out or os.path.join(os.path.dirname(a.profile) or ".", "recap.json")
-    build(a, load_profile(a.profile))
+    if not a.profile:
+        ap.error("用 --source 指定数据源目录，或者给 --profile")
+    profile = load_profile(a.profile)
+    base = os.path.dirname(a.profile) or "."
+    a.chat = a.chat or [os.path.join(base, c) for c in profile.get("chats", ["chat.json"])]
+    a.out = a.out or os.path.join(base, "recap.json")
+    build(a, profile)
 
 
 if __name__ == "__main__":

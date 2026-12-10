@@ -3,6 +3,8 @@ import { $ } from "../lib/dom";
 import { bars, selectBar } from "../ui/bars";
 import type { PageFactory } from "../deck/types";
 
+const MAX_OFFLINE = 4;
+
 /** 12 个月：每月消息量 + 流行语 + 线下局 */
 export const months: PageFactory = (ctx) => {
   const busiest = data.months.reduce((best, m, i) => (m[1] > data.months[best]![1] ? i : best), 0);
@@ -13,7 +15,9 @@ export const months: PageFactory = (ctx) => {
     ctx.fx.signal("season", parseInt(label, 10)); // 换季节
     $("#moLabel", el).textContent = `${label}${auto ? " · 最热闹的月份" : ""}`;
     $("#moText", el).textContent = count ? story : `群里 0 条。${story}`;
-    $("#moOff", el).textContent = offline.length ? `群外 ${offlineCount || offline.length} 次：${offline.join(" · ")}` : "";
+    // 局多的月份只列前几个，不然小屏会把卡片撑出屏幕
+    const shown = offline.slice(0, MAX_OFFLINE).join(" · ") + (offline.length > MAX_OFFLINE ? " 等" : "");
+    $("#moOff", el).textContent = offline.length ? `群外 ${offlineCount || offline.length} 次：${shown}` : "";
   };
 
   return {

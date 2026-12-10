@@ -41,10 +41,13 @@ def build_group(msgs, profile):
                           if any(a and a == n for a in [mb["name"]] + mb.get("aliases", []))), None)
             if k:
                 at_me[k] += 1
-    # 接话搭子：两个人前后脚（2 分钟内）连着说话
+    # 接话搭子：同一个群里两个人前后脚（2 分钟内）连着说话
     pair = Counter()
-    for a, b in zip(msgs, msgs[1:]):
-        if a.who != b.who and (b.t - a.t).total_seconds() <= 120:
+    last = {}
+    for b in msgs:
+        a = last.get(b.chat)
+        last[b.chat] = b
+        if a and a.who != b.who and (b.t - a.t).total_seconds() <= 120:
             pair[tuple(sorted((a.who, b.who)))] += 1
     hour_of = defaultdict(Counter)
     for m in msgs:
