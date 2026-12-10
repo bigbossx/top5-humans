@@ -100,6 +100,8 @@ npm run build  # → dist/
 
 也可以同步到自己的服务器：`.github/workflows/deploy-ssh.yml` 会在 main 有新提交时构建并用 rsync 上传，按文件开头的说明在仓库设置里配好变量和密钥即可；没配置时自动跳过。
 
+合并前想先在服务器上看效果：`.github/workflows/preview-ssh.yml` 会在 `feat/`、`fix/`、`content/`、`ci/` 分支有新提交时构建并上传到 `preview/<分支名>-<6 位哈希>/`（`/` 换成 `-`，例如 `feat/wechat-recap` → `preview/feat-wechat-recap-1a2b3c/`，具体地址看运行结果），分支删除后自动清理。和上面共用同一组变量和密钥，另可配 `PREVIEW_BASE_URL` 在运行结果里显示预览链接。Vercel 不用额外配置，推分支就会生成预览部署。
+
 ## 目录
 
 ```

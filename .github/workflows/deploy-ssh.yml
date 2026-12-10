@@ -42,4 +42,5 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          rsync -rlptz --delete -e "ssh -i ~/.ssh/deploy_key -o BatchMode=yes" dist/ "$TARGET:"
+          # preview/ 是 preview-ssh.yml 放分支预览的地方，排除掉，--delete 才不会把它删了
+          rsync -rlptz --delete --exclude=/preview/ -e "ssh -i ~/.ssh/deploy_key -o BatchMode=yes" dist/ "$TARGET:"

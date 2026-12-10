@@ -1,0 +1,92 @@
+# 可选：feat/ fix/ content/ ci/ 分支有新提交时，构建并同步到服务器的 preview/<分支名>/，
+# 合并到 main 之前先在线上验证；分支删除后自动清掉对应目录。
+# 目录名是可读的分支名（/ 等字符换成 -）加完整分支名的 6 位哈希，例如
+# feat/wechat-recap → preview/feat-wechat-recap-1a2b3c/；哈希保证 feat/a-b 和 feat/a/b 不会撞到同一个目录。
+#
+# 和 deploy-ssh.yml 共用同一组变量和密钥（DEPLOY_HOST / DEPLOY_USER / DEPLOY_KNOWN_HOSTS / DEPLOY_SSH_KEY），
+# 没配置时整个 job 跳过。另有一个可选变量：
+#   PREVIEW_BASE_URL  网站地址，例如 https://example.com，用来在运行结果里直接给出预览链接
+#
+# 注意：分支删除时的清理（delete 事件）用的是 main 上的这份文件，所以这份文件要先合进 main 才会生效。
+name: Preview over SSH
+
+on:
+  push:
+    branches: ["feat/**", "fix/**", "content/**", "ci/**"]
+  delete:
+
+concurrency:
+  # 同一个分支的推送和删除排队执行，只保留最新一次；删除事件里 ref_name 是默认分支，所以用 event.ref
+  group: preview-ssh-${{ github.event_name == 'push' && github.ref_name || github.event.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    # 删除标签不用管；删除分支时只处理上面那几种前缀（在下一步里判断）
+    if: ${{ vars.DEPLOY_HOST != '' && (github.event_name == 'push' || github.event.ref_type == 'branch') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Work out the preview path
+        id: slug
+        env:
+          REF: ${{ github.event.ref }}
+          # 删除分支时 GitHub 会同时发 delete 和 deleted=true 的 push，两种都按清理处理，
+          # 不然那个 push 会去构建已经不存在的分支，还可能把同组的清理任务取消掉
+          CLEAN: ${{ github.event_name == 'delete' || github.event.deleted }}
+        run: |
+          branch="${REF#refs/heads/}"
+          if [ "$CLEAN" = true ]; then echo "mode=clean" >> "$GITHUB_OUTPUT"; else echo "mode=deploy" >> "$GITHUB_OUTPUT"; fi
+          case "$branch" in
+            feat/*|fix/*|content/*|ci/*) ;;
+            *) echo "跳过：$branch 不是预览分支"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          name=$(printf '%s' "$branch" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g' | cut -c1-50 | sed -E 's/^-+//; s/-+$//')
+          hash=$(printf '%s' "$branch" | sha1sum | cut -c1-6)
+          echo "slug=${name:+$name-}$hash" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.slug.outputs.mode == 'deploy' && steps.slug.outputs.skip != 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.slug.outputs.mode == 'deploy' && steps.slug.outputs.skip != 'true'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Build
+        if: steps.slug.outputs.mode == 'deploy' && steps.slug.outputs.skip != 'true'
+        run: |
+          npm ci
+          npm run build
+
+      - name: Sync preview/<branch>/ to server
+        if: steps.slug.outputs.skip != 'true'
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+          SLUG: ${{ steps.slug.outputs.slug }}
+          MODE: ${{ steps.slug.outputs.mode }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # 本地拼出 preview/<slug>/ 这一层；删除分支时这一层留空，配合 --delete 把服务器上的目录删掉
+          mkdir -p out/preview
+          if [ "$MODE" = deploy ]; then
+            mkdir -p "out/preview/$SLUG"
+            cp -R dist/. "out/preview/$SLUG/"
+          fi
+          # 只同步 preview/<slug>/：线上的网站文件和其他分支的预览都被排除，--delete 碰不到它们
+          rsync -rlptz --delete \
+            --filter="+ /preview/" --filter="+ /preview/$SLUG/***" --filter="- *" \
+            -e "ssh -i ~/.ssh/deploy_key -o BatchMode=yes" out/ "$TARGET:"
+
+      - name: Preview link
+        if: steps.slug.outputs.mode == 'deploy' && steps.slug.outputs.skip != 'true' && vars.PREVIEW_BASE_URL != ''
+        env:
+          URL: ${{ vars.PREVIEW_BASE_URL }}/preview/${{ steps.slug.outputs.slug }}/
+        run: |
+          echo "预览：$URL"
+          echo "预览：[$URL]($URL)" >> "$GITHUB_STEP_SUMMARY"
