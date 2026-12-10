@@ -16,9 +16,11 @@ def parse_wechat(path, members, chat=""):
     跳过系统消息、拍一拍（没有发送者）和不在成员里的人。
     """
     id2key = {i: m["key"] for m in members for i in m.get("ids", [])}
-    # @ 的是群昵称，按名字认人；长的先匹配，避免名字里带空格时被截断
-    names = sorted({(a, m["key"]) for m in members for a in [m["name"]] + m.get("aliases", []) if a},
-                   key=lambda x: -len(x[0]))
+    # @ 的是群昵称，按名字认人：名字后面必须是分隔符（微信 @ 后跟  ）或结尾，
+    # 不然成员 Ann 会把 @Anna 也认成自己；长的先匹配，避免名字里带空格时被截断
+    names = [(a, k, re.compile("@" + re.escape(a) + r"(?=[\s ]|$)"))
+             for a, k in sorted({(a, m["key"]) for m in members for a in [m["name"]] + m.get("aliases", []) if a},
+                                key=lambda x: -len(x[0]))]
     unknown = Counter()
     out = []
     with open(path, encoding="utf-8") as f:
@@ -39,10 +41,11 @@ def parse_wechat(path, members, chat=""):
             text, emojis, mentions = "", [], []
             if kind == "text":
                 text = content.split("\n引用：", 1)[0]  # 引用回复只算自己说的那句
-                for n, k in names:
-                    if "@" + n in text:
-                        mentions += [(n, k)] * text.count("@" + n)
-                        text = text.replace("@" + n, " ")
+                for n, k, pat in names:
+                    hits = len(pat.findall(text))
+                    if hits:
+                        mentions += [(n, k)] * hits
+                        text = pat.sub(" ", text)
                 for n in re.findall(r"@([^\s @]+)", text):  # @所有人 和不认识的名字也算一次 @
                     mentions.append((n, None))
                 text = re.sub(r"@[^\s @]+", " ", text).replace(" ", " ")
