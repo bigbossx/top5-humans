@@ -264,13 +264,14 @@ const offline: Moment = (_stage, pal, page) => {
   };
 };
 
-/** 名场面：飘这一章季节的落叶 / 萤火 / 雪；换故事时从当前卡片里蹦出这条故事的标签表情 */
+/** 名场面：飘当前季节的落叶 / 萤火 / 雪（滑到别的季节就换）；换故事时从当前卡片里蹦出这条故事的标签表情 */
 const stories: Moment = (stage, pal, page) => {
   const sparks = new Sparks(220, 1.2, !pal.light);
   const s = page.querySelector<HTMLElement>("[data-season]")?.dataset.season;
   const fall = seasonFall(stage, pal, isSeason(s) ? s : "spring", 22);
   return {
     onSignal(name, payload) {
+      if (name === "season") fall.set(seasonOf(payload as number));
       if (name !== "story") return;
       const p = at(page, ".scard.on", stage), icons = payload as string[];
       sparks.burst(p.x, p.y - 40, { count: 14, colors: ["#fff"], shape: "text", texts: icons.length ? icons : ["✦"], size: [20, 30], speed: [160, 320], angle: [-Math.PI * 0.95, -Math.PI * 0.05], life: [1.2, 1.8] });

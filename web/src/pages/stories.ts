@@ -2,18 +2,23 @@ import { site } from "../config";
 import { data } from "../data";
 import type { Story } from "../types/recap";
 import { $, $$, esc } from "../lib/dom";
-import type { BgColors } from "../ui/background";
+import { paintBackgrounds, type BgColors } from "../ui/background";
 import type { PageFactory } from "../deck/types";
 
-/** 一页最多放几个故事：再多点点会挤成一排，翻起来也累 */
-const PER_PAGE = 8;
+/** 一段故事线最多几个故事：一季太多就再均分成几段，每段一句标题 */
+const PER_CHAPTER = 8;
+/** 卡片之间的空隙（像素） */
+const GAP = 14;
+/** 松手时的速度换算成再滑多远：速度（像素/毫秒）× 这个毫秒数 */
+const GLIDE_MS = 200;
+/** 挪动超过一张的这么多（比例），停下时就算往那边走了一张 */
+const NUDGE = 0.15;
 
 type Season = "spring" | "summer" | "autumn" | "winter";
 
 /**
- * 按季节分章；同一季超过 PER_PAGE 个就再均分成几页。
- * 标题优先用 site.storyLines（按页序）；没配时用这里的通用句，页数比句子多才回落到「X月」开头。
- * 每季有自己的底色、角落里的大字和飘落物（fx 里按 data-season 换），让翻过一季能看出来换了季节
+ * 四季：底色、角落的大字、飘落物（fx 里按 data-season 换）都跟着故事的月份走。
+ * 标题优先用 site.storyLines（按段的顺序）；没配时用这里的通用句，段数比句子多才回落到「X月」开头
  */
 const SEASONS: { name: string; season: Season; mark: string; icon: string; color: string; bg: BgColors; months: number[]; lines: string[] }[] = [
   { name: "年初", season: "winter", mark: "冬", icon: "❄️", color: "#6f9fd8", bg: ["#3d6fb0", "#8fb8e8", "#b9d4f2"], months: [1, 2], lines: ["年初，\n局已经攒上了", "一开年，\n就停不下来"] },
@@ -24,42 +29,33 @@ const SEASONS: { name: string; season: Season; mark: string; icon: string; color
 ];
 
 interface Chapter {
-  kicker: string;
   line: string;
-  list: Story[];
-  season?: (typeof SEASONS)[number];
+  /** 这一段从第几个故事开始 */
+  from: number;
+  season: (typeof SEASONS)[number];
 }
 
+const monthOf = (s: Story) => Number(s.date.slice(5, 7));
+
+/** 按季节分段（一季超过 PER_CHAPTER 个就再均分），每段一句标题 */
 function chapters(all: Story[]): Chapter[] {
-  if (!all.length) return [];
-  if (all.length <= PER_PAGE) return [{ kicker: "名场面", line: site.storyLines?.[0] ?? "这些事，\n聊天记录里可没有", list: all }];
   const out: Chapter[] = [];
+  let from = 0;
   for (const s of SEASONS) {
-    const list = all.filter((x) => s.months.includes(Number(x.date.slice(5, 7))));
-    if (!list.length) continue;
-    const parts = Math.ceil(list.length / PER_PAGE), size = Math.ceil(list.length / parts);
+    const n = all.filter((x) => s.months.includes(monthOf(x))).length;
+    if (!n) continue;
+    const parts = Math.ceil(n / PER_CHAPTER), size = Math.ceil(n / parts);
     for (let i = 0; i < parts; i++) {
-      const range = `${list[i * size]!.date.slice(5, 7).replace(/^0/, "")}月`;
-      out.push({
-        kicker: `名场面 · ${s.icon} ${s.name}${parts > 1 ? ` ${i + 1}/${parts}` : ""}`,
-        line: site.storyLines?.[out.length] ?? s.lines[i] ?? `${range}，\n又凑了一桌`,
-        list: list.slice(i * size, (i + 1) * size),
-        season: s,
-      });
+      const range = `${monthOf(all[from + i * size]!)}月`;
+      out.push({ line: site.storyLines?.[out.length] ?? s.lines[i] ?? `${range}，\n又凑了一桌`, from: from + i * size, season: s });
     }
+    from += n;
   }
   return out;
 }
 
-/** 卡片之间的空隙（像素） */
-const GAP = 14;
-/** 松手时的速度换算成再滑多远：速度（像素/毫秒）× 这个毫秒数 */
-const GLIDE_MS = 200;
-/** 挪动超过一张的这么多（比例），停下时就算往那边走了一张 */
-const NUDGE = 0.15;
-
 /**
- * 卡片在故事带上的位置：o 是离正中间差几张（可以是小数，拖动时连续变化）。
+ * 卡片在故事带上的位置：o 是离正中间差几张（拖动时是小数）。
  * 横排时离中间越远越侧、越小、越淡，像镜头沿着一排卡片平移；竖排是进场前的样子
  */
 function place(card: HTMLElement, o: number, vertical: boolean): void {
@@ -68,35 +64,74 @@ function place(card: HTMLElement, o: number, vertical: boolean): void {
     ? `translateY(${o * 62}%) rotateX(${-o * 38}deg) scale(${1 - Math.min(a, 2) * 0.12})`
     : `translateX(calc(${o} * (100% + ${GAP}px))) rotateY(${-Math.max(-1, Math.min(1, o)) * 16}deg) scale(${1 - k * 0.08})`;
   card.style.opacity = a > 2.2 ? "0" : String(1 - k * (vertical ? 0.65 : 0.4));
+  card.style.visibility = a > 2.5 ? "hidden" : "";
   card.style.zIndex = String(100 - Math.round(a * 10));
   card.classList.toggle("on", a < 0.5);
   card.setAttribute("aria-hidden", String(a >= 0.5));
 }
 
 /**
- * 名场面的一页：这一章的故事排成一条横向的故事带。
- * 上滑、左滑、滚轮都直接带着故事带走，松手顺势滑一段停在最近的一张；挪到最后一张再上滑才翻页。
- * 进场时卡片从竖排转成横排
+ * 名场面：一整年的故事排成一条横向的时间带，只占一屏。
+ * 左右滑 / 拖 / 触控板左右滑跟着手走，季节、标题跟着故事的月份变；底下的月份可以直接跳。
+ * 上下滑照常翻页，不用先把故事看完
  */
-const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
-  const { list } = ch;
+const storyPage: PageFactory = (ctx) => {
+  const list = [...data.stories].sort((a, b) => a.date.localeCompare(b.date));
+  const chs = chapters(list);
+  const chapterAt = list.map((_, i) => chs.filter((c) => c.from <= i).pop()!);
+  const months = [...new Set(list.map(monthOf))];
   const last = list.length - 1;
+  const first = chs[0]!;
   /** pos：故事带停在第几张（拖动时是小数）；index：离正中间最近的那张；pitch：一张卡加空隙的宽度 */
   let pos = 0, index = -1, burst = 0, pitch = 0;
+  let chapter: Chapter | undefined;
   const icon = (tag: string) => data.offline.tags.find(([t]) => t === tag)?.[2] ?? "✦";
   const clamp = (v: number) => Math.max(0, Math.min(last, v));
+  const kicker = (c: Chapter) => `名场面 · ${c.season.icon} ${c.season.name}`;
+  const lineHtml = (c: Chapter) => esc(c.line).replace(/\n/g, "<br>");
 
-  const layout = (el: HTMLElement, vertical = false) => {
+  /** 走进新的一段：换标题；换了季节就换底色、大字和飘落物 */
+  const enterChapter = (el: HTMLElement, c: Chapter, instant: boolean) => {
+    if (c === chapter) return;
+    const seasonChanged = c.season !== chapter?.season;
+    chapter = c;
+    const swap = (node: HTMLElement, apply: () => void) => {
+      if (instant) return apply();
+      node.classList.add("swap");
+      setTimeout(() => {
+        apply();
+        node.classList.remove("swap");
+      }, 200);
+    };
+    swap($(".sline", el), () => {
+      $(".sline", el).innerHTML = lineHtml(c);
+      $(".skt", el).textContent = kicker(c);
+    });
+    if (!seasonChanged) return;
+    el.style.setProperty("--season", c.season.color);
+    const mark = $(".smark", el), bg = $(".bg", el);
+    swap(mark, () => {
+      mark.textContent = c.season.mark;
+      mark.dataset.season = c.season.season;
+    });
+    bg.dataset.c = c.season.bg.join(",");
+    swap(bg, () => paintBackgrounds(el, (hex, keep) => ctx.theme.tint(hex, keep)));
+    ctx.fx.signal("season", monthOf(list[c.from]!));
+  };
+
+  const layout = (el: HTMLElement, vertical = false, instant = false) => {
     $$(".srail .scard", el).forEach((c, i) => place(c, i - pos, vertical));
     const i = Math.round(pos);
     if (i === index) return;
     index = i;
-    $("#sidx", el).textContent = `${index + 1} / ${list.length}`;
-    $$(".sdots button", el).forEach((d, j) => {
-      d.classList.toggle("on", j === index);
-      d.setAttribute("aria-current", String(j === index));
+    $(".sidx", el).textContent = ` · ${index + 1}/${list.length}`;
+    const m = monthOf(list[index]!);
+    $$(".stl button", el).forEach((b) => {
+      const on = Number(b.dataset.m) === m;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-current", String(on));
     });
-    ctx.refreshHint();
+    enterChapter(el, chapterAt[index]!, instant);
   };
   /** 停稳在第 i 张；换了故事就蹦出它的标签表情 */
   const settle = (el: HTMLElement, i: number) => {
@@ -108,14 +143,14 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
   };
 
   return {
-    id: "stories", // 几页共用同一套动效，季节看 data-season
+    id: "stories",
     bead: "#6ec8ff",
-    bg: ch.season?.bg ?? ["#1f3a8c", "#5b2a9c", "#8c3a1a"],
-    keepHue: !!ch.season,
+    bg: first.season.bg,
+    keepHue: true,
     html: `
-    ${ch.season ? `<div class="smark" data-season="${ch.season.season}" style="--season:${ch.season.color}" aria-hidden="true">${ch.season.mark}</div>` : ""}
-    <div class="kicker rv">${esc(ch.kicker)}</div>
-    <h2 class="rv" style="--d:.1">${esc(ch.line).replace(/\n/g, "<br>")}</h2>
+    <div class="smark" data-season="${first.season.season}" aria-hidden="true">${first.season.mark}</div>
+    <div class="kicker rv"><span class="skt">${esc(kicker(first))}</span><span class="sidx"></span></div>
+    <h2 class="rv sline" style="--d:.1">${lineHtml(first)}</h2>
     <div class="srail rv" style="--d:.2">
       ${list.map((s, i) => `<article class="holo scard" data-i="${i}">
         <div class="date">${esc(s.date)}</div><div class="title">${esc(s.title)}</div>
@@ -123,27 +158,26 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
         <p class="t" style="color:var(--ink);margin-top:12px">${esc(s.text)}</p>
       </article>`).join("")}
     </div>
-    <div class="snav rv" style="--d:.35">
-      <div class="sdots">${list.map((s, i) => `<button type="button" aria-label="第 ${i + 1} 个故事：${esc(s.title)}"></button>`).join("")}</div>
-      <span id="sidx"></span>
-    </div>`,
+    <div class="stl rv" style="--d:.35">${months.map((m) => `<button type="button" data-m="${m}" aria-label="跳到 ${m} 月的故事">${m}月</button>`).join("")}</div>`,
     mount(el) {
+      el.style.setProperty("--season", first.season.color);
       // 点露出来的那一角，直接滑过去（拖动后的 click 已经在 input 里拦掉了）
       $(".srail", el).addEventListener("click", (e) => {
         const card = (e.target as Element).closest<HTMLElement>(".scard");
         if (card && !card.classList.contains("on")) settle(el, Number(card.dataset.i));
       });
-      // 点下面的小圆点直接跳到那一张
-      $$(".sdots button", el).forEach((d, i) => d.addEventListener("click", () => settle(el, i)));
-      // 卡片的初始位置在 enter 里摆：mount 时翻页器还没建好，不能刷新底部提示
+      // 点月份跳到这个月的第一个故事
+      $$(".stl button", el).forEach((b) =>
+        b.addEventListener("click", () => settle(el, list.findIndex((s) => monthOf(s) === Number(b.dataset.m)))),
+      );
+      // 卡片的初始位置在 enter 里摆：mount 时翻页器还没建好
     },
-    enter(el, dir) {
-      // 从上一页下来从第一张看起；从下一页退回来，停在最后一张，接着往回翻
-      pos = burst = dir > 0 ? 0 : last;
+    enter(el) {
+      // 回到这一屏时停在上次看到的地方；进场时卡片从竖排转成横排
       const rail = $(".srail", el);
       rail.classList.remove("drag");
       rail.classList.add("vert");
-      layout(el, true);
+      layout(el, true, true);
       void rail.offsetWidth; // 先把竖排的位置定下来，再去掉 vert，过渡才会从竖排开始
       setTimeout(() => {
         rail.classList.remove("vert");
@@ -169,16 +203,16 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
       if (target === burst && moved && (discrete || Math.abs(moved) > NUDGE)) target = burst + Math.sign(moved);
       settle(el, target);
     },
-    // 方向键、点底部提示：往一个方向挪一张，已经在头上才交回去翻页
+    // 左右方向键：挪一张
     step(el, delta) {
       const target = clamp(Math.round(pos) + delta);
-      if (target === Math.round(pos) && target === pos) return false;
+      if (target === pos) return false;
       settle(el, target);
       return true;
     },
-    hint: () => (index < last ? "上滑，接着往后看" : "上滑继续"),
+    hint: () => "左右滑看故事，上滑继续",
   };
 };
 
-/** 名场面：故事少就一页，多了按季节拆成几页 */
-export const stories: PageFactory[] = chapters(data.stories).map(chapterPage);
+/** 名场面：没有故事就跳过这一屏 */
+export const stories: PageFactory[] = data.stories.length ? [storyPage] : [];

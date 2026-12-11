@@ -95,19 +95,19 @@ export class Deck {
     this.updateHint();
   }
 
-  /** 先让当前页自己往 dir 切 count 张；切了（或正在切）返回 true，这一下不翻页 */
-  stepWithin(dir: 1 | -1, count = 1): boolean {
+  /** 左右方向键：让当前页自己往 dir 切一张；切了（或正在切）返回 true */
+  stepWithin(dir: 1 | -1): boolean {
     const page = this.pages[this.index], el = this.currentEl;
     if (!page?.step || !el) return false;
     if (this.locked || this.stepLocked) return true;
-    if (!page.step(el, dir * count)) return false;
+    if (!page.step(el, dir)) return false;
     this.stepLocked = true;
     setTimeout(() => (this.stepLocked = false), STEP_MS);
     this.updateHint();
     return true;
   }
 
-  /** 拖动 / 滚轮的位移先交给当前页横着挪（见 PageDef.pan）；挪了返回 true，这一下不翻页 */
+  /** 横向拖动 / 横向滚轮的位移交给当前页横着挪（见 PageDef.pan）；挪了返回 true */
   pan(d: number): boolean {
     const page = this.pages[this.index], el = this.currentEl;
     if (!page?.pan || !el || this.locked) return false;
@@ -119,8 +119,7 @@ export class Deck {
     if (page?.panEnd && el) page.panEnd(el, v, discrete);
   }
 
-  /** 页面自己切了张（横滑、点击），底部提示跟着换字 */
-  updateHint(): void {
+  private updateHint(): void {
     this.hintEl.textContent = this.pages[this.index]?.hint?.() ?? "上滑继续";
   }
 

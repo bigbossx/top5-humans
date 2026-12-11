@@ -29,7 +29,6 @@ const ctx: PageContext = {
   next: () => deck.next(),
   restart: () => deck.go(0, { force: true }),
   beads: () => deck.beads(),
-  refreshHint: () => deck.updateHint(),
 };
 deck = new Deck(PAGE_ORDER.map((make) => make(ctx)).filter((p) => p !== null));
 

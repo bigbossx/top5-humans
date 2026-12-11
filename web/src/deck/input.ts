@@ -4,54 +4,47 @@ const SWIPE = 50;
 /** 按下后移动超过这么多像素才算开始拖：点按钮时的轻微手抖不算 */
 const DRAG_START = 8;
 const WHEEL_THRESHOLD = 60;
-/** 滚轮刚把页面里的横条挪到头，要停手这么久才开始攒翻页的距离：免得触控板惯性直接把页翻走 */
-const PAN_SETTLE_MS = 400;
 
 /**
  * 翻页输入：触摸 / 鼠标拖动上下滑、滚轮 / 触控板、方向键，以及点底部的「上滑继续」。
- * 页面内容超出一屏时先在页内滚动，滚到头才翻页。
- * 页面有 pan 时（名场面的故事带），拖动和滚轮的位移先交给它横着挪，挪到头才翻页；
- * 有 step 时，方向键和点提示先在页内切一张。
+ * 页面内容超出一屏时先在页内滚动，滚到头才翻页；上下永远是翻页，不会被页面拦下。
+ * 页面有 pan 时（名场面的故事带），横向拖动和横向滚轮交给它跟手横着挪；有 step 时，左右方向键在页内切一张。
  * 带 data-swipe 的元素上横滑，会派发 swipe 事件（detail = 1 下一个 / -1 上一个）。
  */
 export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
   const app = document.getElementById("app")!;
 
-  /** 往下走一步（dir=1）或往回一步：页内能切就页内切，否则翻页 */
+  /** 往下翻一页（dir=1）或往回一页 */
   const move = (dir: 1 | -1) => {
-    if (deck.stepWithin(dir)) return;
     if (dir > 0 && deck.current === 0) onFirstSwipe();
     deck.go(deck.current + dir);
   };
 
   let y0: number | null = null, x0 = 0, scroll0 = 0, draggedAt = 0;
   // 拖动过程：上一个点、时间、速度（像素/毫秒），以及这一下有没有被页面横着挪走
-  let lastX = 0, lastY = 0, lastT = 0, velocity = 0, panned = false, dragging = false;
+  let lastX = 0, lastT = 0, velocity = 0, panned = false, axis: "x" | "y" | null = null;
   const begin = (x: number, y: number) => {
-    y0 = lastY = y;
+    y0 = y;
     x0 = lastX = x;
     lastT = performance.now();
     velocity = 0;
-    panned = dragging = false;
+    panned = false;
+    axis = null;
     scroll0 = deck.currentEl?.scrollTop ?? 0;
   };
-  /** 拖动中：把这一小段位移交给页面（往上、往左为正），能横着挪的页面会跟着手走 */
+  /** 拖动中：横向拖动的这一小段位移交给页面（往左为正），能横着挪的页面会跟着手走 */
   const drag = (x: number, y: number) => {
     if (y0 === null) return;
-    if (!dragging) {
+    // 超过门槛时按这一段的方向定下这次是横拖还是竖滑，之后不再变；
+    // lastX 还停在按下的位置，快速一滑可能只有一次 move 事件，这一段不能丢
+    if (!axis) {
       if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) < DRAG_START) return;
-      dragging = true; // 从这里开始跟手，前面这几像素不算
-      lastX = x;
-      lastY = y;
-      lastT = performance.now();
-      return;
+      axis = Math.abs(x - x0) > Math.abs(y - y0) ? "x" : "y";
     }
-    const dx = lastX - x, dy = lastY - y, now = performance.now();
+    if (axis !== "x") return;
+    const d = lastX - x, now = performance.now();
     lastX = x;
-    lastY = y;
-    const vertical = Math.abs(dy) >= Math.abs(dx), d = vertical ? dy : dx;
-    // 页面本身还能竖着滚，就让它先滚
-    if (d && !(vertical && deck.canScroll(d > 0 ? 1 : -1)) && deck.pan(d)) {
+    if (d && deck.pan(d)) {
       panned = true;
       velocity = velocity * 0.5 + (d / Math.max(1, now - lastT)) * 0.5;
     }
@@ -125,27 +118,21 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
   });
 
   // 触控板慢慢滑时每次 deltaY 很小：累计够一段距离再翻页，停手 300ms 清零
-  let wheelSum = 0, wheelTimer = 0, wheelPanAt = 0, panEndTimer = 0;
+  let wheelSum = 0, wheelTimer = 0, panEndTimer = 0;
   app.addEventListener("wheel", (e) => {
     const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
     // Firefox 的普通鼠标滚轮按「行」报位移（deltaMode 1），统一换成像素
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? app.clientHeight : 1;
     const d = (horizontal ? e.deltaX : e.deltaY) * unit, dir = d > 0 ? 1 : -1;
-    if (!horizontal && deck.canScroll(dir)) {
-      wheelSum = 0;
+    // 横向滚轮（触控板左右滑）只给页面横着挪，停手一会儿后停稳在最近的一张；不翻页
+    if (horizontal) {
+      if (d && deck.pan(d)) {
+        clearTimeout(panEndTimer);
+        panEndTimer = window.setTimeout(() => deck.panEnd(0, true), 140);
+      }
       return;
     }
-    // 先给页面横着挪；停手一会儿后让它停稳在最近的一张
-    if (d && deck.pan(d)) {
-      wheelSum = 0;
-      wheelPanAt = Date.now();
-      clearTimeout(panEndTimer);
-      panEndTimer = window.setTimeout(() => deck.panEnd(0, true), 140);
-      return;
-    }
-    // 刚挪到头的这串滚轮（多半是惯性）先吞掉，停手后再滚才翻页；横向滚轮不翻页
-    if (horizontal || Date.now() - wheelPanAt < PAN_SETTLE_MS) {
-      if (!horizontal) wheelPanAt = Date.now();
+    if (deck.canScroll(dir)) {
       wheelSum = 0;
       return;
     }
