@@ -345,7 +345,7 @@ def build_cards(profile, M, year):
         champ = max(r, key=r.get)
         for name, v in r.items():
             k = alias.get(name)
-            if not k:
+            if k not in M:  # 没对上名字，或对到的人不在这个群里，都算外援
                 outsiders.add(name)
                 continue
             st = stat[k]
