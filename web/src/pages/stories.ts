@@ -69,7 +69,7 @@ function place(card: HTMLElement, o: number, vertical: boolean): void {
  */
 const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
   const { list } = ch;
-  let index = 0, swipedAt = 0;
+  let index = 0;
   const icon = (tag: string) => data.offline.tags.find(([t]) => t === tag)?.[2] ?? "✦";
 
   const layout = (el: HTMLElement, vertical = false) => {
@@ -82,6 +82,7 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
     index = i;
     layout(el);
     ctx.fx.signal("story", (list[index]!.tags ?? []).map(icon)); // 蹦出这条故事的标签表情
+    ctx.refreshHint();
     return true;
   };
 
@@ -106,14 +107,11 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
     </div>`,
     mount(el) {
       const rail = $(".srail", el);
-      rail.addEventListener("swipe", (e) => {
-        swipedAt = Date.now();
-        show(el, index + (e as CustomEvent<number>).detail);
-      });
-      // 点露出来的那一角，直接切过去（鼠标拖完松手也会触发 click，刚横滑过就不算）
+      rail.addEventListener("swipe", (e) => show(el, index + (e as CustomEvent<number>).detail));
+      // 点露出来的那一角，直接切过去（拖动后的 click 已经在 input 里拦掉了）
       rail.addEventListener("click", (e) => {
         const card = (e.target as Element).closest<HTMLElement>(".scard");
-        if (card && !card.classList.contains("on") && Date.now() - swipedAt > 400) show(el, Number(card.dataset.i));
+        if (card && !card.classList.contains("on")) show(el, Number(card.dataset.i));
       });
       layout(el);
     },

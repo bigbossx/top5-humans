@@ -18,19 +18,26 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
     deck.go(deck.current + dir);
   };
 
-  let y0: number | null = null, x0 = 0, scroll0 = 0;
+  let y0: number | null = null, x0 = 0, scroll0 = 0, draggedAt = 0;
   const begin = (x: number, y: number) => {
     y0 = y;
     x0 = x;
     scroll0 = deck.currentEl?.scrollTop ?? 0;
   };
-  const finish = (x: number, y: number, target: EventTarget | null) => {
+  const finish = (x: number, y: number, target: EventTarget | null, mouse = false) => {
     if (y0 === null) return;
     const dy = y - y0, dx = x - x0;
     y0 = null;
+    // 鼠标拖过一段，松手时浏览器还会补一个 click，别让它再点到别的东西
+    if (mouse && Math.max(Math.abs(dx), Math.abs(dy)) > SWIPE) draggedAt = Date.now();
     // 这一下是在页内滚动（或者还没滚到头），就不翻页
     if (Math.abs((deck.currentEl?.scrollTop ?? 0) - scroll0) > 2) return;
-    if ((dy < -SWIPE && deck.canScroll(1)) || (dy > SWIPE && deck.canScroll(-1))) return;
+    const scrollDir = dy < -SWIPE && deck.canScroll(1) ? 1 : dy > SWIPE && deck.canScroll(-1) ? -1 : 0;
+    if (scrollDir) {
+      // 手指滑动浏览器会自己滚；鼠标拖动不会，替它在页内滚一段
+      if (mouse) deck.scrollWithin(scrollDir);
+      return;
+    }
 
     const swipeTarget = target instanceof Element ? target.closest<HTMLElement>("[data-swipe]") : null;
     if (swipeTarget && Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) {
@@ -54,8 +61,11 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
     if (e.pointerType === "mouse" && e.button === 0) begin(e.clientX, e.clientY);
   });
   addEventListener("pointerup", (e) => {
-    if (e.pointerType === "mouse") finish(e.clientX, e.clientY, e.target);
+    if (e.pointerType === "mouse") finish(e.clientX, e.clientY, e.target, true);
   });
+  app.addEventListener("click", (e) => {
+    if (Date.now() - draggedAt < 400) e.stopPropagation();
+  }, true);
 
   // 底部的「上滑继续」也能点
   document.getElementById("hint")!.addEventListener("click", () => {

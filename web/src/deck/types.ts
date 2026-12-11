@@ -40,6 +40,8 @@ export interface PageContext {
   next(): void;
   restart(): void;
   beads(): Bead[];
+  /** 页内切换后刷新底部提示的文字（见 PageDef.hint） */
+  refreshHint(): void;
 }
 
 /** 返回 null 表示没有数据，这页跳过 */

@@ -104,7 +104,8 @@ export class Deck {
     return true;
   }
 
-  private updateHint(): void {
+  /** 页面自己切了张（横滑、点击），底部提示跟着换字 */
+  updateHint(): void {
     this.hintEl.textContent = this.pages[this.index]?.hint?.() ?? "上滑继续";
   }
 
