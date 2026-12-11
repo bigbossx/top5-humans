@@ -57,8 +57,12 @@ export class ThemeController {
   }
 
   /** 页面背景的基准色按当前风格换算 */
-  tint(hex: string): string {
-    return this.active.tint ? hslToCss(this.active.tint(hexToHsl(hex))) : hex;
+  /** 背景基准色换成这套风格的颜色；keepHue 时只借风格的深浅，色相不变、浓度至少留六成 */
+  tint(hex: string, keepHue = false): string {
+    const tint = this.active.tint;
+    if (!tint) return hex;
+    const hsl = hexToHsl(hex), [h, s, l] = tint(hsl);
+    return hslToCss(keepHue ? [hsl[0], Math.max(s, hsl[1] * 0.6), l] : [h, s, l]);
   }
 
   private resolve(key: ThemeKey): ActiveTheme {

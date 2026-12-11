@@ -22,7 +22,7 @@ export class Deck {
 
   constructor(readonly pages: PageDef[]) {
     this.pagesEl.innerHTML = pages
-      .map((p, i) => `<section class="page" style="top:${i * 100}%">${backgroundHtml(p.bg)}${p.html}</section>`)
+      .map((p, i) => `<section class="page" style="top:${i * 100}%">${backgroundHtml(p.bg, p.keepHue)}${p.html}</section>`)
       .join("");
     this.progressEl.innerHTML = pages.map(() => "<i></i>").join("");
     this.els = $$(".page", this.pagesEl);
@@ -75,6 +75,9 @@ export class Deck {
     const hideHint = n === 0 || n === this.pages.length - 1;
     this.hintEl.style.opacity = hideHint ? "0" : "1";
     this.hintEl.style.pointerEvents = hideHint ? "none" : "";
+    // 看不见的时候也不能被 Tab 选中、被读屏读到；焦点正好在它上面就移走
+    if (hideHint && document.activeElement === this.hintEl) this.hintEl.blur();
+    this.hintEl.inert = hideHint;
 
     const page = this.pages[n]!, el = this.els[n]!;
     el.scrollTop = 0;

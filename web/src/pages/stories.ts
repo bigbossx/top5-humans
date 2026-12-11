@@ -15,12 +15,12 @@ type Season = "spring" | "summer" | "autumn" | "winter";
  * 标题优先用 site.storyLines（按页序）；没配时用这里的通用句，页数比句子多才回落到「X月」开头。
  * 每季有自己的底色、角落里的大字和飘落物（fx 里按 data-season 换），让翻过一季能看出来换了季节
  */
-const SEASONS: { name: string; season: Season; mark: string; icon: string; bg: BgColors; months: number[]; lines: string[] }[] = [
-  { name: "年初", season: "winter", mark: "冬", icon: "❄️", bg: ["#3d5f9c", "#8fb4e0", "#c9d8ee"], months: [1, 2], lines: ["年初，\n局已经攒上了", "一开年，\n就停不下来"] },
-  { name: "春天", season: "spring", mark: "春", icon: "🌱", bg: ["#2f8a4c", "#8cc63f", "#f29bb5"], months: [3, 4, 5], lines: ["春天，\n先从饭桌开始", "春末，\n越聚越近"] },
-  { name: "夏天", season: "summer", mark: "夏", icon: "☀️", bg: ["#0b7fa6", "#16b39a", "#f5c040"], months: [6, 7, 8], lines: ["夏天，\n一局接着一局", "盛夏，\n热得刚好凑一桌", "夏末，\n还没玩够"] },
-  { name: "秋天", season: "autumn", mark: "秋", icon: "🍁", bg: ["#c4531c", "#8a2c18", "#e0a032"], months: [9, 10, 11], lines: ["秋天，\n说走就走", "深秋，\n说好的局都兑现了", "入冬前，\n再多见几面"] },
-  { name: "年末", season: "winter", mark: "冬", icon: "❄️", bg: ["#3d5f9c", "#8fb4e0", "#c9d8ee"], months: [12], lines: ["年末，\n还是要见面", "最后几天，\n把今年见够"] },
+const SEASONS: { name: string; season: Season; mark: string; icon: string; color: string; bg: BgColors; months: number[]; lines: string[] }[] = [
+  { name: "年初", season: "winter", mark: "冬", icon: "❄️", color: "#6f9fd8", bg: ["#3d6fb0", "#8fb8e8", "#b9d4f2"], months: [1, 2], lines: ["年初，\n局已经攒上了", "一开年，\n就停不下来"] },
+  { name: "春天", season: "spring", mark: "春", icon: "🌱", color: "#5fae45", bg: ["#3f9e4f", "#94cf45", "#f29bb5"], months: [3, 4, 5], lines: ["春天，\n先从饭桌开始", "春末，\n越聚越近"] },
+  { name: "夏天", season: "summer", mark: "夏", icon: "☀️", color: "#16a6c9", bg: ["#0b8fbf", "#14c2a8", "#f5c040"], months: [6, 7, 8], lines: ["夏天，\n一局接着一局", "盛夏，\n热得刚好凑一桌", "夏末，\n还没玩够"] },
+  { name: "秋天", season: "autumn", mark: "秋", icon: "🍁", color: "#d9662a", bg: ["#d0601f", "#a8361c", "#e6a530"], months: [9, 10, 11], lines: ["秋天，\n说走就走", "深秋，\n说好的局都兑现了", "入冬前，\n再多见几面"] },
+  { name: "年末", season: "winter", mark: "冬", icon: "❄️", color: "#6f9fd8", bg: ["#3d6fb0", "#8fb8e8", "#b9d4f2"], months: [12], lines: ["年末，\n还是要见面", "最后几天，\n把今年见够"] },
 ];
 
 interface Chapter {
@@ -111,8 +111,9 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
     id: "stories", // 几页共用同一套动效，季节看 data-season
     bead: "#6ec8ff",
     bg: ch.season?.bg ?? ["#1f3a8c", "#5b2a9c", "#8c3a1a"],
+    keepHue: !!ch.season,
     html: `
-    ${ch.season ? `<div class="smark" data-season="${ch.season.season}" aria-hidden="true">${ch.season.mark}</div>` : ""}
+    ${ch.season ? `<div class="smark" data-season="${ch.season.season}" style="--season:${ch.season.color}" aria-hidden="true">${ch.season.mark}</div>` : ""}
     <div class="kicker rv">${esc(ch.kicker)}</div>
     <h2 class="rv" style="--d:.1">${esc(ch.line).replace(/\n/g, "<br>")}</h2>
     <div class="srail rv" style="--d:.2">

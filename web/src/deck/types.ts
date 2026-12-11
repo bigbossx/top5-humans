@@ -10,6 +10,8 @@ export interface PageDef {
   bead: string | null;
   /** 背景的三个基准色（会按风格换算） */
   bg: BgColors;
+  /** 背景保留基准色的色相（四季这种颜色本身有意思的页面），风格只调深浅和浓淡 */
+  keepHue?: boolean;
   /** 页面内容（不含背景） */
   html: string;
   /** 渲染进 DOM 后调用一次：绑定事件 */

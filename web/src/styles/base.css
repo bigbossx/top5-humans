@@ -123,7 +123,7 @@ a.cta{color:#fff}
 .snav span{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 /* 季节大字：压在内容下面的水印，换季一眼能看出来 */
 .smark{position:absolute;top:36px;right:-10px;z-index:0;font-size:210px;line-height:1;font-weight:900;
-  color:rgba(var(--fg),.07);pointer-events:none;font-family:var(--hfont)}
+  color:var(--season,rgb(var(--fg)));opacity:.18;pointer-events:none;font-family:var(--hfont)}
 @media (prefers-reduced-motion:reduce){.scard{transition:opacity .3s}}
 .scard .date{font-size:13px;color:var(--mute);letter-spacing:.1em}
 .scard .title{font-size:22px;font-weight:800;margin:8px 0}

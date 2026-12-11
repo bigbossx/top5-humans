@@ -33,7 +33,7 @@ const ctx: PageContext = {
 };
 deck = new Deck(PAGE_ORDER.map((make) => make(ctx)).filter((p) => p !== null));
 
-paintBackgrounds(document, (hex) => theme.tint(hex));
+paintBackgrounds(document, (hex, keep) => theme.tint(hex, keep));
 // 收集珠子：珠子从屏幕中间飞到顶部进度条这一页的那一格，落下时点亮
 // 第一颗落下时说一句这是什么，不然最后看到手串会不明白
 let firstBead = true;
@@ -46,7 +46,7 @@ deck.onBead((color, segment) => fx.collectBead(color, segment, () => {
 deck.onChange((index, from) => fx.enter(deck.pages[index]!.id, deck.els[index]!, index >= from ? 1 : -1, from >= 0));
 theme.onChange((t) => {
   fx.setTheme(t.key);
-  paintBackgrounds(document, (hex) => theme.tint(hex));
+  paintBackgrounds(document, (hex, keep) => theme.tint(hex, keep));
   deck.notifyThemeChange();
   player.restart();
 });
