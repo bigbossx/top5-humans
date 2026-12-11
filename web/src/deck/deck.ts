@@ -111,9 +111,9 @@ export class Deck {
     return page.pan(el, d);
   }
 
-  panEnd(v: number): void {
+  panEnd(v: number, discrete = false): void {
     const page = this.pages[this.index], el = this.currentEl;
-    if (page?.panEnd && el) page.panEnd(el, v);
+    if (page?.panEnd && el) page.panEnd(el, v, discrete);
   }
 
   /** 页面自己切了张（横滑、点击），底部提示跟着换字 */

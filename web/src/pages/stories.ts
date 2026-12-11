@@ -160,11 +160,12 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
       layout(el);
       return true;
     },
-    panEnd(el, v) {
+    panEnd(el, v, discrete) {
       let target = Math.round(pos + (v * GLIDE_MS) / (pitch || 300));
-      // 往一个方向挪了一小段（比如鼠标滚轮慢慢一格一格地滚）就至少前进一张，不然每次停顿都会被吸回原地
+      // 往一个方向挪了一小段就至少前进一张，不然每次停顿都会被吸回原地；
+      // 滚轮一格挪不了多少（Firefox 一格才 48px），只要动了就算
       const moved = pos - burst;
-      if (target === burst && Math.abs(moved) > NUDGE) target = burst + Math.sign(moved);
+      if (target === burst && moved && (discrete || Math.abs(moved) > NUDGE)) target = burst + Math.sign(moved);
       settle(el, target);
     },
     // 方向键、点底部提示：往一个方向挪一张，已经在头上才交回去翻页

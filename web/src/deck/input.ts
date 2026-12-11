@@ -1,6 +1,8 @@
 import type { Deck } from "./deck";
 
 const SWIPE = 50;
+/** 按下后移动超过这么多像素才算开始拖：点按钮时的轻微手抖不算 */
+const DRAG_START = 8;
 const WHEEL_THRESHOLD = 60;
 /** 滚轮刚把页面里的横条挪到头，要停手这么久才开始攒翻页的距离：免得触控板惯性直接把页翻走 */
 const PAN_SETTLE_MS = 400;
@@ -24,18 +26,26 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
 
   let y0: number | null = null, x0 = 0, scroll0 = 0, draggedAt = 0;
   // 拖动过程：上一个点、时间、速度（像素/毫秒），以及这一下有没有被页面横着挪走
-  let lastX = 0, lastY = 0, lastT = 0, velocity = 0, panned = false;
+  let lastX = 0, lastY = 0, lastT = 0, velocity = 0, panned = false, dragging = false;
   const begin = (x: number, y: number) => {
     y0 = lastY = y;
     x0 = lastX = x;
     lastT = performance.now();
     velocity = 0;
-    panned = false;
+    panned = dragging = false;
     scroll0 = deck.currentEl?.scrollTop ?? 0;
   };
   /** 拖动中：把这一小段位移交给页面（往上、往左为正），能横着挪的页面会跟着手走 */
   const drag = (x: number, y: number) => {
     if (y0 === null) return;
+    if (!dragging) {
+      if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) < DRAG_START) return;
+      dragging = true; // 从这里开始跟手，前面这几像素不算
+      lastX = x;
+      lastY = y;
+      lastT = performance.now();
+      return;
+    }
     const dx = lastX - x, dy = lastY - y, now = performance.now();
     lastX = x;
     lastY = y;
@@ -130,7 +140,7 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
       wheelSum = 0;
       wheelPanAt = Date.now();
       clearTimeout(panEndTimer);
-      panEndTimer = window.setTimeout(() => deck.panEnd(0), 140);
+      panEndTimer = window.setTimeout(() => deck.panEnd(0, true), 140);
       return;
     }
     // 刚挪到头的这串滚轮（多半是惯性）先吞掉，停手后再滚才翻页；横向滚轮不翻页

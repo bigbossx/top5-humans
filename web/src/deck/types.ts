@@ -26,8 +26,11 @@ export interface PageDef {
    * 这个方向已经挪到头返回 false
    */
   pan?(el: HTMLElement, d: number): boolean;
-  /** 一次拖动（或一串滚轮）结束：v 是松手时的速度（像素/毫秒，方向同 pan），可以顺势滑一段再停稳 */
-  panEnd?(el: HTMLElement, v: number): void;
+  /**
+   * 一次拖动（或一串滚轮）结束：v 是松手时的速度（像素/毫秒，方向同 pan），可以顺势滑一段再停稳。
+   * discrete：位移来自滚轮这种一格一格的输入，挪得再少也是想往那边走
+   */
+  panEnd?(el: HTMLElement, v: number, discrete?: boolean): void;
   /** 底部提示的文字，默认「上滑继续」；页内还有下一张时可以换成别的 */
   hint?(): string;
   /** 换风格后调用 */
