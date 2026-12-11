@@ -51,39 +51,55 @@ function chapters(all: Story[]): Chapter[] {
   return out;
 }
 
-/** 卡片在轨道上的位置：o 是离当前这张差几张。横排像镜头往旁边移，竖排是进场前的样子 */
+/** 卡片之间的空隙（像素） */
+const GAP = 14;
+/** 松手时的速度换算成再滑多远：速度（像素/毫秒）× 这个毫秒数 */
+const GLIDE_MS = 200;
+
+/**
+ * 卡片在故事带上的位置：o 是离正中间差几张（可以是小数，拖动时连续变化）。
+ * 横排时离中间越远越侧、越小、越淡，像镜头沿着一排卡片平移；竖排是进场前的样子
+ */
 function place(card: HTMLElement, o: number, vertical: boolean): void {
-  const a = Math.abs(o), scale = 1 - Math.min(a, 2) * 0.12;
+  const a = Math.abs(o), k = Math.min(a, 1);
   card.style.transform = vertical
-    ? `translateY(${o * 62}%) rotateX(${-o * 38}deg) scale(${scale})`
-    : `translateX(${o * 84}%) rotateY(${-o * 32}deg) scale(${scale})`;
-  card.style.opacity = a === 0 ? "1" : a === 1 ? (vertical ? ".35" : ".5") : "0";
-  card.style.zIndex = String(10 - a);
-  card.classList.toggle("on", a === 0);
-  card.setAttribute("aria-hidden", String(a !== 0));
+    ? `translateY(${o * 62}%) rotateX(${-o * 38}deg) scale(${1 - Math.min(a, 2) * 0.12})`
+    : `translateX(calc(${o} * (100% + ${GAP}px))) rotateY(${-Math.max(-1, Math.min(1, o)) * 16}deg) scale(${1 - k * 0.08})`;
+  card.style.opacity = a > 2.2 ? "0" : String(1 - k * (vertical ? 0.65 : 0.4));
+  card.style.zIndex = String(100 - Math.round(a * 10));
+  card.classList.toggle("on", a < 0.5);
+  card.setAttribute("aria-hidden", String(a >= 0.5));
 }
 
 /**
- * 名场面的一页：这一章的故事排成一条横向轨道。
- * 上滑 / 滚轮 / 方向键先在轨道上往后切，切到最后一张再翻页；进场时卡片从竖排转成横排。
+ * 名场面的一页：这一章的故事排成一条横向的故事带。
+ * 上滑、左滑、滚轮都直接带着故事带走，松手顺势滑一段停在最近的一张；挪到最后一张再上滑才翻页。
+ * 进场时卡片从竖排转成横排
  */
 const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
   const { list } = ch;
-  let index = 0;
+  const last = list.length - 1;
+  /** pos：故事带停在第几张（拖动时是小数）；index：离正中间最近的那张；pitch：一张卡加空隙的宽度 */
+  let pos = 0, index = -1, burst = 0, pitch = 0;
   const icon = (tag: string) => data.offline.tags.find(([t]) => t === tag)?.[2] ?? "✦";
+  const clamp = (v: number) => Math.max(0, Math.min(last, v));
 
   const layout = (el: HTMLElement, vertical = false) => {
-    $$(".srail .scard", el).forEach((c, i) => place(c, i - index, vertical));
+    $$(".srail .scard", el).forEach((c, i) => place(c, i - pos, vertical));
+    const i = Math.round(pos);
+    if (i === index) return;
+    index = i;
     $("#sidx", el).textContent = `${index + 1} / ${list.length}`;
     $$(".sdots i", el).forEach((d, j) => d.classList.toggle("on", j === index));
-  };
-  const show = (el: HTMLElement, i: number): boolean => {
-    if (i < 0 || i >= list.length || i === index) return false;
-    index = i;
-    layout(el);
-    ctx.fx.signal("story", (list[index]!.tags ?? []).map(icon)); // 蹦出这条故事的标签表情
     ctx.refreshHint();
-    return true;
+  };
+  /** 停稳在第 i 张；换了故事就蹦出它的标签表情 */
+  const settle = (el: HTMLElement, i: number) => {
+    $(".srail", el).classList.remove("drag");
+    pos = clamp(i);
+    layout(el);
+    if (index !== burst) ctx.fx.signal("story", (list[index]!.tags ?? []).map(icon));
+    burst = index;
   };
 
   return {
@@ -94,7 +110,7 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
     ${ch.season ? `<div class="smark" data-season="${ch.season.season}" aria-hidden="true">${ch.season.mark}</div>` : ""}
     <div class="kicker rv">${esc(ch.kicker)}</div>
     <h2 class="rv" style="--d:.1">${esc(ch.line).replace(/\n/g, "<br>")}</h2>
-    <div class="srail rv" style="--d:.2" data-swipe>
+    <div class="srail rv" style="--d:.2">
       ${list.map((s, i) => `<article class="holo scard" data-i="${i}">
         <div class="date">${esc(s.date)}</div><div class="title">${esc(s.title)}</div>
         <div class="tags">${(s.tags ?? []).map((t) => `<span class="tag gray">${esc(icon(t))} ${esc(t)}</span>`).join("")}</div>
@@ -106,19 +122,20 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
       <span id="sidx"></span>
     </div>`,
     mount(el) {
-      const rail = $(".srail", el);
-      rail.addEventListener("swipe", (e) => show(el, index + (e as CustomEvent<number>).detail));
-      // 点露出来的那一角，直接切过去（拖动后的 click 已经在 input 里拦掉了）
-      rail.addEventListener("click", (e) => {
+      // 点露出来的那一角，直接滑过去（拖动后的 click 已经在 input 里拦掉了）
+      $(".srail", el).addEventListener("click", (e) => {
         const card = (e.target as Element).closest<HTMLElement>(".scard");
-        if (card && !card.classList.contains("on")) show(el, Number(card.dataset.i));
+        if (card && !card.classList.contains("on")) settle(el, Number(card.dataset.i));
       });
-      layout(el);
+      // 点下面的小圆点直接跳到那一张
+      $$(".sdots i", el).forEach((d, i) => d.addEventListener("click", () => settle(el, i)));
+      // 卡片的初始位置在 enter 里摆：mount 时翻页器还没建好，不能刷新底部提示
     },
     enter(el, dir) {
       // 从上一页下来从第一张看起；从下一页退回来，停在最后一张，接着往回翻
-      index = dir > 0 ? 0 : list.length - 1;
+      pos = burst = dir > 0 ? 0 : last;
       const rail = $(".srail", el);
+      rail.classList.remove("drag");
       rail.classList.add("vert");
       layout(el, true);
       void rail.offsetWidth; // 先把竖排的位置定下来，再去掉 vert，过渡才会从竖排开始
@@ -127,8 +144,26 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
         layout(el);
       }, 320);
     },
-    step: (el, dir) => show(el, index + dir),
-    hint: () => (index < list.length - 1 ? "上滑，下一个故事" : "上滑继续"),
+    pan(el, d) {
+      const rail = $(".srail", el);
+      // 每次开始拖时量一下卡片宽度（换风格、转屏后会变）
+      if (!rail.classList.contains("drag")) pitch = ($(".scard", el).offsetWidth || 300) + GAP;
+      const next = clamp(pos + d / pitch);
+      if (next === pos) return false;
+      rail.classList.add("drag"); // 拖动时去掉过渡，卡片紧跟着手
+      pos = next;
+      layout(el);
+      return true;
+    },
+    panEnd: (el, v) => settle(el, Math.round(pos + (v * GLIDE_MS) / (pitch || 300))),
+    // 方向键、点底部提示：往一个方向挪一张，已经在头上才交回去翻页
+    step(el, delta) {
+      const target = clamp(Math.round(pos) + delta);
+      if (target === Math.round(pos) && target === pos) return false;
+      settle(el, target);
+      return true;
+    },
+    hint: () => (index < last ? "上滑，接着往后看" : "上滑继续"),
   };
 };
 

@@ -114,8 +114,10 @@ a.cta{color:#fff}
 /* 故事卡：一章的故事排成横向轨道，当前这张在中间，前后两张斜着露出一角；
    几张叠在同一格里（grid-area），轨道高度自动取最高的那张 */
 .srail{display:grid;margin-top:18px;perspective:1000px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.scard{grid-area:1/1;min-height:250px;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .5s}
-.srail.vert .scard{transition:none}
+.scard{grid-area:1/1;min-height:250px;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s}
+/* 故事带上卡片窄一点，左右露出前后两张 */
+.srail .scard{width:84%;justify-self:center}
+.srail.vert .scard,.srail.drag .scard{transition:none}
 .scard:not(.on){cursor:pointer}
 .snav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}
 .snav span{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -129,6 +131,9 @@ a.cta{color:#fff}
 .sdots{display:flex;gap:4px;justify-content:center}
 .sdots i{width:6px;height:6px;border-radius:50%;background:rgba(var(--fg),.25);transition:.3s}
 .sdots i.on{width:18px;border-radius:3px;background:var(--gold)}
+/* 圆点很小，点击范围往外扩一圈 */
+.snav .sdots i{position:relative;cursor:pointer}
+.snav .sdots i::after{content:"";position:absolute;inset:-10px -3px}
 
 /* 牌桌 */
 .board{display:flex;flex-direction:column;gap:10px;margin-top:16px}

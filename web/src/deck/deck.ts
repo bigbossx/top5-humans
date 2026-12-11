@@ -5,7 +5,7 @@ import type { Bead, PageDef } from "./types";
 
 const TRANSITION_MS = 950;
 /** 页内切一张的冷却：触控板惯性会连着来好几下滚轮，不冷却会一口气划过好几张 */
-const STEP_MS = 450;
+const STEP_MS = 220;
 
 /** 竖向整屏翻页：渲染所有页、切页、收集珠子、键盘焦点只留在当前页 */
 export class Deck {
@@ -92,16 +92,28 @@ export class Deck {
     this.updateHint();
   }
 
-  /** 先让当前页自己往 dir 切一张；切了（或正在切）返回 true，这一下不翻页 */
-  stepWithin(dir: 1 | -1): boolean {
+  /** 先让当前页自己往 dir 切 count 张；切了（或正在切）返回 true，这一下不翻页 */
+  stepWithin(dir: 1 | -1, count = 1): boolean {
     const page = this.pages[this.index], el = this.currentEl;
     if (!page?.step || !el) return false;
     if (this.locked || this.stepLocked) return true;
-    if (!page.step(el, dir)) return false;
+    if (!page.step(el, dir * count)) return false;
     this.stepLocked = true;
     setTimeout(() => (this.stepLocked = false), STEP_MS);
     this.updateHint();
     return true;
+  }
+
+  /** 拖动 / 滚轮的位移先交给当前页横着挪（见 PageDef.pan）；挪了返回 true，这一下不翻页 */
+  pan(d: number): boolean {
+    const page = this.pages[this.index], el = this.currentEl;
+    if (!page?.pan || !el || this.locked) return false;
+    return page.pan(el, d);
+  }
+
+  panEnd(v: number): void {
+    const page = this.pages[this.index], el = this.currentEl;
+    if (page?.panEnd && el) page.panEnd(el, v);
   }
 
   /** 页面自己切了张（横滑、点击），底部提示跟着换字 */

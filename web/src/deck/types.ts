@@ -17,10 +17,17 @@ export interface PageDef {
   /** 每次翻到这页时调用：跑动画、懒加载内容。dir：1 从上一页翻下来，-1 从下一页翻回来 */
   enter?(el: HTMLElement, dir: 1 | -1): void;
   /**
-   * 上下滑 / 滚轮 / 方向键先问这页：页内还有下一张（dir=1）或上一张（-1）就自己换过去并返回 true，
-   * 这一下就不翻页；到头了返回 false，照常翻页
+   * 方向键和点底部提示先问这页：delta 是往后（正）或往前（负）切几张。
+   * 这个方向上页内还能切，就切过去（到头为止）并返回 true，这一下不翻页；已经在头上返回 false，照常翻页
    */
-  step?(el: HTMLElement, dir: 1 | -1): boolean;
+  step?(el: HTMLElement, delta: number): boolean;
+  /**
+   * 拖动和滚轮的连续位移 d（像素，往上、往左为正）先给这页：能横着挪就跟着手挪并返回 true，这一下不翻页；
+   * 这个方向已经挪到头返回 false
+   */
+  pan?(el: HTMLElement, d: number): boolean;
+  /** 一次拖动（或一串滚轮）结束：v 是松手时的速度（像素/毫秒，方向同 pan），可以顺势滑一段再停稳 */
+  panEnd?(el: HTMLElement, v: number): void;
   /** 底部提示的文字，默认「上滑继续」；页内还有下一张时可以换成别的 */
   hint?(): string;
   /** 换风格后调用 */
