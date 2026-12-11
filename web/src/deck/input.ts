@@ -52,7 +52,7 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
     const dy = y - y0, dx = x - x0;
     y0 = null;
     // 鼠标拖过一段，松手时浏览器还会补一个 click，别让它再点到别的东西
-    if (mouse && Math.max(Math.abs(dx), Math.abs(dy)) > SWIPE) draggedAt = Date.now();
+    if (mouse && (panned || Math.max(Math.abs(dx), Math.abs(dy)) > SWIPE)) draggedAt = Date.now();
     // 这一下拖的是页面里的横条：不翻页，松手顺势再滑一段（停住一会儿再松手就没有速度）
     if (panned) {
       deck.panEnd(performance.now() - lastT > 80 ? 0 : velocity);
@@ -88,6 +88,12 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
     const t = e.changedTouches[0]!;
     finish(t.clientX, t.clientY, e.target);
   });
+  // 触摸被系统打断（来电、系统手势）：不翻页，但挪了一半的故事带要停稳
+  app.addEventListener("touchcancel", () => {
+    if (y0 === null) return;
+    y0 = null;
+    if (panned) deck.panEnd(0);
+  });
   // 电脑上（包括微信、飞书的桌面端）习惯按住鼠标往上拖，和手指滑一样处理
   app.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button === 0) begin(e.clientX, e.clientY);
@@ -112,7 +118,9 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
   let wheelSum = 0, wheelTimer = 0, wheelPanAt = 0, panEndTimer = 0;
   app.addEventListener("wheel", (e) => {
     const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-    const d = horizontal ? e.deltaX : e.deltaY, dir = d > 0 ? 1 : -1;
+    // Firefox 的普通鼠标滚轮按「行」报位移（deltaMode 1），统一换成像素
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? app.clientHeight : 1;
+    const d = (horizontal ? e.deltaX : e.deltaY) * unit, dir = d > 0 ? 1 : -1;
     if (!horizontal && deck.canScroll(dir)) {
       wheelSum = 0;
       return;

@@ -92,7 +92,10 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
     if (i === index) return;
     index = i;
     $("#sidx", el).textContent = `${index + 1} / ${list.length}`;
-    $$(".sdots i", el).forEach((d, j) => d.classList.toggle("on", j === index));
+    $$(".sdots button", el).forEach((d, j) => {
+      d.classList.toggle("on", j === index);
+      d.setAttribute("aria-current", String(j === index));
+    });
     ctx.refreshHint();
   };
   /** 停稳在第 i 张；换了故事就蹦出它的标签表情 */
@@ -120,7 +123,7 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
       </article>`).join("")}
     </div>
     <div class="snav rv" style="--d:.35">
-      <div class="sdots">${list.map(() => "<i></i>").join("")}</div>
+      <div class="sdots">${list.map((s, i) => `<button type="button" aria-label="第 ${i + 1} 个故事：${esc(s.title)}"></button>`).join("")}</div>
       <span id="sidx"></span>
     </div>`,
     mount(el) {
@@ -130,7 +133,7 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
         if (card && !card.classList.contains("on")) settle(el, Number(card.dataset.i));
       });
       // 点下面的小圆点直接跳到那一张
-      $$(".sdots i", el).forEach((d, i) => d.addEventListener("click", () => settle(el, i)));
+      $$(".sdots button", el).forEach((d, i) => d.addEventListener("click", () => settle(el, i)));
       // 卡片的初始位置在 enter 里摆：mount 时翻页器还没建好，不能刷新底部提示
     },
     enter(el, dir) {

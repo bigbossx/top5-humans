@@ -129,11 +129,11 @@ a.cta{color:#fff}
 .scard .title{font-size:22px;font-weight:800;margin:8px 0}
 .scard .tags{display:flex;gap:6px;flex-wrap:wrap}
 .sdots{display:flex;gap:4px;justify-content:center}
-.sdots i{width:6px;height:6px;border-radius:50%;background:rgba(var(--fg),.25);transition:.3s}
-.sdots i.on{width:18px;border-radius:3px;background:var(--gold)}
+.sdots button{width:6px;height:6px;padding:0;border:0;border-radius:50%;background:rgba(var(--fg),.25);transition:.3s}
+.sdots button.on{width:18px;border-radius:3px;background:var(--gold)}
 /* 圆点很小，点击范围往外扩一圈 */
-.snav .sdots i{position:relative;cursor:pointer}
-.snav .sdots i::after{content:"";position:absolute;inset:-10px -3px}
+.sdots button{position:relative;cursor:pointer}
+.sdots button::after{content:"";position:absolute;inset:-10px -3px}
 
 /* 牌桌 */
 .board{display:flex;flex-direction:column;gap:10px;margin-top:16px}
