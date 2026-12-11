@@ -5,7 +5,7 @@
 import { data } from "../data";
 import type { FxScene, Stage } from "./engine";
 import { drawMeteor, spawnMeteor, stepMeteors } from "./ambient";
-import { TAU, centerOf, chance, dot, drawText, glow, heart, petal, pick, rand, snowflake, type Palette } from "./kit";
+import { TAU, centerOf, chance, dot, drawText, glow, heart, leaf, petal, pick, rand, snowflake, type Palette } from "./kit";
 import { Sparks } from "./sparks";
 
 type Moment = (stage: Stage, pal: Palette, page: HTMLElement) => FxScene;
@@ -151,38 +151,45 @@ const words: Moment = (stage, pal) => {
   };
 };
 
-/** 12 个月：随选中的月份换季节（春花 / 夏萤 / 秋叶 / 冬雪） */
+/**
+ * 四季飘落物：春天嫩叶和花瓣，夏天萤火，秋天落叶，冬天雪花。
+ * 12 个月那屏随选中的月份换季，名场面按章节的季节（页面里的 data-season）
+ */
 type Season = "spring" | "summer" | "autumn" | "winter";
 const seasonOf = (month: number): Season => (month >= 3 && month <= 5 ? "spring" : month <= 8 && month >= 6 ? "summer" : month >= 9 && month <= 11 ? "autumn" : "winter");
-const months: Moment = (stage, pal) => {
-  const busiest = data.months.reduce((b, m, i) => (m[1] > data.months[b]![1] ? i : b), 0);
-  let season = seasonOf(parseInt(data.months[busiest]![0], 10));
-  let items: { x: number; y: number; vx: number; vy: number; rot: number; vr: number; flip: number; s: number; c: string; ph: number }[] = [];
+const isSeason = (s: string | undefined): s is Season => s === "spring" || s === "summer" || s === "autumn" || s === "winter";
+
+function seasonFall(stage: Stage, pal: Palette, first: Season, count = 26) {
+  let season = first;
+  let items: { x: number; y: number; vx: number; vy: number; rot: number; vr: number; flip: number; s: number; c: string; ph: number; leaf: boolean }[] = [];
   const colors: Record<Season, string[]> = {
-    spring: ["#ffb7c5", "#ffd1dc", "#ff9eb5"],
+    spring: ["#7cc35a", "#a5d86e", "#5fae45", "#ffb7c5", "#ffd1dc"],
     summer: ["#d8ff6e", "#fff38a"],
     autumn: ["#e8742c", "#c9482b", "#e0a030", "#9c5a2a"],
     winter: pal.light ? ["#9aa5b1", "#c3cbd3"] : ["#ffffff", "#dfe9ff"],
   };
   const spawn = (top: boolean) => {
-    const s = season;
+    const s = season, c = pick(colors[s]);
     items.push({
       x: rand(0, stage.w), y: s === "summer" ? rand(stage.h * 0.3, stage.h) : top ? -10 : rand(0, stage.h),
       vx: s === "summer" ? rand(-10, 10) : rand(-20, 10), vy: s === "summer" ? rand(-6, 6) : s === "winter" ? rand(20, 45) : rand(30, 60),
-      rot: rand(0, TAU), vr: rand(-2, 2), flip: rand(0, TAU), s: s === "autumn" ? rand(6, 10) : rand(3, 7), c: pick(colors[s]), ph: rand(0, TAU),
+      rot: rand(0, TAU), vr: rand(-2, 2), flip: rand(0, TAU), s: s === "autumn" ? rand(7, 11) : rand(4, 8), c, ph: rand(0, TAU),
+      // 春天里绿色的是叶子、粉色的是花瓣；秋天全是落叶
+      leaf: s === "autumn" || (s === "spring" && !c.startsWith("#ff")),
     });
   };
-  for (let i = 0; i < 26; i++) spawn(false);
+  const fill = () => {
+    items = [];
+    for (let i = 0; i < count; i++) spawn(false);
+  };
+  fill();
   return {
-    onSignal(name, payload) {
-      if (name !== "season") return;
-      const next = seasonOf(payload as number);
+    set(next: Season) {
       if (next === season) return;
       season = next;
-      items = [];
-      for (let i = 0; i < 26; i++) spawn(false);
+      fill();
     },
-    update(dt) {
+    update(dt: number) {
       for (const p of items) {
         p.ph += dt;
         p.flip += dt * 2.5;
@@ -191,9 +198,9 @@ const months: Moment = (stage, pal) => {
         p.y += p.vy * dt;
       }
       items = items.filter((p) => p.y < stage.h + 20 && p.y > -30 && p.x > -30 && p.x < stage.w + 30);
-      while (items.length < 26) spawn(true);
+      while (items.length < count) spawn(true);
     },
-    draw(g) {
+    draw(g: CanvasRenderingContext2D) {
       for (const p of items) {
         if (season === "summer") {
           if (!pal.light) g.globalCompositeOperation = "lighter";
@@ -201,11 +208,27 @@ const months: Moment = (stage, pal) => {
           pal.light ? dot(g, p.x, p.y, 2.5, "#9c8a00", blink * 0.6) : glow(g, p.x, p.y, 10, p.c, blink);
         } else if (season === "winter") {
           snowflake(g, p.x, p.y, p.s, p.rot, p.c, 0.8);
+        } else if (p.leaf) {
+          leaf(g, p.x, p.y, p.s, p.rot, Math.cos(p.flip), p.c, 0.8);
         } else {
-          petal(g, p.x, p.y, p.s, p.rot, Math.cos(p.flip), p.c, 0.75);
+          petal(g, p.x, p.y, p.s * 0.8, p.rot, Math.cos(p.flip), p.c, 0.75);
         }
       }
+      g.globalCompositeOperation = "source-over";
     },
+  };
+}
+
+/** 12 个月：随选中的月份换季节 */
+const months: Moment = (stage, pal) => {
+  const busiest = data.months.reduce((b, m, i) => (m[1] > data.months[b]![1] ? i : b), 0);
+  const fall = seasonFall(stage, pal, seasonOf(parseInt(data.months[busiest]![0], 10)));
+  return {
+    onSignal(name, payload) {
+      if (name === "season") fall.set(seasonOf(payload as number));
+    },
+    update: (dt) => fall.update(dt),
+    draw: (g) => fall.draw(g),
   };
 };
 
@@ -241,28 +264,23 @@ const offline: Moment = (_stage, pal, page) => {
   };
 };
 
-/** 名场面：缓缓飘的光点；换故事时从卡片里蹦出这条故事的标签表情 */
+/** 名场面：飘这一章季节的落叶 / 萤火 / 雪；换故事时从当前卡片里蹦出这条故事的标签表情 */
 const stories: Moment = (stage, pal, page) => {
   const sparks = new Sparks(220, 1.2, !pal.light);
-  const motes = Array.from({ length: 24 }, () => ({ x: rand(0, stage.w), y: rand(0, stage.h), v: rand(4, 10), ph: rand(0, TAU) }));
+  const s = page.querySelector<HTMLElement>("[data-season]")?.dataset.season;
+  const fall = seasonFall(stage, pal, isSeason(s) ? s : "spring", 22);
   return {
     onSignal(name, payload) {
       if (name !== "story") return;
-      const p = at(page, "#scard", stage), icons = payload as string[];
+      const p = at(page, ".scard.on", stage), icons = payload as string[];
       sparks.burst(p.x, p.y - 40, { count: 14, colors: ["#fff"], shape: "text", texts: icons.length ? icons : ["✦"], size: [20, 30], speed: [160, 320], angle: [-Math.PI * 0.95, -Math.PI * 0.05], life: [1.2, 1.8] });
     },
     update(dt) {
-      for (const m of motes) {
-        m.y -= m.v * dt;
-        m.ph += dt;
-        if (m.y < 0) m.y = stage.h;
-      }
+      fall.update(dt);
       sparks.update(dt);
     },
     draw(g) {
-      if (!pal.light) g.globalCompositeOperation = "lighter";
-      for (const m of motes) pal.light ? dot(g, m.x, m.y, 1.5, pal.ink, 0.15) : glow(g, m.x, m.y, 5, pal.c, 0.3 + 0.3 * Math.sin(m.ph * 2));
-      g.globalCompositeOperation = "source-over";
+      fall.draw(g);
       sparks.draw(g);
     },
   };

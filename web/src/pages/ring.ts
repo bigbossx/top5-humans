@@ -11,12 +11,16 @@ export const ring: PageFactory = (ctx) => ({
   html: `
     <div class="kicker rv" style="text-align:center">收集完成</div>
     <h2 class="rv" style="--d:.1;text-align:center">我们的 ${data.year} ${esc(site.ring)}</h2>
-    <div class="ring" id="ring"><div class="center"><div style="font-size:14px;color:var(--mute)">一页一颗</div><div id="beadCount" style="font-size:40px;font-weight:900"></div></div></div>
-    <p class="t rv" style="--d:.9;text-align:center;margin-top:18px">${esc(data.poem)}</p>`,
+    <p class="t rv" style="--d:.2;text-align:center;margin-top:6px">一路翻过来，每一页都收了一颗${esc(site.bead)}，<br>顶上那排小格子就是它们落下的地方</p>
+    <div class="ring" id="ring"><div class="center"><div id="beadCount" style="font-size:40px;font-weight:900"></div><div style="font-size:13px;color:var(--mute)">颗${esc(site.bead)}</div></div></div>
+    <p class="t rv" id="ringNote" style="--d:.7;text-align:center;margin-top:12px;color:var(--gold)"></p>
+    <p class="t rv" style="--d:.9;text-align:center;margin-top:10px">${esc(data.poem)}</p>`,
   enter(el) {
     const beads = ctx.beads();
     const ringEl = $("#ring", el);
-    $("#beadCount", el).textContent = `${beads.filter((b) => b.collected).length}/${beads.length}`;
+    const got = beads.filter((b) => b.collected).length;
+    $("#beadCount", el).textContent = `${got}/${beads.length}`;
+    $("#ringNote", el).textContent = got === beads.length ? "一页不落，串成了这一串" : `还空着 ${beads.length - got} 颗：有几页是跳过去的`;
     $$(".bead", ringEl).forEach((b) => b.remove());
     beads.forEach((b, i) => {
       const bead = document.createElement("i");

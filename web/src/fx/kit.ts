@@ -110,6 +110,28 @@ export function petal(g: CanvasRenderingContext2D, x: number, y: number, s: numb
   g.restore();
 }
 
+/** 叶子：两头尖的叶片加一道叶脉；flip 是翻转时的压扁程度 */
+export function leaf(g: CanvasRenderingContext2D, x: number, y: number, s: number, rot: number, flip: number, color: string, alpha: number): void {
+  g.save();
+  g.globalAlpha = alpha;
+  g.translate(x, y);
+  g.rotate(rot);
+  g.scale(1, Math.max(0.2, Math.abs(flip)));
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(-s, 0);
+  g.quadraticCurveTo(0, -s * 0.75, s, 0);
+  g.quadraticCurveTo(0, s * 0.75, -s, 0);
+  g.fill();
+  g.strokeStyle = "rgba(0,0,0,.18)";
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(-s * 0.8, 0);
+  g.lineTo(s * 0.9, 0);
+  g.stroke();
+  g.restore();
+}
+
 export function snowflake(g: CanvasRenderingContext2D, x: number, y: number, s: number, rot: number, color: string, alpha: number): void {
   g.save();
   g.globalAlpha = alpha;

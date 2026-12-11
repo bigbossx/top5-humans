@@ -65,6 +65,7 @@ web/src/
 
 - TypeScript strict，不用 `any`，不用 `// @ts-ignore`。
 - 新增一页：在 `web/src/pages/` 新建一个文件，导出 `PageFactory`，再加到 `pages/index.ts` 的顺序里；没有数据时返回 `null`，这一页会被跳过。
+- 一页里有好几张可以切（比如名场面的故事卡）：实现 `step`，上下滑、滚轮、方向键会先在页内切，切到头才翻页；`hint` 可以改底部提示的文字。
 - 数据里的文字放进 HTML 模板前用 `esc()` 转义。
 - 颜色用 CSS 变量（`--a --b --c --gold --ink --mute --fg`），不要写死颜色，否则换风格时会不协调。
 - 新增风格要同时改：`theme/themes.ts`、`styles/themes.css`、`audio/synth-songs.ts`、`fx/ambient.ts`、`fx/transitions.ts`，以及 `web/index.html` 里 `<html data-themes>` 的列表。

@@ -4,12 +4,15 @@ import { backgroundHtml } from "../ui/background";
 import type { Bead, PageDef } from "./types";
 
 const TRANSITION_MS = 950;
+/** 页内切一张的冷却：触控板惯性会连着来好几下滚轮，不冷却会一口气划过好几张 */
+const STEP_MS = 450;
 
 /** 竖向整屏翻页：渲染所有页、切页、收集珠子、键盘焦点只留在当前页 */
 export class Deck {
   readonly els: HTMLElement[];
   private index = -1;
   private locked = false;
+  private stepLocked = false;
   private readonly collected = new Set<number>();
   private readonly pagesEl = $("#pages");
   private readonly progressEl = $("#progress");
@@ -69,7 +72,9 @@ export class Deck {
       el.inert = i !== n;
     });
     [...this.progressEl.children].forEach((b, i) => b.classList.toggle("done", i <= n));
-    this.hintEl.style.opacity = n === 0 || n === this.pages.length - 1 ? "0" : "1";
+    const hideHint = n === 0 || n === this.pages.length - 1;
+    this.hintEl.style.opacity = hideHint ? "0" : "1";
+    this.hintEl.style.pointerEvents = hideHint ? "none" : "";
 
     const page = this.pages[n]!, el = this.els[n]!;
     el.scrollTop = 0;
@@ -83,7 +88,24 @@ export class Deck {
       $$(".track i", el).forEach((t) => (t.style.width = `${t.dataset.w}%`));
     }, 600);
     this.changeListeners.forEach((fn) => fn(n, from));
-    page.enter?.(el);
+    page.enter?.(el, n >= from ? 1 : -1);
+    this.updateHint();
+  }
+
+  /** 先让当前页自己往 dir 切一张；切了（或正在切）返回 true，这一下不翻页 */
+  stepWithin(dir: 1 | -1): boolean {
+    const page = this.pages[this.index], el = this.currentEl;
+    if (!page?.step || !el) return false;
+    if (this.locked || this.stepLocked) return true;
+    if (!page.step(el, dir)) return false;
+    this.stepLocked = true;
+    setTimeout(() => (this.stepLocked = false), STEP_MS);
+    this.updateHint();
+    return true;
+  }
+
+  private updateHint(): void {
+    this.hintEl.textContent = this.pages[this.index]?.hint?.() ?? "上滑继续";
   }
 
   /** 调试跳页时把前面几页的珠子也算上 */

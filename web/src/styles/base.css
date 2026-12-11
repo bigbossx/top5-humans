@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .bg i{position:absolute;inset:-20%;filter:blur(40px);opacity:.9}
 /* 内容不许被 flex 压扁（卡片 overflow:hidden 会把底部裁掉），放不下就交给页面滚动 */
-.page>*:not(.bg):not(.fx){position:relative;z-index:1;flex-shrink:0}
+.page>*:not(.bg):not(.fx):not(.smark){position:relative;z-index:1;flex-shrink:0}
 
 /* 镭射光栅质感 */
 .holo{position:relative;border-radius:22px;padding:20px;background:rgba(var(--fg),.06);
@@ -111,13 +111,22 @@ a.cta{color:#fff}
 .special .dot{width:16px;height:16px;border-radius:50%;flex:none;background:radial-gradient(circle at 30% 30%,#fff9,var(--col) 55%)}
 .special span:last-child{color:var(--mute);margin-left:auto}
 
-/* 故事卡 */
-.scard{margin-top:18px;min-height:250px;transition:transform .4s,opacity .25s;touch-action:pan-y}
-.scard.flip{transform:rotateY(90deg);opacity:0}
+/* 故事卡：一章的故事排成横向轨道，当前这张在中间，前后两张斜着露出一角；
+   几张叠在同一格里（grid-area），轨道高度自动取最高的那张 */
+.srail{display:grid;margin-top:18px;perspective:1000px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.scard{grid-area:1/1;min-height:250px;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .5s}
+.srail.vert .scard{transition:none}
+.scard:not(.on){cursor:pointer}
+.snav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}
+.snav span{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+/* 季节大字：压在内容下面的水印，换季一眼能看出来 */
+.smark{position:absolute;top:36px;right:-10px;z-index:0;font-size:210px;line-height:1;font-weight:900;
+  color:rgba(var(--fg),.07);pointer-events:none;font-family:var(--hfont)}
+@media (prefers-reduced-motion:reduce){.scard{transition:opacity .3s}}
 .scard .date{font-size:13px;color:var(--mute);letter-spacing:.1em}
 .scard .title{font-size:22px;font-weight:800;margin:8px 0}
 .scard .tags{display:flex;gap:6px;flex-wrap:wrap}
-.sdots{display:flex;gap:4px;justify-content:center;margin-top:12px}
+.sdots{display:flex;gap:4px;justify-content:center}
 .sdots i{width:6px;height:6px;border-radius:50%;background:rgba(var(--fg),.25);transition:.3s}
 .sdots i.on{width:18px;border-radius:3px;background:var(--gold)}
 
@@ -191,7 +200,8 @@ a.cta{color:#fff}
   background:radial-gradient(circle,#222 22%,#111 23%,#333 60%,#111 61%);border:2px solid rgba(var(--fg),.3)}
 #music.play{animation:spin 3s linear infinite}
 #music::after{content:"";position:absolute;inset:15px;border-radius:50%;background:var(--b)}
-.hint{position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);z-index:5;animation:hint 1.8s ease-in-out infinite;pointer-events:none}
+.hint{position:absolute;bottom:14px;left:0;right:0;margin:auto;width:max-content;padding:6px 14px;background:none;border:0;font:inherit;
+  text-align:center;font-size:12px;color:var(--mute);z-index:5;animation:hint 1.8s ease-in-out infinite;cursor:pointer;transition:opacity .4s}
 .hint::before{content:"⌃";display:block;font-size:18px;line-height:1}
 @keyframes hint{50%{transform:translateY(-8px);opacity:.5}}
 .toast{position:absolute;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;z-index:9;padding:10px 16px;border-radius:999px;

@@ -14,8 +14,15 @@ export interface PageDef {
   html: string;
   /** 渲染进 DOM 后调用一次：绑定事件 */
   mount?(el: HTMLElement): void;
-  /** 每次翻到这页时调用：跑动画、懒加载内容 */
-  enter?(el: HTMLElement): void;
+  /** 每次翻到这页时调用：跑动画、懒加载内容。dir：1 从上一页翻下来，-1 从下一页翻回来 */
+  enter?(el: HTMLElement, dir: 1 | -1): void;
+  /**
+   * 上下滑 / 滚轮 / 方向键先问这页：页内还有下一张（dir=1）或上一张（-1）就自己换过去并返回 true，
+   * 这一下就不翻页；到头了返回 false，照常翻页
+   */
+  step?(el: HTMLElement, dir: 1 | -1): boolean;
+  /** 底部提示的文字，默认「上滑继续」；页内还有下一张时可以换成别的 */
+  hint?(): string;
   /** 换风格后调用 */
   onThemeChange?(el: HTMLElement): void;
 }
