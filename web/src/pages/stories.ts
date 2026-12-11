@@ -55,6 +55,8 @@ function chapters(all: Story[]): Chapter[] {
 const GAP = 14;
 /** 松手时的速度换算成再滑多远：速度（像素/毫秒）× 这个毫秒数 */
 const GLIDE_MS = 200;
+/** 挪动超过一张的这么多（比例），停下时就算往那边走了一张 */
+const NUDGE = 0.15;
 
 /**
  * 卡片在故事带上的位置：o 是离正中间差几张（可以是小数，拖动时连续变化）。
@@ -155,7 +157,13 @@ const chapterPage = (ch: Chapter): PageFactory => (ctx) => {
       layout(el);
       return true;
     },
-    panEnd: (el, v) => settle(el, Math.round(pos + (v * GLIDE_MS) / (pitch || 300))),
+    panEnd(el, v) {
+      let target = Math.round(pos + (v * GLIDE_MS) / (pitch || 300));
+      // 往一个方向挪了一小段（比如鼠标滚轮慢慢一格一格地滚）就至少前进一张，不然每次停顿都会被吸回原地
+      const moved = pos - burst;
+      if (target === burst && Math.abs(moved) > NUDGE) target = burst + Math.sign(moved);
+      settle(el, target);
+    },
     // 方向键、点底部提示：往一个方向挪一张，已经在头上才交回去翻页
     step(el, delta) {
       const target = clamp(Math.round(pos) + delta);
