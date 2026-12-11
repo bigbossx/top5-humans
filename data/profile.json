@@ -2,14 +2,12 @@
   "year": 2026,
   "asOf": "2026-12-31",
   "chats": [
-    "chat.json",
     "wechat.jsonl"
   ],
   "group": {
     "name": "闺闺拯救世界！",
-    "created": "2026-06-12",
-    "createdBy": "Ariana",
-    "createdNote": "Ariana 拉起了这个群"
+    "created": "2026-06-04",
+    "createdNote": "微信群的聊天记录从这天开始"
   },
   "members": [
     {
@@ -20,8 +18,7 @@
     {
       "key": "iris",
       "name": "Iris",
-      "color": "#ff8fb1",
-      "since": "2026-06-12"
+      "color": "#ff8fb1"
     },
     {
       "key": "amber",
@@ -34,16 +31,7 @@
       "aliases": [
         "Vision"
       ],
-      "color": "#9d8cff",
-      "since": "2026-06-12"
-    },
-    {
-      "key": "huang",
-      "name": "小乐事",
-      "aliases": [
-        "小乐事"
-      ],
-      "color": "#ff9e6e"
+      "color": "#9d8cff"
     }
   ],
   "milestones": [
@@ -52,8 +40,8 @@
       "text": "群名接龙：「都是家里的顶梁柱」→「家没我们得散」"
     },
     {
-      "date": "2026.09.07",
-      "text": "Vision 换了新账号，Amber 把 TA 拉回群里"
+      "date": "2026.11.10",
+      "text": "Iris 把群名改成「top 10%人类聚集地」"
     },
     {
       "date": "2026.12.09",
