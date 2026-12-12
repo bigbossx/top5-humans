@@ -1,7 +1,7 @@
 import "./play.css";
 import { data, member, members } from "../data";
 import { esc } from "../lib/dom";
-import { Sky, seasonOf, type Season } from "../tunnel/sky";
+import { seasonOf, type Season } from "../tunnel/sky";
 
 /**
  * 原型：把一年做成几关小游戏，每关一种手势，手势跟内容对应——
@@ -19,7 +19,6 @@ interface Beat {
 
 const fmt = (n: number) => n.toLocaleString("zh-CN");
 const SEASON_NAME: Record<Season, string> = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** 一个只在这一关可见时跑的帧循环 */
 function loop(step: (dt: number) => void) {
@@ -135,130 +134,72 @@ function holdBeat(): Beat {
   };
 }
 
-// ---------- 第二关：转年轮，转到哪个月，季节和那个月的故事就出来 ----------
+// ---------- 第二关：3D 年轮，拨到哪个月，那个月升起来，故事列在下面 ----------
 const SKY: [string, string][] = [
   ["#0b1730", "#1d3a66"], ["#0c1a33", "#22406c"], ["#0d2619", "#2a6236"], ["#0f2b1c", "#357a41"], ["#0d2d28", "#2c7a5a"],
   ["#06263a", "#0a6a8a"], ["#05283f", "#0b7ba3"], ["#082a3a", "#128a86"], ["#291507", "#743113"], ["#290f06", "#882d11"],
   ["#1d120e", "#56291a"], ["#0a1426", "#1c3456"],
 ];
+/** 3D 场景按需加载：翻到这一关才下载 three.js，第一关照样秒开 */
+interface Lazy3D {
+  start(): void;
+  stop(): void;
+  resize(): void;
+}
+function lazyScene(el: HTMLElement, load: () => Promise<Lazy3D>) {
+  let scene: Lazy3D | null = null, loading = false;
+  addEventListener("resize", () => scene?.resize());
+  return {
+    enter() {
+      if (scene) return scene.start();
+      if (loading) return;
+      loading = true;
+      void load().then((s) => {
+        scene = s;
+        el.classList.add("ready");
+        if (el.classList.contains("on")) s.start();
+      });
+    },
+    leave: () => scene?.stop(),
+  };
+}
+
 function wheelBeat(): Beat {
   const icon = (tag: string) => data.offline.tags.find(([t]) => t === tag)?.[2] ?? "✦";
-  const byMonth = (m: number) => data.stories.filter((s) => Number(s.date.slice(5, 7)) === m);
-  const dayOfYear = (d: string) => (Number(d.slice(5, 7)) - 1) * 30.4 + Number(d.slice(8, 10));
-  const R = 150;
-  const labels = Array.from({ length: 12 }, (_, i) => {
-    const a = ((i * 30 + 15 - 90) * Math.PI) / 180;
-    return `<text x="${(Math.cos(a) * (R + 26)).toFixed(1)}" y="${(Math.sin(a) * (R + 26)).toFixed(1)}" transform="rotate(${i * 30 + 15} ${(Math.cos(a) * (R + 26)).toFixed(1)} ${(Math.sin(a) * (R + 26)).toFixed(1)})">${i + 1}</text>`;
-  }).join("");
-  const ticks = Array.from({ length: 12 }, (_, i) => {
-    const a = ((i * 30 - 90) * Math.PI) / 180;
-    return `<line x1="${(Math.cos(a) * (R - 12)).toFixed(1)}" y1="${(Math.sin(a) * (R - 12)).toFixed(1)}" x2="${(Math.cos(a) * (R + 12)).toFixed(1)}" y2="${(Math.sin(a) * (R + 12)).toFixed(1)}"/>`;
-  }).join("");
-  const dots = data.stories.map((s) => {
-    const a = ((dayOfYear(s.date) / 365) * 360 - 90) * (Math.PI / 180);
-    return `<circle class="sd s-${seasonOf(Number(s.date.slice(5, 7)))}" cx="${(Math.cos(a) * R).toFixed(1)}" cy="${(Math.sin(a) * R).toFixed(1)}" r="4.5"/>`;
-  }).join("");
-
-  let rot = -(3 * 30 + 15), month = 4, el: HTMLElement, done = () => {};
   const seen = new Set<number>();
-  let sky: Sky | null = null, spin = 0;
-  const monthAt = (r: number) => (((Math.floor((((-r % 360) + 360) % 360) / 30)) % 12) + 1);
-  const paint = (snap: boolean) => {
-    const g = el.querySelector<SVGGElement>(".rot")!;
-    g.style.transition = snap && !reduced ? "transform .45s cubic-bezier(.2,.8,.2,1)" : "none";
-    g.style.transform = `rotate(${rot}deg)`;
-    const m = monthAt(rot);
-    if (m === month && el.dataset.m) return;
-    month = m;
-    el.dataset.m = String(m);
+  let el: HTMLElement, done = () => {}, lazy: ReturnType<typeof lazyScene>;
+  const show = (m: number) => {
     seen.add(m);
     if (seen.size >= 3) done();
     const row = data.months[m - 1];
     const [top, bottom] = SKY[m - 1]!;
-    el.style.background = `radial-gradient(90% 60% at 50% 40%, ${bottom}, ${top})`;
-    el.querySelector(".w-m")!.textContent = String(m);
+    el.style.background = `radial-gradient(90% 60% at 50% 45%, ${bottom}, ${top})`;
     el.querySelector(".w-title")!.textContent = `${m} 月 · ${SEASON_NAME[seasonOf(m)]}`;
     el.querySelector(".w-sub")!.textContent = row ? (row[1] ? `${fmt(row[1])} 条消息 · 见了 ${row[4]} 次面` : row[2]) : "";
-    const list = byMonth(m);
-    el.querySelector(".w-stories")!.innerHTML = list.length
-      ? list.map((s) => `<article><small>${esc(s.date.slice(5).replace(".", "."))}</small><h3>${esc(s.title)}</h3>
+    const list = data.stories.filter((s) => Number(s.date.slice(5, 7)) === m);
+    const box = el.querySelector<HTMLElement>(".w-stories")!;
+    box.innerHTML = list.length
+      ? list.map((s) => `<article><small>${esc(s.date.slice(5))}</small><h3>${esc(s.title)}</h3>
           <div class="tags">${(s.tags ?? []).map((t) => `<span>${esc(icon(t))} ${esc(t)}</span>`).join("")}</div><p>${esc(s.text)}</p></article>`).join("")
       : `<article class="empty"><p>这个月没有记下的局</p></article>`;
-    el.querySelector(".w-stories")!.scrollLeft = 0;
+    box.scrollLeft = 0;
   };
-  const snap = () => {
-    rot = Math.round((rot - 15) / 30) * 30 + 15;
-    paint(true);
-  };
-  const run = loop((dt) => {
-    if (!sky) return;
-    spin *= Math.pow(0.02, dt);
-    sky.step(dt, Math.min(3, Math.abs(spin) / 60), seasonOf(month));
-    sky.draw();
-  });
   return {
-    html: `<canvas class="sky"></canvas>
-      <div class="w-head"><p class="kick">转一转，这一年</p><h2 class="w-title"></h2><p class="w-sub"></p></div>
-      <div class="wheel"><svg viewBox="-200 -200 400 400" aria-hidden="true"><g class="rot">
-        <circle class="ring" r="${R}"/>${ticks}${dots}<g class="labels">${labels}</g></g></svg>
-        <div class="pin"></div><div class="w-center"><b class="w-m"></b><span>月</span></div></div>
+    html: `<div class="w-head"><p class="kick">左右拨一拨，这一年</p><h2 class="w-title"></h2><p class="w-sub"></p></div>
+      <div class="stage3d"><canvas aria-label="十二个月的年轮，左右拨动切换月份"></canvas><div class="loading">正在搭场景…</div></div>
       <div class="w-stories"></div>`,
     mount(node, d) {
       el = node;
       done = d;
-      const wheel = el.querySelector<HTMLElement>(".wheel")!;
-      let last: number | null = null;
-      const angle = (e: PointerEvent) => {
-        const r = wheel.getBoundingClientRect();
-        return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI;
-      };
-      wheel.addEventListener("pointerdown", (e) => {
-        last = angle(e);
-        wheel.setPointerCapture(e.pointerId);
-      });
-      wheel.addEventListener("pointermove", (e) => {
-        if (last === null) return;
-        const a = angle(e);
-        let delta = a - last;
-        if (delta > 180) delta -= 360;
-        if (delta < -180) delta += 360;
-        last = a;
-        rot += delta;
-        spin = delta * 60;
-        paint(false);
-      });
-      for (const t of ["pointerup", "pointercancel"]) wheel.addEventListener(t, () => {
-        if (last === null) return;
-        last = null;
-        snap();
-      });
-      let timer = 0;
-      wheel.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        rot -= e.deltaY * 0.12;
-        spin = e.deltaY * 6;
-        paint(false);
-        clearTimeout(timer);
-        timer = window.setTimeout(snap, 160);
-      }, { passive: false });
-      // 方向键也能转
-      el.addEventListener("keydown", (e) => {
-        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-        rot += e.key === "ArrowRight" ? -30 : 30;
-        snap();
-      });
-      paint(true);
+      lazy = lazyScene(el, () => import("./wheel3d").then(({ createWheel }) => createWheel(el.querySelector("canvas")!, 4, show)));
+      show(4);
     },
-    enter(node) {
-      const c = node.querySelector<HTMLCanvasElement>("canvas")!;
-      sky = new Sky(c);
-      run.start();
-    },
-    leave: () => run.stop(),
+    enter: () => lazy.enter(),
+    leave: () => lazy.leave(),
   };
 }
 
-// ---------- 第三关：拖着车，把五一那趟路再开一遍 ----------
+// ---------- 第三关：3D 自驾，往上滑就往前开 ----------
 /** 原型里先写死这一趟的站点（真做的时候放进 profile.json） */
 const TRIP = {
   date: "4.29 – 5.04",
@@ -266,84 +207,30 @@ const TRIP = {
   stops: [
     { name: "深圳", x: 300, y: 462, note: "五一前夜，开着 Iris 的车连夜出城" },
     { name: "三水", x: 214, y: 352, note: "第一晚在三水落脚" },
-    { name: "荔波", x: 62, y: 128, note: "小七孔。Ariana 挑的酒店，被 V 酱评为住过最好的一家，晚上在房间里开筹码计分打德州" },
-    { name: "龙脊", x: 212, y: 64, note: "再拐去广西，看龙脊梯田" },
+    { name: "荔波", x: 62, y: 128, note: "小七孔。Ariana 挑的酒店，被 V 酱评为住过最好的一家，晚上在房间里开筹码计分打德州", land: "karst" as const },
+    { name: "龙脊", x: 212, y: 64, note: "再拐去广西，看龙脊梯田", land: "terrace" as const },
     { name: "佛山", x: 238, y: 318, note: "从佛山一路吃回去" },
     { name: "到家", x: 318, y: 430, note: "回来后 Ariana 剪了支小 vlog，V 酱说出镜要收费" },
   ],
 };
 function tripBeat(): Beat {
-  const pts = TRIP.stops;
-  const d = `M${pts.map((p) => `${p.x} ${p.y}`).join(" L")}`;
-  let path: SVGPathElement, on: SVGPathElement, car: SVGGElement, len = 0, p = 0, reached = 0, el: HTMLElement, done = () => {};
-  const samples: { x: number; y: number; t: number }[] = [];
-  const stopT: number[] = [];
-  const place = () => {
-    const pt = path.getPointAtLength(len * p);
-    car.setAttribute("transform", `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
-    on.style.strokeDashoffset = String(len * (1 - p));
-    while (reached < stopT.length - 1 && p >= stopT[reached + 1]! - 0.005) reached++;
-    el.querySelectorAll(".stop").forEach((s, i) => s.classList.toggle("lit", i <= reached));
-    const stop = pts[reached]!;
-    el.querySelector(".t-note")!.innerHTML = `<b>${esc(stop.name)}</b>${esc(stop.note)}`;
-    if (p >= 0.995) done();
+  let el: HTMLElement, lazy: ReturnType<typeof lazyScene>;
+  const note = (i: number) => {
+    const s = TRIP.stops[i]!;
+    el.querySelector(".t-note")!.innerHTML = `<b>${esc(s.name)}</b>${esc(s.note)}`;
+    if (i > 0) el.classList.add("driving");
   };
   return {
-    html: `<div class="t-head"><p class="kick">${esc(TRIP.date)} · ${esc(TRIP.title)}</p><h2>拖着车，把那趟路再开一遍</h2></div>
-      <svg class="map" viewBox="0 0 380 520">
-        <path class="road" d="${d}"/><path class="road-on" d="${d}"/>
-        ${pts.map((s) => `<g class="stop"><circle cx="${s.x}" cy="${s.y}" r="7"/><text x="${s.x + 12}" y="${s.y + 5}">${esc(s.name)}</text></g>`).join("")}
-        <g class="car"><circle r="16" class="halo"/><text y="7" text-anchor="middle">🚗</text></g>
-      </svg>
+    html: `<div class="t-head"><p class="kick">${esc(TRIP.date)} · ${esc(TRIP.title)}</p><h2>往上滑，把那趟路再开一遍</h2></div>
+      <div class="stage3d"><canvas aria-label="五一自驾的路线，往上滑往前开"></canvas><div class="loading">正在铺路…</div><div class="drive-cue">↑ 往上滑开车</div></div>
       <div class="t-note"></div>`,
-    mount(node, dn) {
+    mount(node, done) {
       el = node;
-      done = dn;
-      const svg = el.querySelector<SVGSVGElement>(".map")!;
-      path = svg.querySelector<SVGPathElement>(".road")!;
-      on = svg.querySelector<SVGPathElement>(".road-on")!;
-      car = svg.querySelector<SVGGElement>(".car")!;
-      len = path.getTotalLength();
-      on.style.strokeDasharray = String(len);
-      for (let i = 0; i <= 300; i++) {
-        const pt = path.getPointAtLength((len * i) / 300);
-        samples.push({ x: pt.x, y: pt.y, t: i / 300 });
-      }
-      for (const s of pts) stopT.push(samples.reduce((b, q) => (Math.hypot(q.x - s.x, q.y - s.y) < Math.hypot(b.x - s.x, b.y - s.y) ? q : b)).t);
-      let dragging = false;
-      const toSvg = (e: PointerEvent) => {
-        const m = svg.getScreenCTM()!.inverse();
-        const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
-        return { x: q.x, y: q.y };
-      };
-      svg.addEventListener("pointerdown", (e) => {
-        dragging = true;
-        svg.setPointerCapture(e.pointerId);
-      });
-      svg.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        const q = toSvg(e);
-        // 只在车附近一段路上找手指最近的点，免得路线交叉时一下跳到别处
-        let best = p, bestD = Infinity;
-        for (const s of samples) {
-          if (Math.abs(s.t - p) > 0.08) continue;
-          const dd = Math.hypot(s.x - q.x, s.y - q.y);
-          if (dd < bestD) {
-            bestD = dd;
-            best = s.t;
-          }
-        }
-        p = best;
-        place();
-      });
-      for (const t of ["pointerup", "pointercancel"]) svg.addEventListener(t, () => (dragging = false));
-      el.addEventListener("keydown", (e) => {
-        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-        p = Math.max(0, Math.min(1, p + (e.key === "ArrowRight" ? 0.04 : -0.04)));
-        place();
-      });
-      place();
+      lazy = lazyScene(el, () => import("./trip3d").then(({ createTrip }) => createTrip(el.querySelector("canvas")!, TRIP.stops, note, done)));
+      note(0);
     },
+    enter: () => lazy.enter(),
+    leave: () => lazy.leave(),
   };
 }
 
