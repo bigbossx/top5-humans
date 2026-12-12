@@ -184,7 +184,7 @@ const SEASONS = [
     ink: "#fffaf2", accent: "#ffc9d6", glow: "rgba(10,24,14,.7)",
     scrim: "linear-gradient(180deg,rgba(10,24,14,.78),rgba(10,24,14,.5) 55%,rgba(10,24,14,0))",
     floor: "linear-gradient(0deg,rgba(10,24,14,.82),rgba(10,24,14,.5) 50%,rgba(10,24,14,0))",
-    chap: ["春", "四月 — 五月", "故事从一脚油门，和一锅牛腩开始"], title: { at: [.08, .1], align: "left" } },
+    chap: ["春", "四月 — 五月", "故事从一脚油门，和一锅牛腩开始"], title: { at: [.08, .14], align: "left", t: 2 } },
   { key: "summer", plate: "assets/summer.jpg",
     cam: { from: [2.6, 20, 74], to: [1, 45, 45], t: [.4, 4.6] }, blur: [4, .3, 3.2],
     bright: [1.12, 1.03], sat: [.3, 1.14], light: [.6, 3.8],
@@ -195,7 +195,7 @@ const SEASONS = [
     ink: "#fffaf2", accent: "#ffd66b", glow: "rgba(6,22,44,.7)",
     scrim: "linear-gradient(180deg,rgba(6,22,44,.78),rgba(6,22,44,.5) 55%,rgba(6,22,44,0))",
     floor: "linear-gradient(0deg,rgba(6,22,44,.82),rgba(6,22,44,.5) 50%,rgba(6,22,44,0))",
-    chap: ["夏", "六月 — 八月", "一年里见面最密的一季"], title: { at: [.93, .07], align: "right" } },
+    chap: ["夏", "六月 — 八月", "一年里见面最密的一季"], title: { at: [.93, .1], align: "right", t: 1.5 } },
   { key: "autumn", plate: "assets/autumn.jpg",
     cam: { from: [2.2, 62, 6], to: [1, 50, 58], t: [.5, 5.2] }, blur: [1.5, .5, 3],
     bright: [.82, 1.02], sat: [.8, 1.06], light: [.3, 4.8],
@@ -204,7 +204,7 @@ const SEASONS = [
     ink: "#fffaf2", accent: "#ffb347", glow: "rgba(40,20,4,.7)",
     scrim: "linear-gradient(180deg,rgba(40,20,4,.78),rgba(40,20,4,.5) 55%,rgba(40,20,4,0))",
     floor: "linear-gradient(0deg,rgba(40,20,4,.82),rgba(40,20,4,.5) 50%,rgba(40,20,4,0))",
-    chap: ["秋", "九月 — 十一月", "说走就走，说好的局都兑现了"], title: { at: [.13, .26], align: "left" } },
+    chap: ["秋", "九月 — 十一月", "说走就走，说好的局都兑现了"], title: { at: [.13, .26], align: "left", t: .9 } },
   { key: "winter", plate: "assets/winter-window.jpg",
     cam: { from: [1, 51.7, 44.8], to: [1.6, 51.7, 44.8], t: [1, 5.8] }, blur: [0, 0, .1],
     bright: [1, 1.02], sat: [1, 1.03], light: [0, .1], open: 5.2, show: 5.6,
@@ -214,7 +214,7 @@ const SEASONS = [
     ink: "#fffaf2", accent: "#a8c8ff", glow: "rgba(6,12,28,.7)",
     scrim: "linear-gradient(180deg,rgba(6,12,28,.78),rgba(6,12,28,.5) 55%,rgba(6,12,28,0))",
     floor: "linear-gradient(0deg,rgba(6,12,28,.82),rgba(6,12,28,.5) 50%,rgba(6,12,28,0))",
-    chap: ["冬", "十二月", "把一年收回来"], title: { at: [.25, .625], align: "left" }, write: [.335, .555] },
+    chap: ["冬", "十二月", "把一年收回来"], title: { at: [.25, .625], align: "left", t: 1 }, write: [.335, .555] },
 ];
 
 // 每一屏。big 用 | 断行；look 是这一屏的天色（数字，或 [从, 到, 开始秒, 结束秒]，秒数从文字出现算起）
@@ -364,7 +364,7 @@ function go(i, settledJump = false) {
     setTimeout(() => {
       if (cur !== i) return;
       load(sc.s, !replay);
-      if (replay) { glide = null; chapAt = (S.show ?? 5.5) - .3; chapOut = chapAt + 3.4; copyAt = chapOut + .35; }
+      if (replay) { glide = null; chapAt = S.title.t; chapOut = (S.show ?? 5.5) + 1.3; copyAt = chapOut + .3; }
       else { pose = poseOf(sc); glide = { a: pose, b: pose, t0: t, d: .001 }; copyAt = t + .5; }
       screenAt = t; shot.style.opacity = "1"; running = true;
     }, fromOpen ? 900 : 700);
