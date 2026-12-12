@@ -45,37 +45,41 @@ h1{margin:14px 0 0;font-family:var(--serif);font-weight:800;font-size:27px;line-
 .reset,.reset *,.reset::before{transition:none!important}
 
 /* 换季时的章节字卡 */
-#chap{position:absolute;left:0;right:0;top:33%;z-index:2;text-align:center;pointer-events:none;opacity:0;transition:opacity .9s}
+/* 换季的季节字：不放正中，写进这一季画面里本来空着的地方，跟着镜头走（位置由脚本每帧算） */
+#chap{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity 1s;will-change:transform}
 #chap.on{opacity:1}
-#chap::before{content:"";position:absolute;z-index:-1;left:-10%;right:-10%;top:-70px;bottom:-70px;background:radial-gradient(closest-side,var(--glow),transparent)}
-#chap .ch{display:inline-block;position:relative;font-family:var(--serif);font-size:96px;line-height:1.05;font-weight:800;color:#fffaf2;text-shadow:0 2px 30px var(--glow)}
-#chap .mon,#chap .sub{opacity:0}
-#chap .mon{margin-top:16px;font-size:12px;letter-spacing:.5em;padding-left:.5em;color:var(--accent)}
-#chap .sub{margin-top:14px;font-family:var(--serif);font-size:17px;letter-spacing:.06em;text-shadow:0 1px 12px var(--glow)}
-#chap.on .mon{animation:chapLine 1.2s 1.3s both}
-#chap.on .sub{animation:chapLine 1.2s 1.6s both}
-@keyframes chapLine{from{opacity:0;transform:translateY(8px)}to{opacity:.95;transform:none}}
-/* 春：破土。字从地面往上长出来，带一点嫩绿的光 */
-#chap[data-s=spring] .ch{text-shadow:0 0 26px rgba(196,238,150,.55),0 2px 30px var(--glow)}
-#chap[data-s=spring].on .ch{animation:sprout 1.9s cubic-bezier(.2,.8,.2,1) both}
-@keyframes sprout{0%{clip-path:inset(100% -30% -30% -30%);transform:translateY(30px) scaleY(.82);filter:blur(5px)}55%{filter:none}100%{clip-path:inset(-30% -30% -30% -30%);transform:none}}
-/* 夏：过曝。一下子亮到发白再收回来，然后字面上扫过一道阳光 */
+#chap .ch{display:inline-block;position:relative;font-family:var(--serif);font-size:92px;line-height:1.05;font-weight:800;color:#fffaf2;text-shadow:0 2px 26px var(--glow)}
+#chap .mon,#chap .sub{opacity:0;white-space:nowrap}
+#chap .mon{margin-block-start:12px;font-size:12px;letter-spacing:.45em;color:var(--accent);text-shadow:0 1px 10px var(--glow)}
+#chap .sub{margin-block-start:10px;font-family:var(--serif);font-size:16px;letter-spacing:.06em;color:#fffaf2;text-shadow:0 1px 12px var(--glow)}
+#chap.on .mon{animation:chapLine 1.2s 1.4s both}
+#chap.on .sub{animation:chapLine 1.2s 1.7s both}
+@keyframes chapLine{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 春：左上方的晨光天空里，字是草地的深绿，随天色一点点亮出来 */
+#chap[data-s=spring] .ch{color:#24401f;text-shadow:0 0 22px rgba(255,248,230,.95),0 0 4px rgba(255,248,230,.8)}
+#chap[data-s=spring] .mon{color:#5b7a3f;text-shadow:0 0 10px rgba(255,248,230,.95)}
+#chap[data-s=spring] .sub{color:#24401f;text-shadow:0 0 12px rgba(255,248,230,.95),0 0 3px rgba(255,248,230,.9)}
+#chap[data-s=spring].on .ch{animation:dawn 2.4s ease-out both}
+@keyframes dawn{0%{opacity:0;filter:blur(10px);transform:translateY(14px)}60%{filter:blur(1px)}100%{opacity:1;filter:none;transform:none}}
+/* 夏：右上角的蓝天里，阳光一亮，字过曝一下再收回来，然后扫过一道光 */
+#chap[data-s=summer]{text-align:right}
+#chap[data-s=summer] .mon,#chap[data-s=summer] .sub{text-shadow:0 0 10px rgba(6,22,44,.95),0 0 3px rgba(6,22,44,.9)}
 #chap[data-s=summer].on .ch{animation:expose 1.5s ease-out both}
 @keyframes expose{0%{opacity:0;transform:scale(1.4);filter:brightness(3) blur(14px)}30%{opacity:1;filter:brightness(2.4) blur(4px)}100%{transform:none;filter:none}}
 #chap[data-s=summer] .ch::after{content:attr(data-t);position:absolute;inset:0;color:transparent;text-shadow:none;background:linear-gradient(105deg,transparent 38%,rgba(255,244,190,1) 50%,transparent 62%) no-repeat;background-size:300% 100%;background-position:130% 0;-webkit-background-clip:text;background-clip:text}
 #chap[data-s=summer].on .ch::after{animation:sweep 1.3s 1.2s ease-in-out both}
 @keyframes sweep{to{background-position:-30% 0}}
-/* 秋：落叶。字像一片叶子，左右晃着飘下来，落定 */
+/* 秋：竖排，贴着左边的银杏树干，字像一片叶子晃着落下来 */
+#chap[data-s=autumn]{writing-mode:vertical-rl}
+#chap[data-s=autumn] .ch{font-size:84px;text-shadow:0 0 22px rgba(40,20,4,.75),0 0 4px rgba(40,20,4,.6)}
+#chap[data-s=autumn] .mon{color:#ffe2b0}
+#chap[data-s=autumn] .mon,#chap[data-s=autumn] .sub{text-shadow:0 0 10px rgba(40,20,4,.95),0 0 3px rgba(40,20,4,.95)}
+#chap[data-s=autumn] .mon{margin-block-start:14px}
 #chap[data-s=autumn].on .ch{animation:fall 2.5s cubic-bezier(.3,.6,.3,1) both;transform-origin:50% 20%}
-@keyframes fall{0%{opacity:0;transform:translate(-46px,-130px) rotate(-20deg)}22%{opacity:1}35%{transform:translate(28px,-66px) rotate(11deg)}62%{transform:translate(-14px,-20px) rotate(-6deg)}82%{transform:translate(5px,-3px) rotate(2deg)}100%{transform:none}}
-/* 冬：凝霜。先是一团呵出来的雾，字从雾里慢慢凝出来，边上带着霜的冷光 */
-#chap[data-s=winter] .ch{color:#f4f8ff;text-shadow:0 0 2px #fff,0 0 16px rgba(190,215,255,.85),0 0 42px rgba(150,190,255,.55)}
-#chap[data-s=winter].on .ch{animation:condense 2.8s ease-out both}
-@keyframes condense{0%{opacity:0;filter:blur(24px);transform:scale(1.16)}45%{opacity:.85;filter:blur(7px)}100%{filter:none;transform:none}}
-#chap::after{content:"";position:absolute;z-index:-1;left:15%;right:15%;top:-40px;height:200px;border-radius:50%;background:radial-gradient(closest-side,rgba(232,240,255,.7),rgba(232,240,255,0));opacity:0}
-#chap[data-s=winter].on::after{animation:fog 3s ease-out both}
-@keyframes fog{0%{opacity:0;transform:scale(.6)}25%{opacity:.9}100%{opacity:0;transform:scale(1.5)}}
-
+@keyframes fall{0%{opacity:0;transform:translate(-30px,-120px) rotate(-20deg)}22%{opacity:1}35%{transform:translate(24px,-60px) rotate(11deg)}62%{transform:translate(-12px,-18px) rotate(-6deg)}82%{transform:translate(4px,-3px) rotate(2deg)}100%{transform:none}}
+/* 冬：字是用手指在窗上的雾里写出来的，画在画布上；这里只留月份和一句话 */
+#chap[data-s=winter] .ch{display:none}
+#chap[data-s=winter] .mon{margin-block-start:0}
 /* 下半屏：每屏自己的小场面（路线、台阶、时间线、座位、收尾一句） */
 #floor{position:absolute;left:0;right:0;bottom:0;height:50%;z-index:1;background:var(--floor,none);opacity:0;transition:opacity 1.4s;pointer-events:none}
 #floor.on{opacity:1}
@@ -133,7 +137,7 @@ h1{margin:14px 0 0;font-family:var(--serif);font-weight:800;font-size:27px;line-
 #open .hint::before{content:"";display:block;width:9px;height:9px;margin:0 auto 6px;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-4px) rotate(45deg)}}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.5);font:12px var(--sans);letter-spacing:.3em;z-index:9;background:#000}
-@media (prefers-reduced-motion:reduce){.kick,.small,.ln>span,.bar,#shot,#chap,#extra .it,#close{transition:none}#chap *,#chap::after,#chap .ch::after{animation:none!important;opacity:1}}
+@media (prefers-reduced-motion:reduce){.kick,.small,.ln>span,.bar,#shot,#chap,#extra .it,#close{transition:none}#chap *,#chap .ch::after{animation:none!important;opacity:1}}
 </style>
 </head>
 <body>
@@ -180,7 +184,7 @@ const SEASONS = [
     ink: "#fffaf2", accent: "#ffc9d6", glow: "rgba(10,24,14,.7)",
     scrim: "linear-gradient(180deg,rgba(10,24,14,.78),rgba(10,24,14,.5) 55%,rgba(10,24,14,0))",
     floor: "linear-gradient(0deg,rgba(10,24,14,.82),rgba(10,24,14,.5) 50%,rgba(10,24,14,0))",
-    chap: ["春", "四月 — 五月", "故事从一脚油门，和一锅牛腩开始"] },
+    chap: ["春", "四月 — 五月", "故事从一脚油门，和一锅牛腩开始"], title: { at: [.08, .1], align: "left" } },
   { key: "summer", plate: "assets/summer.jpg",
     cam: { from: [2.6, 20, 74], to: [1, 45, 45], t: [.4, 4.6] }, blur: [4, .3, 3.2],
     bright: [1.12, 1.03], sat: [.3, 1.14], light: [.6, 3.8],
@@ -191,7 +195,7 @@ const SEASONS = [
     ink: "#fffaf2", accent: "#ffd66b", glow: "rgba(6,22,44,.7)",
     scrim: "linear-gradient(180deg,rgba(6,22,44,.78),rgba(6,22,44,.5) 55%,rgba(6,22,44,0))",
     floor: "linear-gradient(0deg,rgba(6,22,44,.82),rgba(6,22,44,.5) 50%,rgba(6,22,44,0))",
-    chap: ["夏", "六月 — 八月", "一年里见面最密的一季"] },
+    chap: ["夏", "六月 — 八月", "一年里见面最密的一季"], title: { at: [.93, .07], align: "right" } },
   { key: "autumn", plate: "assets/autumn.jpg",
     cam: { from: [2.2, 62, 6], to: [1, 50, 58], t: [.5, 5.2] }, blur: [1.5, .5, 3],
     bright: [.82, 1.02], sat: [.8, 1.06], light: [.3, 4.8],
@@ -200,7 +204,7 @@ const SEASONS = [
     ink: "#fffaf2", accent: "#ffb347", glow: "rgba(40,20,4,.7)",
     scrim: "linear-gradient(180deg,rgba(40,20,4,.78),rgba(40,20,4,.5) 55%,rgba(40,20,4,0))",
     floor: "linear-gradient(0deg,rgba(40,20,4,.82),rgba(40,20,4,.5) 50%,rgba(40,20,4,0))",
-    chap: ["秋", "九月 — 十一月", "说走就走，说好的局都兑现了"] },
+    chap: ["秋", "九月 — 十一月", "说走就走，说好的局都兑现了"], title: { at: [.13, .26], align: "left" } },
   { key: "winter", plate: "assets/winter-window.jpg",
     cam: { from: [1, 51.7, 44.8], to: [1.6, 51.7, 44.8], t: [1, 5.8] }, blur: [0, 0, .1],
     bright: [1, 1.02], sat: [1, 1.03], light: [0, .1], open: 5.2, show: 5.6,
@@ -210,7 +214,7 @@ const SEASONS = [
     ink: "#fffaf2", accent: "#a8c8ff", glow: "rgba(6,12,28,.7)",
     scrim: "linear-gradient(180deg,rgba(6,12,28,.78),rgba(6,12,28,.5) 55%,rgba(6,12,28,0))",
     floor: "linear-gradient(0deg,rgba(6,12,28,.82),rgba(6,12,28,.5) 50%,rgba(6,12,28,0))",
-    chap: ["冬", "十二月", "把一年收回来"] },
+    chap: ["冬", "十二月", "把一年收回来"], title: { at: [.25, .625], align: "left" }, write: [.335, .555] },
 ];
 
 // 每一屏。big 用 | 断行；look 是这一屏的天色（数字，或 [从, 到, 开始秒, 结束秒]，秒数从文字出现算起）
@@ -266,6 +270,7 @@ const night = $("night"), warm = $("warm"), haze = $("haze"), moodEl = $("mood")
 const copy = $("copy"), chap = $("chap"), floorEl = $("floor"), extra = $("extra"), closeEl = $("close"), hint = $("hint");
 const polaroid = $("polaroid"), flash = $("flash"), openEl = $("open"), endc = $("endc"), bar = $("bar");
 const cv = $("fx"), g = cv.getContext("2d");
+const SERIF = getComputedStyle(document.documentElement).getPropertyValue("--serif");
 // 冬天的霜画在一张离屏画布上，再叠到窗玻璃的位置
 const frostImg = new Image(); frostImg.src = "assets/frost.jpg";
 const fc = document.createElement("canvas"), fx2 = fc.getContext("2d");
@@ -526,6 +531,7 @@ function draw(T) {
   }
   if (inRoom) g.restore();
   if (inRoom) drawFrost(T, winA, gx0, gy0, gw, gh);
+  if (S.write) drawWrite(T);
 
   // ---- 每屏自己的小场面 ----
   if (copyShown && uc > 0) {
@@ -555,6 +561,10 @@ function draw(T) {
 
   if (!opened && T >= (S.open ?? 5)) { opened = true; stage.classList.add("open"); }
   if (T >= chapAt && T < chapOut) chap.classList.add("on"); else chap.classList.remove("on");
+  if (T > chapAt - .5 && T < chapOut + 1.5) {
+    const [x, y] = toScr(...S.title.at);
+    chap.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${S.title.align === "right" ? " translateX(-100%)" : ""}`;
+  }
   if (!copyShown && T >= copyAt) fillCopy();
 }
 // 原图比例 → 屏幕（只用镜头的线性变换，冬天窗玻璃用）
@@ -592,7 +602,7 @@ function drawRoute(uc) {
     g.globalAlpha = lit ? 1 : .55; g.fillStyle = lit ? "#fff3d6" : "rgba(255,252,240,.6)";
     g.beginPath(); g.arc(sx, sy, lit ? 3.6 : 2.6, 0, TAU); g.fill();
     if (lit) { g.strokeStyle = "rgba(200,120,30,.7)"; g.lineWidth = 1; g.stroke(); }
-    g.font = `700 ${lit ? 14 : 12}px ${getComputedStyle(document.body).getPropertyValue("--serif")}`;
+    g.font = `700 ${lit ? 14 : 12}px ${SERIF}`;
     g.textAlign = side < 0 ? "right" : "left"; g.textBaseline = "middle";
     g.shadowColor = "rgba(0,0,0,.75)"; g.shadowBlur = 6; g.fillStyle = S.ink; g.globalAlpha = lit ? 1 : .5;
     g.fillText(name, sx + side * 9, sy - (i === ROUTE.length - 1 ? -2 : 0)); g.shadowBlur = 0;
@@ -703,6 +713,28 @@ function drawFrost(T, winA, gx0, gy0, gw, gh) {
   g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.max(winA, .55);
   const cg = g.createRadialGradient(px, py, 0, px, py, r); cg.addColorStop(0, `rgba(255,190,110,${.28 * fl})`); cg.addColorStop(1, "rgba(255,190,110,0)");
   g.fillStyle = cg; g.fillRect(px - r, py - r, r * 2, r * 2); g.restore();
+}
+// 冬：窗上先呵出一团雾，再像用手指一样从上往下把「冬」写出来，写过的地方露出窗外
+const wc = document.createElement("canvas"), wx = wc.getContext("2d");
+function drawWrite(T) {
+  const k = T - chapAt, fogA = .62 * prog(k, 0, .9) * (1 - prog(T, chapOut - .2, chapOut + 1.4));
+  if (fogA <= 0) return;
+  const size = Math.round(W * .62 * CAM.s / 1.6);
+  if (wc.width !== size * D) { wc.width = wc.height = size * D; }
+  wx.setTransform(D, 0, 0, D, 0, 0); wx.globalCompositeOperation = "source-over"; wx.filter = "none"; wx.clearRect(0, 0, size, size);
+  const fg = wx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  fg.addColorStop(0, "rgba(236,242,252,1)"); fg.addColorStop(.55, "rgba(236,242,252,.75)"); fg.addColorStop(1, "rgba(236,242,252,0)");
+  wx.fillStyle = fg; wx.fillRect(0, 0, size, size);
+  // 手指划过的地方：一笔一笔从上往下露出来，边缘带一点水汽的虚
+  const rv = prog(k, .8, 2.3), fs = size * .5;
+  if (rv > 0) {
+    wx.save(); wx.globalCompositeOperation = "destination-out"; wx.filter = `blur(${(size * .006).toFixed(1)}px)`;
+    wx.beginPath(); wx.rect(0, 0, size, size * .2 + fs * 1.05 * rv); wx.clip();
+    wx.font = `800 ${fs}px ${SERIF}`; wx.textAlign = "center"; wx.textBaseline = "middle"; wx.fillStyle = "#000";
+    wx.fillText("冬", size / 2, size / 2 + fs * .03); wx.restore();
+  }
+  const [cx, cy] = toScrLin(...S.write);
+  g.save(); g.globalAlpha = fogA; g.drawImage(wc, cx - size / 2, cy - size / 2, size, size); g.restore();
 }
 function frame(now) {
   DT = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
