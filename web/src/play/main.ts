@@ -1,53 +1,17 @@
 import "./play.css";
 import { data, member, members } from "../data";
 import { esc } from "../lib/dom";
-import { seasonOf, type Season } from "../tunnel/sky";
+import { fitCanvas, loop, type Beat } from "./beat";
+import { seasonBeat } from "./seasons";
+import { SEASONS } from "./seasons-copy";
 
 /**
  * 原型：把一年做成几关小游戏，每关一种手势，手势跟内容对应——
- * 按住（说了多少话）、转（一年十二个月）、拖（那趟自驾）、翻（麻将牌）。
- * 不用把 55 个故事一张张滑完：故事放在年轮里，想看哪个月转到哪个月
+ * 按住（说了多少话）、春夏秋冬四季各一种（种芽、开花、晃树枝、擦霜）、开车（那趟自驾）、翻（麻将牌）。
+ * 故事不做成卡片，写成四季的故事线，一句一句长出来
  */
 
-interface Beat {
-  html: string;
-  /** 渲染后调一次；done() 让这一关的「下一关」出现 */
-  mount(el: HTMLElement, done: () => void): void;
-  enter?(el: HTMLElement): void;
-  leave?(el: HTMLElement): void;
-}
-
 const fmt = (n: number) => n.toLocaleString("zh-CN");
-const SEASON_NAME: Record<Season, string> = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
-
-/** 一个只在这一关可见时跑的帧循环 */
-function loop(step: (dt: number) => void) {
-  let raf = 0, prev = 0;
-  const tick = (now: number) => {
-    const dt = prev ? Math.min(0.05, (now - prev) / 1000) : 0;
-    prev = now;
-    step(dt);
-    raf = requestAnimationFrame(tick);
-  };
-  return {
-    start: () => {
-      if (!raf) raf = requestAnimationFrame(tick);
-    },
-    stop: () => {
-      cancelAnimationFrame(raf);
-      raf = 0;
-      prev = 0;
-    },
-  };
-}
-
-function fitCanvas(c: HTMLCanvasElement): CanvasRenderingContext2D {
-  const g = c.getContext("2d")!, dpr = Math.min(2, devicePixelRatio || 1);
-  c.width = Math.round(c.clientWidth * dpr);
-  c.height = Math.round(c.clientHeight * dpr);
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return g;
-}
 
 // ---------- 第一关：按住不放，消息气泡涨满屏，炸开成总数 ----------
 function holdBeat(): Beat {
@@ -106,6 +70,7 @@ function holdBeat(): Beat {
     bubbles = bubbles.filter((b) => b.y > -40 && b.a > 0 && b.x > -80 && b.x < w + 80);
   });
   return {
+    cls: "hold",
     html: `<canvas class="bubbles"></canvas>
       <div class="hold-copy"><p class="ask">这一年，我们在群里<br>说了多少话？</p>
       <div class="count">0</div><p class="unit">条消息</p>
@@ -134,12 +99,6 @@ function holdBeat(): Beat {
   };
 }
 
-// ---------- 第二关：3D 年轮，拨到哪个月，那个月升起来，故事列在下面 ----------
-const SKY: [string, string][] = [
-  ["#0b1730", "#1d3a66"], ["#0c1a33", "#22406c"], ["#0d2619", "#2a6236"], ["#0f2b1c", "#357a41"], ["#0d2d28", "#2c7a5a"],
-  ["#06263a", "#0a6a8a"], ["#05283f", "#0b7ba3"], ["#082a3a", "#128a86"], ["#291507", "#743113"], ["#290f06", "#882d11"],
-  ["#1d120e", "#56291a"], ["#0a1426", "#1c3456"],
-];
 /** 3D 场景按需加载：翻到这一关才下载 three.js，第一关照样秒开 */
 interface Lazy3D {
   start(): void;
@@ -164,42 +123,7 @@ function lazyScene(el: HTMLElement, load: () => Promise<Lazy3D>) {
   };
 }
 
-function wheelBeat(): Beat {
-  const icon = (tag: string) => data.offline.tags.find(([t]) => t === tag)?.[2] ?? "✦";
-  const seen = new Set<number>();
-  let el: HTMLElement, done = () => {}, lazy: ReturnType<typeof lazyScene>;
-  const show = (m: number) => {
-    seen.add(m);
-    if (seen.size >= 3) done();
-    const row = data.months[m - 1];
-    const [top, bottom] = SKY[m - 1]!;
-    el.style.background = `radial-gradient(90% 60% at 50% 45%, ${bottom}, ${top})`;
-    el.querySelector(".w-title")!.textContent = `${m} 月 · ${SEASON_NAME[seasonOf(m)]}`;
-    el.querySelector(".w-sub")!.textContent = row ? (row[1] ? `${fmt(row[1])} 条消息 · 见了 ${row[4]} 次面` : row[2]) : "";
-    const list = data.stories.filter((s) => Number(s.date.slice(5, 7)) === m);
-    const box = el.querySelector<HTMLElement>(".w-stories")!;
-    box.innerHTML = list.length
-      ? list.map((s) => `<article><small>${esc(s.date.slice(5))}</small><h3>${esc(s.title)}</h3>
-          <div class="tags">${(s.tags ?? []).map((t) => `<span>${esc(icon(t))} ${esc(t)}</span>`).join("")}</div><p>${esc(s.text)}</p></article>`).join("")
-      : `<article class="empty"><p>这个月没有记下的局</p></article>`;
-    box.scrollLeft = 0;
-  };
-  return {
-    html: `<div class="w-head"><p class="kick">左右拨一拨，这一年</p><h2 class="w-title"></h2><p class="w-sub"></p></div>
-      <div class="stage3d"><canvas aria-label="十二个月的年轮，左右拨动切换月份"></canvas><div class="loading">正在搭场景…</div></div>
-      <div class="w-stories"></div>`,
-    mount(node, d) {
-      el = node;
-      done = d;
-      lazy = lazyScene(el, () => import("./wheel3d").then(({ createWheel }) => createWheel(el.querySelector("canvas")!, 4, show)));
-      show(4);
-    },
-    enter: () => lazy.enter(),
-    leave: () => lazy.leave(),
-  };
-}
-
-// ---------- 第三关：3D 自驾，往上滑就往前开 ----------
+// ---------- 春天里那趟五一自驾：3D，往上滑就往前开 ----------
 /** 原型里先写死这一趟的站点（真做的时候放进 profile.json） */
 const TRIP = {
   date: "4.29 – 5.04",
@@ -221,6 +145,7 @@ function tripBeat(): Beat {
     if (i > 0) el.classList.add("driving");
   };
   return {
+    cls: "trip",
     html: `<div class="t-head"><p class="kick">${esc(TRIP.date)} · ${esc(TRIP.title)}</p><h2>往上滑，把那趟路再开一遍</h2></div>
       <div class="stage3d"><canvas aria-label="五一自驾的路线，往上滑往前开"></canvas><div class="loading">正在铺路…</div><div class="drive-cue">↑ 往上滑开车</div></div>
       <div class="t-note"></div>`,
@@ -234,12 +159,13 @@ function tripBeat(): Beat {
   };
 }
 
-// ---------- 第四关：翻开四张麻将牌，最后亮出那一把「胡」 ----------
+// ---------- 年度牌桌：翻开四张麻将牌，最后亮出那一把「胡」 ----------
 function tilesBeat(): Beat | null {
   const c = data.cards;
   if (!c) return null;
   const big = c.biggest;
   return {
+    cls: "table",
     html: `<div class="m-head"><p class="kick">${c.sessions} 局${esc(c.game)}</p><h2>一人一张，翻开看看</h2></div>
       <div class="tiles">${c.board.map((b) => `<button type="button" class="tile" style="--c:${member(b.key).color}" aria-label="翻开 ${esc(b.name)} 的牌">
         <span class="back"></span>
@@ -265,6 +191,7 @@ function tilesBeat(): Beat | null {
 // ---------- 终点 ----------
 function endBeat(): Beat {
   return {
+    cls: "fin",
     html: `<div class="end"><div class="crew">${members.map((m) => `<div style="--c:${m.color}"><b>${esc(m.name)}</b><span>${m.titles.map(esc).join(" · ")}</span></div>`).join("")}</div>
       <p class="poem">${esc(data.poem)}</p><button type="button" class="again">再玩一遍</button></div>`,
     mount() {},
@@ -274,10 +201,12 @@ function endBeat(): Beat {
 // ---------- 关卡切换 ----------
 const stage = document.getElementById("stage")!;
 const bar = document.getElementById("bar")!;
-const beats = [holdBeat(), wheelBeat(), tripBeat(), tilesBeat(), endBeat()].filter((b): b is Beat => b !== null);
+// 春 → 五一自驾 → 夏 → 秋 → 冬，前后是开场和收尾
+const [spring, ...rest] = SEASONS.map(seasonBeat);
+const beats = [holdBeat(), spring!, tripBeat(), ...rest, tilesBeat(), endBeat()].filter((b): b is Beat => b !== null);
 const last = beats.length - 1;
 stage.innerHTML = beats
-  .map((b, i) => `<section class="beat b${i}" tabindex="-1">${b.html}${i < last ? `<button type="button" class="next">下一关 →</button>` : ""}</section>`)
+  .map((b, i) => `<section class="beat ${b.cls ?? ""}" tabindex="-1">${b.html}${i < last ? `<button type="button" class="next">下一关 →</button>` : ""}</section>`)
   .join("");
 bar.innerHTML = beats.map(() => "<i></i>").join("");
 const els = [...stage.querySelectorAll<HTMLElement>(".beat")];

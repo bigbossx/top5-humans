@@ -24,7 +24,7 @@ h2{margin:6px 0 0;font-size:26px;line-height:1.2}
 .beat.cleared .next{opacity:1;transform:none;pointer-events:auto}
 
 /* 第一关：按住，水位一样涨起来的底色 + 往上冒的消息气泡 */
-.b0{background:linear-gradient(0deg,#3b2bb3 calc(var(--fill,0)*100%),#120c33 calc(var(--fill,0)*100%));transition:opacity .5s,transform .5s}
+.hold{background:linear-gradient(0deg,#3b2bb3 calc(var(--fill,0)*100%),#120c33 calc(var(--fill,0)*100%));transition:opacity .5s,transform .5s}
 .bubbles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hold-copy{position:relative;margin-top:12vh;text-align:center}
 .ask{margin:0;font-size:22px;line-height:1.5}
@@ -38,33 +38,6 @@ h2{margin:6px 0 0;font-size:26px;line-height:1.2}
 .holdbtn:active{transform:scale(.92);background:rgba(255,255,255,.22)}
 .burst .holdbtn{display:none}
 
-/* 第二关：年轮 */
-.b1{transition:opacity .5s,transform .5s,background .6s}
-.b1 .sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.w-head{position:relative}
-.w-sub{margin:4px 0 0;color:var(--mute);font-size:14px}
-.wheel{position:relative;align-self:center;width:min(260px,64vw);aspect-ratio:1;margin-top:10px;touch-action:none;cursor:grab}
-.wheel svg{width:100%;height:100%;overflow:visible}
-.rot{transform-origin:0 0}
-.ring{fill:none;stroke:rgba(255,255,255,.35);stroke-width:2}
-.rot line{stroke:rgba(255,255,255,.5);stroke-width:2}
-.labels text{fill:rgba(255,255,255,.85);font-size:16px;font-weight:700;text-anchor:middle;dominant-baseline:middle}
-.sd{stroke:rgba(0,0,0,.25);stroke-width:1}
-.s-spring{fill:#9be36e}.s-summer{fill:#ffd36e}.s-autumn{fill:#ff8a3d}.s-winter{fill:#dfe9ff}
-.pin{position:absolute;left:50%;top:-6px;width:0;height:0;margin-left:-9px;border:9px solid transparent;border-top:14px solid #fff}
-.w-center{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:36%;pointer-events:none}
-.w-center b{font-family:var(--serif);font-size:64px;line-height:1}
-.w-center span{font-size:18px;margin-left:4px}
-.w-stories{position:relative;display:flex;gap:12px;margin:14px -22px 0;padding:0 22px 4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-.w-stories::-webkit-scrollbar{display:none}
-.w-stories article{flex:0 0 78%;scroll-snap-align:center;padding:14px 16px;border-radius:16px;background:rgba(8,10,16,.72);border:1px solid rgba(255,255,255,.18)}
-.w-stories article.empty{flex-basis:100%;text-align:center;color:var(--mute)}
-.w-stories small{color:var(--mute);letter-spacing:.1em}
-.w-stories h3{margin:4px 0 8px;font-size:18px}
-.w-stories p{margin:8px 0 0;font-size:14px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.tags{display:flex;flex-wrap:wrap;gap:6px}
-.tags span{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.12)}
-
 /* 3D 场景：画布占满中间，加载好之前显示一行字 */
 .stage3d{position:relative;flex:1;min-height:0;margin:8px -22px 0}
 .stage3d canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none;cursor:grab}
@@ -76,7 +49,7 @@ h2{margin:6px 0 0;font-size:26px;line-height:1.2}
 @keyframes cue{50%{transform:translateY(-6px);opacity:.5}}
 
 /* 第三关：夜里开车，路线一点点亮起来 */
-.b2{background:#0b1430}
+.trip{background:#0b1430}
 .map{width:100%;max-height:52vh;margin-top:8px;touch-action:none;overflow:visible}
 .road,.road-on{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .road{stroke:rgba(255,255,255,.18);stroke-width:6;stroke-dasharray:2 12}
@@ -91,7 +64,7 @@ h2{margin:6px 0 0;font-size:26px;line-height:1.2}
 .t-note b{display:block;font-size:18px;color:#ffd36e}
 
 /* 第四关：麻将桌 */
-.b3{background:radial-gradient(90% 70% at 50% 40%,#1f7a4f,#0b3a24)}
+.table{background:radial-gradient(90% 70% at 50% 40%,#1f7a4f,#0b3a24)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;perspective:900px}
 .tile{position:relative;aspect-ratio:1/.95;border-radius:14px;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 .tile.open{transform:rotateY(180deg)}
@@ -112,7 +85,7 @@ h2{margin:6px 0 0;font-size:26px;line-height:1.2}
 .won .stamp{opacity:1;transform:rotate(-12deg) scale(1)}
 
 /* 终点 */
-.b4{background:radial-gradient(90% 70% at 50% 30%,#22406c,#0a1426)}
+.fin{background:radial-gradient(90% 70% at 50% 30%,#22406c,#0a1426)}
 .end{margin:auto 0;text-align:center}
 .crew{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
 .crew div{padding:12px 14px;border-radius:14px;background:rgba(8,10,16,.6);border:1px solid var(--c)}
@@ -120,5 +93,29 @@ h2{margin:6px 0 0;font-size:26px;line-height:1.2}
 .crew span{display:block;margin-top:4px;font-size:12px;line-height:1.6;color:var(--mute)}
 .poem{margin:26px 0 18px;font-family:var(--serif);font-size:21px;line-height:1.6;text-wrap:balance}
 .again{padding:12px 28px;border-radius:999px;border:1px solid rgba(255,255,255,.55)}
+
+/* 四季：每一季自己的天色和字色；故事一句一句长出来 */
+.season .scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.s-text{position:relative;transition:opacity .6s}
+.season.intro .s-text,.season.intro .s-cue{opacity:0}
+.season h2{font-family:var(--serif);font-size:27px;line-height:1.22;margin-top:6px}
+.lines{position:relative;margin-top:14px}
+.lines p{margin:0 0 8px;font-size:14.5px;line-height:1.62;opacity:0;transform:translateY(8px);transition:opacity .6s,transform .6s}
+.lines p.on{opacity:.62;transform:none}
+.lines p.last{opacity:1}
+.lines time{display:inline-block;min-width:3.4em;margin-right:6px;font-size:12px;font-weight:700;letter-spacing:.06em;opacity:.7}
+.lines p.under{opacity:1;transform:none}
+.close{margin:6px 0 0;font-family:var(--serif);font-size:19px;opacity:0;transition:opacity .8s}
+.close.on{opacity:1}
+.s-cue{position:relative;margin:auto 0 10px;text-align:center;font-size:13px;letter-spacing:.16em;animation:cue 1.8s ease-in-out infinite}
+.season.cleared .s-cue{display:none}
+.season .next{position:relative}
+.frost{position:absolute;inset:-8px -10px;width:calc(100% + 20px);height:calc(100% + 16px);border-radius:14px;touch-action:none;cursor:grab;transition:opacity 1s}
+.frost.melt{opacity:0;pointer-events:none}
+.s-spring{background:linear-gradient(180deg,#f4f9e8,#dcefc8 70%);color:#1f3b1d;--mute:rgba(31,59,29,.65)}
+.s-summer{background:linear-gradient(180deg,#bfe7ff,#fff3cf 72%);color:#3b2614;--mute:rgba(59,38,20,.65)}
+.s-autumn{background:linear-gradient(180deg,#3a1d10,#8c4b1f 80%);color:#fbead2;--mute:rgba(251,234,210,.7)}
+.s-winter{background:linear-gradient(180deg,#16233b,#5b7598 85%);color:#f2f6ff;--mute:rgba(242,246,255,.7)}
+.s-spring .next,.s-summer .next{background:#1f2a1a;color:#fff}
 
 @media (prefers-reduced-motion:reduce){.beat,.tile,.stamp,.hu,.reveal,.next{transition:none}}
