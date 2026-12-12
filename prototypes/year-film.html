@@ -154,14 +154,16 @@ const SEASONS = [
 // 每一屏。shot 是这个故事的镜头（assets/shots/），big 是主字幕（| 是换行），small 是小字，date + kick 是字幕上面的场记；look 是这一屏的天色（数字，或 [从, 到, 开始秒, 结束秒]，秒数从文字出现算起）
 const SCREENS = [
   { open: true },
-  { s: 0, first: true, shot: "s01", date: "4.07", kick: "春 · 1 / 3", big: "4 月 7 日，|群聊记录从这一天开始。",
+  { s: 0, chap: true },
+  { s: 0, shot: "s01", date: "4.07", kick: "春 · 1 / 3", big: "4 月 7 日，|群聊记录从这一天开始。",
     small: "4.25 从迪士尼回来饿着肚子，V 酱被派去先占座点单。那家烧烤，记住它。" },
   { s: 0, cam: [1.7, 30, 47], shot: "s02", date: "4.30", kick: "春 · 2 / 3 · 五一", big: "五一前夜，|一脚油门出了城。",
     small: "三水落脚，荔波小七孔，再拐去广西看龙脊梯田，最后从佛山一路吃回深圳。Ariana 挑的酒店，被 V 酱评为住过最好的一家。" },
   { s: 0, cam: [1.9, 40, 80], shot: "s03", date: "5.09", kick: "春 · 3 / 3", big: "一锅牛腩边上，|定下了创业方案：|梅州腌面，加驻唱。",
     small: "5 月麻将桌开张：V 酱水下一整晚，转头请大家喝到凌晨三点；赌看催泪电影谁先哭，散场小龙虾配 K，老板照例是 V 酱。",
-    close: "春天就是这样，从饭桌上冒出了芽。", closeAt: 9 },
-  { s: 1, first: true, shot: "s04", date: "6.01", kick: "夏 · 1 / 5", big: "6 月，|换了工作，没换搭子。",
+    close: "春天就是这样，从饭桌上冒出了芽。" },
+  { s: 1, chap: true },
+  { s: 1, shot: "s04", date: "6.01", kick: "夏 · 1 / 5", big: "6 月，|换了工作，没换搭子。",
     small: "6.01 V 酱拿下 offer，七个烧烤，就在春天那家。" },
   { s: 1, cam: [1.6, 68, 40], shot: "s05", date: "6.05", kick: "夏 · 2 / 5 · 梅州", big: "春天说的腌面，|夏天就吃上了正宗的。",
     small: "6.05 下班连夜奔梅州，德州打到天快亮，V 酱定了闹钟爬起来吃腌面，吃完倒头接着睡。" },
@@ -171,8 +173,9 @@ const SCREENS = [
     small: "7.24 半夜吃上烧烤，第二天两位在酒店开会，V 酱在大堂远程修 bug；7.26 台风后的暴雨里，三个人照样去了棋牌室。" },
   { s: 1, cam: [1.04, 50, 50], shot: "s08", date: "8.14", kick: "夏 · 5 / 5", big: "连麻将|都排起了积分榜。",
     small: "8.14 V 酱自建的麻将积分榜开张，Ariana 誓守榜首；8.21 家里多了一只不让抱的布偶猫。",
-    close: "这个夏天，我们见了 29 次面。", closeAt: 9 },
-  { s: 2, first: true, shot: "s09", date: "9.13", kick: "秋 · 1 / 5", big: "秋天，|说走就走。",
+    close: "这个夏天，我们见了 29 次面。" },
+  { s: 2, chap: true },
+  { s: 2, shot: "s09", date: "9.13", kick: "秋 · 1 / 5", big: "秋天，|说走就走。",
     small: "9.13 两位女士从济州岛回来，没抢到票的 V 酱踩着拖鞋、举着牌子，在机场吹冷风。" },
   { s: 2, cam: [1.45, 56, 78], shot: "s10", date: "9.30", kick: "秋 · 2 / 5 · 顺德", big: "麻将打到两点，|一脚油门开到了顺德。",
     small: "9.30 国庆前夜的热炒局，吃完接着打麻将；10.01 凌晨三个人说走就走，五点才睡下，那时要去看雪山的 Ariana 应该已经醒了。" },
@@ -182,12 +185,13 @@ const SCREENS = [
     small: "10.16 四人重聚舞台，从纯 K 改成魅KTV；11.08 只能斋唱的纯 K 里，Ariana 骑着单车从麦理浩径赶回来，献唱一曲《巴啦啦小魔仙》。" },
   { s: 2, cam: [1.15, 56, 46], shot: "s13", date: "11.15", kick: "秋 · 5 / 5", big: "第一次打羽毛球：|天价场地费，|迟到一分钟罚五块。",
     small: "11.15 打完球吃农耕记，下午去公园露营，晚上唱 K，听过的人只会说：佩服之。11.29 早上球场，下午奔赴佛山，看到最帅的鹿晗和最美的烟火。",
-    close: "说好的局，都兑现了。", closeAt: 9 },
-  { s: 3, first: true, shot: "s14", date: "12.05", kick: "冬 · 1 / 2", big: "一个周六，从球场|一直待到凌晨一点。",
+    close: "说好的局，都兑现了。" },
+  { s: 3, chap: true },
+  { s: 3, shot: "s14", date: "12.05", kick: "冬 · 1 / 2", big: "一个周六，从球场|一直待到凌晨一点。",
     small: "12.05 夜里 Amber 加完班骑着电驴直奔老地方，四个人凑齐麻将；12.06 前一晚还没缓过来，又订了三小时的 K 房。" },
   { s: 3, cam: [2.4, 64, 46], shot: "s15", date: "12.08", kick: "冬 · 2 / 2", big: "这回，|谁也没让谁等。",
     small: "12.08 周二晚上，四个人约在米粉铺，吃到十一点才各自回家。夏天在辣可可干等的四十分钟，到这里补上了。",
-    close: "其实今年的第一局，是一月的一张麻将桌。", closeAt: 9 },
+    close: "其实今年的第一局，是一月的一张麻将桌。" },
   { s: 3, end: true, cam: [1, 50, 50], shot: "s08" },
 ];
 
@@ -284,21 +288,23 @@ function go(i, settledJump = false) {
   if (sc.open) { hideStills(); openEl.classList.add("on"); showAll(openEl, true); openEl.querySelector(".hint").classList.toggle("on", openReady); return; }
   const fromOpen = prev < 0 || SCREENS[prev].open;
   if (fromOpen || sc.s !== si) {
-    const replay = fwd && sc.first && !settledJump && !reduced;
+    const replay = fwd && sc.chap && !settledJump && !reduced;
     if (fromOpen) openEl.classList.remove("on");
     shot.style.opacity = "0"; stage.classList.remove("open"); setTimeout(hideStills, 650);
     setTimeout(() => {
       if (cur !== i) return;
       load(sc.s, !replay);
-      if (replay) { glide = null; chapAt = S.title.t; chapOut = (S.show ?? 5.5) + 1.3; copyAt = chapOut + 1.1; chapDomOut = chapOut; }
-      else { pose = poseOf(sc); glide = { a: pose, b: pose, t0: t, d: .001 }; copyAt = t + .5; }
+      if (replay) { glide = null; chapAt = S.title.t; chapDomOut = 1e9; }
+      else { pose = poseOf(sc); glide = { a: pose, b: pose, t0: t, d: .001 }; if (sc.chap) { chapAt = t + .4; chapDomOut = 1e9; } else copyAt = t + .5; }
       screenAt = t; shot.style.opacity = "1"; running = true;
     }, fromOpen ? 900 : 700);
     return;
   }
   // 同一季里：镜头从现在的位置滑到这一屏的机位
   glide = { a: { ...pose }, b: poseOf(sc), t0: t, d: reduced ? .001 : 2.6 };
-  copyAt = t + .55; screenAt = t;
+  screenAt = t;
+  // 从这一季的第一个故事退回章节屏：收起镜头，露出风景，章节字幕重新出来
+  if (sc.chap) { hideStills(); chapAt = t + .5; chapDomOut = 1e9; } else copyAt = t + .55;
 }
 
 // 两张图轮流用：新镜头下载好就淡入，旧的淡出；出来以后由 frame() 慢慢往里推
@@ -313,6 +319,8 @@ function showStill(name, dim = false) {
 }
 function hideStills() { stillName = ""; stillEls.forEach((e) => e.classList.remove("on", "dim")); }
 
+// 收尾句换上来之前，给足读完主字幕和小字的时间（中文大约每秒 7 个字）
+const readTime = (x) => Math.max(9, 4 + ((x.big || "") + (x.small || "")).length / 7);
 function fillCopy() {
   copyShown = true;
   if (sc.shot) showStill(sc.shot, !!sc.end);
@@ -456,7 +464,7 @@ function draw(T) {
     if (sc.fx === "dawn") drawDawn(uc, T);
     if (sc.fx === "night") drawNight(uc, T);
     // 收尾一句：主字幕淡出，同一个位置换成这一句
-    if (sc.close && uc >= sc.closeAt && !closeEl.classList.contains("on")) { copy.classList.add("gone"); closeEl.classList.add("on"); }
+    if (sc.close && uc >= readTime(sc) && !closeEl.classList.contains("on")) { copy.classList.add("gone"); closeEl.classList.add("on"); }
     if (!sc.end && uc > 3 && cur < SCREENS.length - 1) hint.classList.add("on");
   }
   if (L.rain > .01) drawRain(T, uc);
@@ -468,6 +476,7 @@ function draw(T) {
   g.save(); g.translate((T * 1013) % 180, (T * 577) % 180); g.fillRect(-180, -180, W + 360, H + 360); g.restore();
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 
+  if (sc.chap && T >= chapAt + 2.5) hint.classList.add("on");
   if (!opened && T >= (S.open ?? 5)) { opened = true; stage.classList.add("open"); }
   const chapOn = T >= chapAt && T < chapDomOut;
   if (chapOn !== chap.classList.contains("on")) { chap.classList.toggle("on", chapOn); showAll(chap, chapOn); shade.classList.toggle("on", chapOn || copyShown); }
@@ -578,8 +587,13 @@ stage.addEventListener("pointerup", (e) => {
   const dy = e.clientY - y0, dx = e.clientX - x0; y0 = null;
   if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) return step(dy < 0 ? 1 : -1);
 });
-let wsum = 0, wt = 0;
-stage.addEventListener("wheel", (e) => { e.preventDefault(); wsum += e.deltaY; clearTimeout(wt); wt = setTimeout(() => (wsum = 0), 250); if (Math.abs(wsum) > 60) { step(wsum > 0 ? 1 : -1); wsum = 0; } }, { passive: false });
+// 触控板一次滑动会带出一长串惯性滚动：一次手势只翻一屏，停下 300ms 才算下一次
+let wsum = 0, wt = 0, wfired = false;
+stage.addEventListener("wheel", (e) => {
+  e.preventDefault(); clearTimeout(wt); wt = setTimeout(() => { wsum = 0; wfired = false; }, 300);
+  if (wfired) return;
+  wsum += e.deltaY; if (Math.abs(wsum) > 60) { wfired = true; step(wsum > 0 ? 1 : -1); wsum = 0; }
+}, { passive: false });
 addEventListener("keydown", (e) => { if (["ArrowDown", "PageDown", " "].includes(e.key)) step(1); if (["ArrowUp", "PageUp"].includes(e.key)) step(-1); });
 
 // ---- 开场：黑场片头。素材下载好、片名也出完了（至少 3.4 秒），才出「上滑」，才能往下翻 ----
