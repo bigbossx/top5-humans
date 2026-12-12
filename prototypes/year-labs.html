@@ -15,55 +15,63 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 
 
 
-/* 案例页：点开一张卡，整版换成这个案例的卡片组；先答题，答完揭晓 */
-#case{position:absolute;inset:0;z-index:4;background:rgba(24,22,22,.93);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);opacity:0;pointer-events:none;transition:opacity .45s}
+/* 案例页：一张全屏海报。底图是这个故事的照片，压上这张卡自己的色调；字直接排在照片底部的渐变上 */
+#case{position:absolute;inset:0;z-index:4;background:#0d0c0c;opacity:0;pointer-events:none;transition:opacity .5s;overflow:hidden;touch-action:none}
 #case.on{opacity:1;pointer-events:auto}
-#cards{position:absolute;inset:0;perspective:900px;transform-origin:var(--ox,50%) var(--oy,50%);transform:scale(.55);transition:transform .7s cubic-bezier(.16,1,.3,1)}
-#case.on #cards{transform:none}
-.cd{position:absolute;border-radius:12px;overflow:hidden;transform:translateY(90px) rotateX(-28deg) scale(.9);opacity:0;transition:transform .85s cubic-bezier(.16,1,.3,1),opacity .55s}
-.cd.on{transform:none;opacity:1}
-.cd.leave{transform:translateY(-110px) rotateX(24deg) scale(.92);opacity:0;transition-duration:.4s;transition-timing-function:cubic-bezier(.5,0,.75,0)}
-.cd canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .6s}
-.cd canvas.hide{opacity:0}
-/* 未揭晓的海报：就是揭晓后那张，只是隔着一层磨砂玻璃；答对时磨砂慢慢褪掉，答错时褪成灰色 */
-.cd canvas.frost{filter:blur(22px) saturate(1.15);transform:scale(1.12);transition:filter 1.4s cubic-bezier(.4,0,.2,1),transform 1.4s cubic-bezier(.4,0,.2,1),opacity .6s}
-.cd canvas.frost.clear{filter:none;transform:none}
-.cd canvas.frost.gray{filter:grayscale(1) brightness(.55) contrast(.9);transform:none}
-.veil{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.35);transition:opacity .6s}
-.veil .d{font-size:13px;opacity:.85}
-.veil .h{align-self:center;margin-bottom:12%;font-size:20px;font-weight:600;letter-spacing:.12em}
-.veil.off{opacity:0}
-.quiz{display:flex;flex-direction:column;padding:16px;transition:opacity .45s}
-.quiz.hide{opacity:0;pointer-events:none}
-.quiz h3{margin:0 0 14px;font-size:17px;line-height:1.5;font-weight:600;text-wrap:pretty}
-.quiz button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:42px;margin-top:8px;padding:9px 12px;border:1.5px solid currentColor;border-radius:10px;font-size:14px;line-height:1.35;cursor:pointer;transition:background .25s,color .25s,opacity .25s,transform .15s}
-.quiz button:active{transform:scale(.98)}
-.quiz button.right{background:var(--ink);color:var(--paper)}
-.quiz button.wrong{text-decoration:line-through;opacity:.45}
-.quiz button.dim{opacity:.35}
-.quiz .res{margin-top:12px;font-size:13px;min-height:18px;opacity:.8}
-#bar{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;height:38px}
-#bar button{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(243,239,230,.3);border-radius:10px;background:rgba(20,18,18,.8);font-size:14px;color:var(--fg);cursor:pointer}
-#bar button.go{background:var(--red);border-color:var(--red);color:#fff}
-
+#poster{position:absolute;inset:0;transform-origin:var(--ox,50%) var(--oy,50%);transform:scale(.6);transition:transform .8s cubic-bezier(.16,1,.3,1)}
+#case.on #poster{transform:none}
+.pv{position:absolute;inset:0;overflow:hidden;transition:transform .75s cubic-bezier(.65,0,.35,1),opacity .75s}
+.pv.below{transform:translateY(100%)}
+.pv.above{transform:translateY(-35%);opacity:0}
+.ph{position:absolute;inset:-4%;overflow:hidden}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:filter 1.6s cubic-bezier(.4,0,.2,1),transform 1.6s cubic-bezier(.4,0,.2,1)}
+/* 色调：先用这张卡的亮色给照片上色（color 混合只换色相，保留明暗），再用暗色压一层，像双色调印刷 */
+.ph .tint,.ph .deep{position:absolute;inset:0;transition:background-color 1.4s}
+.ph .tint{mix-blend-mode:color}
+.ph .deep{mix-blend-mode:multiply;opacity:.45}
+/* 未揭晓：同一张照片隔着很重的磨砂 */
+.locked .ph img{filter:blur(13px) brightness(1.15) saturate(1.2);transform:scale(1.12)}
+.shade{position:absolute;inset:0;pointer-events:none;transition:background 1.4s}
+.top{position:absolute;left:24px;right:24px;top:calc(22px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center}
+.date{font-size:13px;letter-spacing:.14em;color:var(--hi);text-shadow:0 1px 10px rgba(0,0,0,.4)}
+.bot{position:absolute;left:24px;right:24px;bottom:calc(40px + env(safe-area-inset-bottom));transition:opacity .5s,transform .7s cubic-bezier(.16,1,.3,1)}
+.bot.out{opacity:0;transform:translateY(-10px)}
+.bot.pre{opacity:0;transform:translateY(24px)}
+.t{margin:0;color:#fbf7f0;font-weight:700;line-height:1.14;letter-spacing:.01em;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.t span{display:block;white-space:nowrap}
+.t span.wrap{white-space:normal;text-wrap:balance}
+.txt{margin:16px 0 0;font-size:15px;line-height:1.8;color:rgba(251,247,240,.86);text-wrap:pretty}
+.meta{margin-top:18px;font-size:12px;letter-spacing:.12em;color:var(--hi)}
+.meta b{font-weight:500;color:rgba(251,247,240,.75);letter-spacing:.04em}
+.meta .res{display:block;margin-top:8px;letter-spacing:.04em;color:rgba(251,247,240,.92);font-size:13px}
+.ask{margin:0 0 6px;font-size:12px;letter-spacing:.2em;color:var(--hi)}
+.q{margin:0 0 18px;font-size:20px;line-height:1.5;font-weight:600;color:#fbf7f0;text-wrap:balance}
+.opt{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:10px;padding:13px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fbf7f0;font-size:15px;line-height:1.4;cursor:pointer;transition:background .3s,color .3s,opacity .3s,transform .15s}
+.opt:active{transform:scale(.985)}
+.opt.right{background:var(--hi);border-color:var(--hi);color:var(--lo)}
+.opt.wrong{text-decoration:line-through;opacity:.5}
+.opt.dim{opacity:.3}
+#back{all:unset;position:absolute;z-index:2;right:18px;top:calc(14px + env(safe-area-inset-top));padding:8px 12px;font-size:13px;color:rgba(251,247,240,.85);cursor:pointer;text-shadow:0 1px 10px rgba(0,0,0,.4)}
+#hint{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center;font-size:11px;letter-spacing:.3em;color:rgba(251,247,240,.45);pointer-events:none;transition:opacity .8s}
+#hint.off{opacity:0}
 /* 开场：线框地球 + 工作室名 */
 #load{position:absolute;left:0;right:0;top:calc(50% + 176px);z-index:8;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;transition:opacity .8s ease,transform 1.2s cubic-bezier(.5,0,.75,0)}
 #load.off{opacity:0;transform:translateY(40px)}
 #load .sub{font-size:12px;letter-spacing:.2em;color:rgba(243,239,230,.5)}
 #load .name{font-weight:700;font-size:26px;letter-spacing:.04em;background:linear-gradient(90deg,#8a72ff,#5fd39a 50%,#ff7a5c);-webkit-background-clip:text;background-clip:text;color:transparent}
 #nogl{display:none;position:absolute;inset:0;z-index:9;align-items:center;justify-content:center;padding:40px;text-align:center;font-size:14px;line-height:1.8;background:var(--bg)}
-.still .cd,.still .cd canvas,.still .quiz,.still #case,.still #cards{transition:none}
+.still #case,.still #poster,.still .pv,.still .bot,.still .ph img,.still .ph .tint,.still .ph .deep,.still .shade{transition:none!important}
 </style>
 </head>
 <body>
 <div id="stage">
   <canvas id="grid"></canvas><canvas id="gl"></canvas>
-  <div id="case"><div id="cards"></div><div id="bar"><button id="back">← 回到地球</button><button id="next" class="go">下一个 ↑</button></div></div>
+  <div id="case"><div id="poster"></div><button id="back">回到地球</button><div id="hint">上滑 · 下一个</div></div>
   <div id="load"><div class="name">闺闺拯救世界！</div><div class="sub">2026 · 我们这一年</div></div>
   <div id="nogl">这台设备打不开 WebGL，换个浏览器再看看。</div>
 </div>
 <script>
-const DATA = {"group": "闺闺拯救世界！", "poem": "上班是为了生活，下班是为了我们。", "storyLines": ["故事从一脚油门\n和一锅牛腩开始", "六月，\n换了工作，没换搭子", "七月，\n不再是同事，还是一桌", "八月，\n连麻将都排起了积分榜", "九月，\n缺一个，就说下次四个人", "十月，\n约了三个月的，终于成团", "十一月，\n消费降级，见面升级", "十二月，\n这回谁也没让谁等"], "members": [{"name": "Ariana", "color": "#ffd36e"}, {"name": "Iris", "color": "#ff8fb1"}, {"name": "Amber", "color": "#5ee0d6"}, {"name": "Vision", "color": "#9d8cff"}], "stories": [{"date": "2026.04.25", "title": "迪士尼回来的宵夜烧烤", "tags": ["干饭"], "text": "Ariana 和 Iris 从香港迪士尼玩完回来，饿着肚子直奔烧烤，V 酱被派去先占座点单，生蚝也上了桌。后来六月庆功，点名要吃的就是这家。", "quiz": ["四月底从香港迪士尼回来那晚，V 酱被派去干嘛？", "先去烧烤店占座点单", "开车去接她们", "排队买生蚝", "回家拿筹码"]}, {"date": "2026.04.29", "title": "五一自驾，一路开到龙脊", "tags": ["出城", "干饭", "德州"], "text": "五一前夜开着 Iris 的车出发：三水落脚，荔波小七孔，再拐去广西看龙脊梯田，最后在佛山一路吃回深圳。Ariana 挑的酒店被 V 酱评为住过最好的一家，晚上就在房间里开筹码计分打德州。回来后 Ariana 剪了支小 vlog，V 酱说出镜要收费。", "quiz": ["五一自驾去龙脊，晚上在酒店房间里玩的是？", "开筹码打德州", "打麻将", "唱 K", "剪 vlog"]}, {"date": "2026.05.09", "title": "牛腩锅创业大会", "tags": ["干饭"], "text": "吃了牛百鲜牛腩锅，定下创业方案：梅州腌面 + 驻唱。", "quiz": ["「牛腩锅创业大会」定下的创业方案是？", "梅州腌面 + 驻唱", "烧烤 + 德州", "牛腩锅加盟", "开一家棋牌室"]}, {"date": "2026.05.15", "title": "水下的 V，请客到三点", "tags": ["麻将", "喝酒"], "text": "打麻将 Vision 全程水下，然后请客喝酒到凌晨三点 🍺", "quiz": ["5 月 15 日那局麻将，全程水下的 Vision 请客喝酒喝到几点？", "凌晨三点", "十二点", "凌晨一点", "天亮"]}, {"date": "2026.05.22", "title": "12 元与 1 元", "tags": ["麻将"], "text": "打麻将，Iris 赢 12 元，Vision 赢 1 元。", "quiz": ["5 月 22 日的麻将，Iris 赢了 12 元，Vision 赢了多少？", "1 元", "12 元", "0 元", "36 元"]}, {"date": "2026.05.23", "title": "小龙虾配 K", "tags": ["干饭", "唱K"], "text": "先看了场催泪电影，赌约是谁先哭谁买单，Ariana 记错开场时间差点没赶上。散场后吃小龙虾 🦞 + 唱 K，Vision 老板请客。", "quiz": ["先看催泪电影再吃小龙虾那天，赌约是什么？", "谁先哭谁买单", "谁迟到谁买单", "输的人唱歌", "谁睡着谁买单"]}, {"date": "2026.06.01", "title": "37k 庆功烧烤", "tags": ["干饭"], "text": "纪念 V 酱成功斩获 37k offer，吃了【七个烧烤】。", "quiz": ["6 月 1 日的庆功烧烤，庆祝的是什么？", "V 酱拿到 37k offer", "i 酱离职", "麻将赢了 37 块", "Ariana 生日"]}, {"date": "2026.06.05", "title": "梅州战役，腌面续命", "tags": ["出城", "德州", "干饭"], "text": "周五下班连夜奔梅州，酒店里德州打到天快亮，Ariana 直呼不活了。V 酱硬是定了闹钟爬起来吃腌面，吃完倒头接着睡——创业方案里的梅州腌面，总算吃到正宗的了。", "quiz": ["连夜奔梅州那次，V 酱定闹钟爬起来干嘛？", "吃正宗腌面", "赶回深圳上班", "接着打德州", "看日出"]}, {"date": "2026.06.13", "title": "德州打到深夜", "tags": ["德州", "喝酒", "唱K"], "text": "I 和 V 从下午 4 点到晚上 11:30 打德州，V 被斩落至水下。A 下午补发根 + 喝酒，半夜三人一拍即合去唱 K 续上今晚的局（编辑于 0:44 魅KTV）。", "quiz": ["6 月 13 日，I 和 V 从下午 4 点打德州打到几点？", "晚上 11:30", "晚上 9 点", "凌晨两点", "下午 6 点"]}, {"date": "2026.06.16", "title": "顾记烙锅，慢了半拍", "tags": ["干饭"], "text": "V 酱中午就喊加班来不了，被大家逼着先把饭钱转了。晚上还是被 i 酱接去顾记老贵阳，赶到时桌上都快收了，回程一路被大家涮。", "quiz": ["顾记烙锅那晚，喊加班来不了的 V 酱，先被大家逼着干嘛？", "把饭钱转了", "请喝奶茶", "发红包道歉", "唱一首歌"]}, {"date": "2026.06.18", "title": "驱车一小时的披萨", "tags": ["干饭", "德州"], "text": "本群两位美女提前点好达美乐披萨 🍕，驱车 1 小时前往 V 楼下等他下班，伟大无需多言。然后跟新朋友们一起德州。", "quiz": ["两位美女驱车 1 小时到 V 楼下等他下班，带的是什么？", "达美乐披萨", "烧烤", "小龙虾", "奶茶"]}, {"date": "2026.06.23", "title": "36 块彩票报销战", "tags": ["干饭"], "text": "i 酱离职前请客，老地方牛百鲜。V 酱先到占座，饿着肚子还追着 i 酱报销自己买的 36 块彩票，讨价还价砍到对半。散场后 Amber 的电脑落在了 Ariana 车上。", "quiz": ["i 酱离职前请客，V 酱追着她报销的是什么？", "36 块彩票", "停车费", "打车费", "一杯奶茶"]}, {"date": "2026.06.28", "title": "差一个人的唱K局", "tags": ["唱K"], "text": "i 酱喊 K 歌，Ariana 嗓子不好想改打麻将，可惜三缺一。最后还是去了纯K，V 酱踩着拖鞋出门；嘴上说选麻将的 Ariana，第一个为 K 房买了单。", "quiz": ["6 月 28 日嘴上说想打麻将的 Ariana，最后干了什么？", "第一个为 K 房买单", "先回家睡了", "拉人去打麻将", "一首没唱"]}, {"date": "2026.07.03", "title": "天价停车费的德麻夜", "tags": ["德州", "麻将"], "text": "四人杀进自助棋牌室打德麻。V 酱先坐过了站，外卖在寿司和麦当劳之间反复横跳；散场已经一点多，四十块停车费成了全场最心痛的一把。", "quiz": ["自助棋牌室的德麻夜，全场最心痛的一把是？", "四十块停车费", "外卖送错了", "输了两百筹码", "坐过站的车费"]}, {"date": "2026.07.05", "title": "K 一次少一次", "tags": ["唱K"], "text": "i 酱快离职了，喊着 K 一次少一次，硬把 V 酱从德州桌上拽下来。挑了最便宜的纯K唱到半夜，散场时 V 酱停车忘挂 P 挡，车溜了一下，新梗当场诞生。", "quiz": ["「K 一次少一次」那晚散场，V 酱出了什么状况？", "停车忘挂 P 挡，车溜了", "钥匙锁在车里", "车没电了", "走错停车场"]}, {"date": "2026.07.15", "title": "蓝白灰的告别会", "tags": ["干饭"], "text": "i 酱上班的最后一天。Ariana 和 Amber 偷偷准备了好几天：统一穿蓝白灰，午饭、合影、五分钟速剪一条龙。V 酱隔空送了礼物，看完录像直呼没见过这么隆重的离职。", "quiz": ["i 酱上班最后一天，大家统一穿了什么颜色？", "蓝白灰", "一身黑", "全红", "粉色"]}, {"date": "2026.07.19", "title": "三缺一，外援上桌", "tags": ["麻将", "干饭"], "text": "i 酱在云南，麻将三缺一，Ariana 请来外援凑桌。姗姗来迟的 V 酱输得最惨，晚饭 Amber 买单；夜里 V 酱晒出麻将排行榜：全员胜率没一个过半。", "quiz": ["i 酱在云南、麻将三缺一那天，晚饭谁买的单？", "Amber", "V 酱", "Ariana", "外援"]}, {"date": "2026.07.24", "title": "夜奔惠州，台风前撤退", "tags": ["出城", "干饭"], "text": "Ariana 在惠州出差，V 酱、i 酱、Amber 下班接力开过去团聚，半夜吃上烧烤。第二天两位在酒店开会，V 酱在大堂远程修 bug；台风将至，五点准时撤回深圳，说好的麻将机没开成。", "quiz": ["夜奔惠州那次，为什么五点就撤回深圳？", "台风要来了", "第二天要上班", "酒店满了", "麻将机坏了"]}, {"date": "2026.07.26", "title": "暴雨里的麻将", "tags": ["麻将"], "text": "Amber 忙着搬家，另外三人冒着台风后的暴雨去棋牌室。V 酱立下迟到扣两百筹码的规矩，结果自己先坐错了地铁站；i 酱淋成落汤鸡，车只能停进隔壁商场。", "quiz": ["暴雨里的麻将，V 酱立下的迟到规矩是？", "迟到扣两百筹码", "迟到请奶茶", "迟到罚唱歌", "迟到 1 分钟 5 块"]}, {"date": "2026.07.29", "title": "时间管理大师的烙锅", "tags": ["干饭"], "text": "又约老贵阳烙锅。自称时间管理大师的 V 酱八点半才出发，被 i 酱催到饿晕；Amber 被加急的活绊住，只能云吃饭。Ariana 回家浑身都是烙锅味。", "quiz": ["自称时间管理大师的 V 酱，几点才出发去吃烙锅？", "八点半", "七点", "九点半", "六点"]}, {"date": "2026.08.02", "title": "输钱的人去 K 房吸药", "tags": ["麻将", "唱K"], "text": "下午麻将 V 酱又输到没脾气，护身符也没保住。晚上转战纯K，嗓子不行的 V 酱管这叫吸药；Ariana 人在机场，开着语音远程听歌。", "quiz": ["8 月 2 日晚上转战纯K，Ariana 人在哪？", "机场，开着语音听歌", "家里睡觉", "公司加班", "中山陪家人"]}, {"date": "2026.08.05", "title": "辣可可，三等一", "tags": ["干饭"], "text": "V 酱和 i 酱在辣可可干坐了四十分钟，等被会议拖住的 Ariana 和 Amber，想点的菜还卖光了。散场 i 酱挨个把人送回家，自己最后一个到——难怪 11 月要回来圆梦。", "quiz": ["辣可可那天，V 酱和 i 酱干坐了多久等另外两位？", "四十分钟", "十分钟", "两小时", "一个半小时"]}, {"date": "2026.08.09", "title": "十三幺没胡，人翻身了", "tags": ["麻将", "唱K"], "text": "连输多日的 V 酱终于翻身，事后才爆料两次听十三幺都点了炮。晚上三人纯K，Ariana 堵在路上没赶上，Amber 准备好的欢迎曲只好删掉。", "quiz": ["连输多日的 V 酱终于翻身，事后爆料两次听什么都点了炮？", "十三幺", "清一色", "七对", "大三元"]}, {"date": "2026.08.13", "title": "雷雨夜的韩式一锅", "tags": ["干饭"], "text": "Ariana 先到店开吃，i 酱接上 Amber 又绕去捞 V 酱，一车人姗姗来迟。散场时电闪雷鸣，V 酱去买葡萄淋成落汤鸡，还惦记 i 酱回去会不会淋湿。", "quiz": ["雷雨夜吃完韩式一锅，V 酱去买什么淋成了落汤鸡？", "葡萄", "雨伞", "奶茶", "烤串"]}, {"date": "2026.08.14", "title": "榜首保卫战", "tags": ["麻将"], "text": "怕有人迟到，Ariana 特意把开局定在 7:45。结果 V 酱换乘被人潮挤住，i 酱堵车还忘了车停在哪。V 酱自建的麻将积分榜开张，Ariana 誓守榜首。", "quiz": ["「榜首保卫战」那天，怕有人迟到，Ariana 把开局定在几点？", "7:45", "7:30", "8:00", "6:45"]}, {"date": "2026.08.16", "title": "厕所里的不在场证明", "tags": ["麻将"], "text": "V 酱嘴上喊着建议散，人到了却躲进厕所，被三人一致判定迟到，罚请下午茶。Ariana 提前到场，在车里先眯了一觉。", "quiz": ["V 酱人到了却躲进厕所、被判迟到那天，罚请什么？", "下午茶", "晚饭", "唱 K", "打车费"]}, {"date": "2026.08.18", "title": "掉头就到，绕了半座城", "tags": ["干饭"], "text": "衡东菜馆终于成行。V 酱让 i 酱来地铁口接，i 酱一句马上掉头就到，结果选错出口绕了半座城；Ariana 和 Amber 早早到店，菜都点好了。", "quiz": ["去衡东菜馆那天，i 酱一句「马上掉头就到」，结果呢？", "选错出口，绕了半座城", "真的一分钟就到", "车没油了", "走错了餐厅"]}, {"date": "2026.08.21", "title": "新成员报到：布偶猫", "tags": ["撸猫"], "text": "Ariana 和 Amber 下班领回一只布偶猫，附赠一份爱吃罐头、不让抱的领养须知。i 酱下课赶来 rua 猫，Ariana 备好了烧烤和糖水，V 酱这天缺席。", "quiz": ["8 月 21 日，Ariana 和 Amber 领回来的新成员是？", "一只布偶猫", "一只柯基", "一只橘猫", "一只仓鼠"]}, {"date": "2026.08.25", "title": "大快人心冬阴功", "tags": ["干饭"], "text": "V 酱说有件大快人心的事必须庆祝，四人去吃冬阴功。Ariana 最早去排队，Amber 加班迟到，i 酱取号还过了号；回家路上 Ariana 的车被蹭，成了这晚的小插曲。", "quiz": ["庆祝「大快人心」的冬阴功那晚，回家路上出了什么插曲？", "Ariana 的车被蹭了", "突然下暴雨", "开错上了高速", "手机丢了"]}, {"date": "2026.08.29", "title": "纯K 不够，转场魅KTV", "tags": ["唱K"], "text": "纯K 的套餐只有两小时，根本不够唱，一行人转战魅KTV 续摊。Amber 十二点撤退，i 酱凌晨还在停车场按喇叭找车。", "quiz": ["纯K 套餐只有两小时不够唱，一行人转战去了哪？", "魅KTV", "麻将馆", "烧烤摊", "另一家纯K"]}, {"date": "2026.09.04", "title": "没车位的周五晚饭", "tags": ["干饭"], "text": "一顿饭改了好几次期，终于落到周五。Ariana 和 Amber 先到点菜，i 酱绕着找车位转了一圈又一圈，只能让她们先吃；V 酱远在梅州，云围观。", "quiz": ["9 月 4 日改了好几次期的周五晚饭，i 酱一直在干嘛？", "绕圈找车位", "加班", "找餐厅", "堵在高速"]}, {"date": "2026.09.10", "title": "雨夜接驾，下次四个人", "tags": ["干饭"], "text": "V 酱坐地铁坐反了方向，Ariana 撑着伞到站口把他捞回来；i 酱走错路又找不到车位。饭桌上 Ariana 拍下三人合照：Amber 缺席，下次一定四个人。", "quiz": ["「雨夜接驾」那天，V 酱坐地铁出了什么错？", "坐反了方向", "坐过了站", "忘带手机", "没赶上末班"]}, {"date": "2026.09.13", "title": "拖鞋司机来接机", "tags": ["接机"], "text": "两位女士飞了趟济州岛，没抢到票的 V 酱只能嘴上说游过去。回程那天他举着接机牌、踩着拖鞋在机场吹冷风，Ariana 的评语是：拖鞋也挡不住伟岸。", "quiz": ["两位女士从济州岛回来，V 酱是怎么接机的？", "举着接机牌、踩着拖鞋", "开着新车", "捧着花", "人没去"]}, {"date": "2026.09.15", "title": "抢票惨败，干饭续命", "tags": ["干饭"], "text": "i 酱和 V 酱带着电脑抢 Big Bang 的票，排号六位数，十分钟就售罄。四个人转头去吃热菜配白饭加肥肠，边吃边笑；Ariana 到家才发现早上煮的玉米忘了关火。", "quiz": ["抢 Big Bang 的票那天，排号排到了几位数？", "六位数", "三位数", "四位数", "第一个"]}, {"date": "2026.09.18", "title": "迟到罚筹码", "tags": ["麻将"], "text": "i 酱找到一家新的自助棋牌室，提前订房并宣布迟到罚筹码，还特别点名 Amber 的信誉。打到凌晨，V 酱把 i 酱送到楼下，换来一个五星好评；V 酱事后自评：杀疯了。", "quiz": ["i 酱新找的棋牌室宣布迟到罚筹码，还特别点名谁的信誉？", "Amber", "V 酱", "Ariana", "i 酱自己"]}, {"date": "2026.09.24", "title": "无人加钟的麻将局", "tags": ["麻将"], "text": "中秋前夜又回到那家棋牌室，三人几乎同时到场。零点结算，Amber 自摸爽了一把；V 酱没打够，问了两遍为什么没人加钟——Ariana 还要连夜开车回中山。", "quiz": ["中秋前夜的麻将，零点结算时谁自摸爽了一把？", "Amber", "V 酱", "i 酱", "Ariana"]}, {"date": "2026.09.25", "title": "中秋夜，江西菜加魅K", "tags": ["干饭", "唱K"], "text": "中秋夜，i 酱和 Amber 先吃江西菜，V 酱陪完家人赶来会合，一起去了魅KTV。Ariana 在中山陪家人，开着视频在家跟着接唱。", "quiz": ["中秋夜的魅KTV，Ariana 是怎么参加的？", "在中山开视频跟着接唱", "连夜赶回来唱", "语音远程听", "没参加"]}, {"date": "2026.09.26", "title": "洗车赴约的演唱会", "tags": ["追星"], "text": "i 酱特意洗好车、充满电再去接 V 酱，两人去看刘宪华的演唱会，凌晨一点半才到家。第二天 V 酱把视频翻来覆去地看，说想哭。", "quiz": ["i 酱洗好车、充满电，接 V 酱去看谁的演唱会？", "刘宪华", "鹿晗", "Big Bang", "周杰伦"]}, {"date": "2026.09.30", "title": "国庆前夜的热炒局", "tags": ["干饭", "麻将"], "text": "放假前一晚，i 酱、Amber、V 酱在台式热炒店会合，已经在云南徒步的 Ariana 远程查岗。吃完接着麻将，一路打到凌晨两点——然后就有了说走就走的顺德。", "quiz": ["国庆前夜的热炒局，已经在云南徒步的 Ariana 干了什么？", "远程查岗", "发来雪山照片", "点了外卖", "视频唱歌"]}, {"date": "2026.10.01", "title": "说走就走去顺德", "tags": ["麻将", "出城"], "text": "临时 2 点结束麻将，三人说走就走，一脚到了顺德。有一个对工作发了狠忘了情的人在车上开着电脑（并且因为脚放在后座上收到一张黄牌警告）。三位早上 5 点睡着的时候，要去看雪山的 Ariana 应该已经醒了吧。", "quiz": ["说走就走去顺德的车上，有人因为什么收到一张黄牌？", "脚放在后座上", "开电脑工作", "在车里吃东西", "睡着打呼"]}, {"date": "2026.10.09", "title": "思念是一种病", "tags": ["干饭"], "text": "节后首聚，聚会标题为【思念是一种病】，在顾记老贵阳吃烙锅治病。但有个小可怜去完青甘大环线，只能点清淡外卖。", "quiz": ["节后首聚「思念是一种病」，是在哪吃的？", "顾记老贵阳烙锅", "牛百鲜牛腩锅", "辣可可", "农耕记"]}, {"date": "2026.10.10", "title": "V 一赢三", "tags": ["麻将"], "text": "聚会频率就是如此之高，麻将 V 一赢三，无法接受。down down 的 Ariana 收到了天使送来的花花，并附言：男人没一个好东西。", "quiz": ["「V 一赢三」那天，down down 的 Ariana 收到了什么？", "天使送来的花花", "一杯奶茶", "一张彩票", "一只猫"]}, {"date": "2026.10.16", "title": "四人重聚舞台", "tags": ["唱K"], "text": "时隔 N 久四人重聚舞台。不变的是天籁之声，变化的是消费降级，由纯K改为魅KTV。", "quiz": ["四人重聚舞台，那次的「消费降级」是指？", "从纯K 换成魅KTV", "从魅KTV 换成纯K", "不点果盘", "只唱一小时"]}, {"date": "2026.10.23", "title": "杠开与迟到的代价", "tags": ["麻将"], "text": "周五棋牌房，i 酱先到开门点麦当劳，V 酱掐表宣布三十分钟后开骂。Amber 迟到，拉着 Ariana 一起进门壮胆。零点 i 酱杠开中两个码，V 酱也终于胡了把大的；散场后 Amber 的手机落在车上，又掉头送回去。", "quiz": ["「杠开」那晚，V 酱掐表宣布多久后开骂？", "三十分钟后", "十分钟后", "一小时后", "零点以后"]}, {"date": "2026.10.24", "title": "中山之行终于成团", "tags": ["出城", "露营", "唱K"], "text": "约了三个月的中山之行终于成团：露营 ⛺️ 局安排，野餐垫沦为了某人补觉的床垫，只能消费得起中山的纯K了。", "quiz": ["约了三个月的中山露营局，野餐垫最后成了什么？", "某人补觉的床垫", "麻将桌", "餐桌", "雨棚"]}, {"date": "2026.11.01", "title": "阳江喜酒两人行", "tags": ["出城", "干饭"], "text": "i 酱抢先洗好车去接 V 酱，两人奔阳江吃朋友的喜宴。回程路费贵得离谱，V 酱提议拿高速费抵份子钱，i 酱坚决不同意，这笔账先记着，年底再结。", "quiz": ["阳江喜酒回程，V 酱提议拿什么抵份子钱？", "高速费", "洗车费", "油费", "红包"]}, {"date": "2026.11.06", "title": "双赢的牌局", "tags": ["麻将"], "text": "麻将 Winner：Ariana + Amber。", "quiz": ["11 月 6 日「双赢的牌局」，Winner 是谁？", "Ariana + Amber", "V 酱 + i 酱", "i 酱 + Amber", "只有 V 酱"]}, {"date": "2026.11.08", "title": "巴啦啦小魔仙", "tags": ["唱K"], "text": "某人因惹怒 i 酱，在消费降级背景下主动拔毛邀请共度纯K（只能斋唱不允许点单）。Ariana 闻言有人请客，连夜踩着单车从麦理浩径赶回，并献唱一曲《巴啦啦小魔仙》。", "quiz": ["Ariana 连夜骑单车从麦理浩径赶回来，献唱的是哪首？", "《巴啦啦小魔仙》", "《吉祥三宝》", "《思念是一种病》", "《孤勇者》"]}, {"date": "2026.11.15", "title": "佩服之", "tags": ["羽毛球", "干饭", "露营", "唱K"], "text": "首次羽毛球友好交流大会：天价场地费（192/2H），勒令迟到 1 分钟 5 块钱，仍有人在危险边缘试探并赔付 80，佩服之。随后吃了农耕记，下午去大沙河公园露营，晚上唱 K。听了我们这个 daily routine 的人只会说三个字：佩服之。", "quiz": ["首次羽毛球友好交流大会，迟到 1 分钟罚多少？", "5 块钱", "1 块钱", "10 块钱", "50 块钱"]}, {"date": "2026.11.16", "title": "羽毛球后遗症互助会", "tags": ["按摩"], "text": "首次羽毛球的第二天，全员腿废，上楼梯都得扶着。V 酱张罗去按摩，Ariana 临阵改去吃饭，最后 V 酱和 i 酱泡脚泡到舒舒服服。", "quiz": ["羽毛球第二天全员腿废，V 酱和 i 酱最后去干嘛了？", "泡脚", "打麻将", "唱 K", "再打一场"]}, {"date": "2026.11.26", "title": "圆梦辣可可", "tags": ["干饭"], "text": "圆梦辣可可，可惜没吃上吊龙，又是三等一的一天 @迟到大王某V", "quiz": ["11 月 26 日终于圆梦辣可可，可惜没吃上什么？", "吊龙", "肥肠", "生蚝", "冬阴功"]}, {"date": "2026.11.29", "title": "误入高速，奔赴佛山", "tags": ["羽毛球", "出城", "干饭", "追星"], "text": "NPC FM 现身早上羽毛球健康活动，V 酱贴心制定全员接送计划，可惜走错路口，误入高速。下午帅 V 和 Amber 奔赴佛山追星，看到了最帅的鹿晗和最美的烟火，继贵阳行之后再次寻味《食粥坊》。Amber 特别感动，一定要请 V 吃一顿人均 440 的姜东虎，特此记录。", "quiz": ["去佛山追星那天早上，V 酱的全员接送计划出了什么岔子？", "走错路口，误入高速", "车没电了", "起晚了", "忘了接 Amber"]}, {"date": "2026.12.05", "title": "超长待机的周六", "tags": ["羽毛球", "干饭", "麻将"], "text": "上午羽毛球，拉来新球友补位；傍晚牛腩煲，迟到举报一条接一条；晚上 Amber 加完班骑着电驴直奔老地方，四人凑齐麻将，打到凌晨一点多才各自到家。", "quiz": ["超长待机的周六，晚上 Amber 加完班是怎么来的？", "骑着电驴", "打车", "坐地铁", "V 酱去接"]}, {"date": "2026.12.06", "title": "连轴转的纯K", "tags": ["唱K"], "text": "前一晚的麻将还没缓过来，又订了三小时的 K 房。V 酱发版下班晚，Amber 带着宵夜十点后才到，Ariana 提前替她把歌点好了。", "quiz": ["连轴转的纯K，谁提前替 Amber 把歌点好了？", "Ariana", "V 酱", "i 酱", "没人点"]}, {"date": "2026.12.08", "title": "周二米粉，三等一终结", "tags": ["干饭"], "text": "周二晚上四人约在米粉铺，这回谁也没让谁等，吃到十一点才各自回家。", "quiz": ["12 月 8 日的周二米粉局，这回有什么不一样？", "谁也没让谁等", "有人请客", "吃到天亮", "来了新朋友"]}]};
+const DATA = {"group": "闺闺拯救世界！", "poem": "上班是为了生活，下班是为了我们。", "storyLines": ["故事从一脚油门\n和一锅牛腩开始", "六月，\n换了工作，没换搭子", "七月，\n不再是同事，还是一桌", "八月，\n连麻将都排起了积分榜", "九月，\n缺一个，就说下次四个人", "十月，\n约了三个月的，终于成团", "十一月，\n消费降级，见面升级", "十二月，\n这回谁也没让谁等"], "members": [{"name": "Ariana", "color": "#ffd36e"}, {"name": "Iris", "color": "#ff8fb1"}, {"name": "Amber", "color": "#5ee0d6"}, {"name": "Vision", "color": "#9d8cff"}], "stories": [{"date": "2026.04.25", "title": "迪士尼回来的宵夜烧烤", "tags": ["干饭"], "text": "Ariana 和 Iris 从香港迪士尼玩完回来，饿着肚子直奔烧烤，V 酱被派去先占座点单，生蚝也上了桌。后来六月庆功，点名要吃的就是这家。", "quiz": ["四月底从香港迪士尼回来那晚，V 酱被派去干嘛？", "先去烧烤店占座点单", "开车去接她们", "排队买生蚝", "回家拿筹码"]}, {"date": "2026.04.29", "title": "五一自驾，一路开到龙脊", "tags": ["出城", "干饭", "德州"], "text": "五一前夜开着 Iris 的车出发：三水落脚，荔波小七孔，再拐去广西看龙脊梯田，最后在佛山一路吃回深圳。Ariana 挑的酒店被 V 酱评为住过最好的一家，晚上就在房间里开筹码计分打德州。回来后 Ariana 剪了支小 vlog，V 酱说出镜要收费。", "quiz": ["五一自驾去龙脊，晚上在酒店房间里玩的是？", "开筹码打德州", "打麻将", "唱 K", "剪 vlog"]}, {"date": "2026.05.09", "title": "牛腩锅创业大会", "tags": ["干饭"], "text": "吃了牛百鲜牛腩锅，定下创业方案：梅州腌面 + 驻唱。", "quiz": ["「牛腩锅创业大会」定下的创业方案是？", "梅州腌面 + 驻唱", "烧烤 + 德州", "牛腩锅加盟", "开一家棋牌室"]}, {"date": "2026.05.15", "title": "水下的 V，请客到三点", "tags": ["麻将", "喝酒"], "text": "打麻将 Vision 全程水下，然后请客喝酒到凌晨三点 🍺", "quiz": ["5 月 15 日那局麻将，全程水下的 Vision 请客喝酒喝到几点？", "凌晨三点", "十二点", "凌晨一点", "天亮"]}, {"date": "2026.05.22", "title": "12 元与 1 元", "tags": ["麻将"], "text": "打麻将，Iris 赢 12 元，Vision 赢 1 元。", "quiz": ["5 月 22 日的麻将，Iris 赢了 12 元，Vision 赢了多少？", "1 元", "12 元", "0 元", "36 元"]}, {"date": "2026.05.23", "title": "小龙虾配 K", "tags": ["干饭", "唱K"], "text": "先看了场催泪电影，赌约是谁先哭谁买单，Ariana 记错开场时间差点没赶上。散场后吃小龙虾 🦞 + 唱 K，Vision 老板请客。", "quiz": ["先看催泪电影再吃小龙虾那天，赌约是什么？", "谁先哭谁买单", "谁迟到谁买单", "输的人唱歌", "谁睡着谁买单"]}, {"date": "2026.06.01", "title": "37k 庆功烧烤", "tags": ["干饭"], "text": "纪念 V 酱成功斩获 37k offer，吃了【七个烧烤】。", "quiz": ["6 月 1 日的庆功烧烤，庆祝的是什么？", "V 酱拿到 37k offer", "i 酱离职", "麻将赢了 37 块", "Ariana 生日"]}, {"date": "2026.06.05", "title": "梅州战役，腌面续命", "tags": ["出城", "德州", "干饭"], "text": "周五下班连夜奔梅州，酒店里德州打到天快亮，Ariana 直呼不活了。V 酱硬是定了闹钟爬起来吃腌面，吃完倒头接着睡——创业方案里的梅州腌面，总算吃到正宗的了。", "quiz": ["连夜奔梅州那次，V 酱定闹钟爬起来干嘛？", "吃正宗腌面", "赶回深圳上班", "接着打德州", "看日出"]}, {"date": "2026.06.13", "title": "德州打到深夜", "tags": ["德州", "喝酒", "唱K"], "text": "I 和 V 从下午 4 点到晚上 11:30 打德州，V 被斩落至水下。A 下午补发根 + 喝酒，半夜三人一拍即合去唱 K 续上今晚的局（编辑于 0:44 魅KTV）。", "quiz": ["6 月 13 日，I 和 V 从下午 4 点打德州打到几点？", "晚上 11:30", "晚上 9 点", "凌晨两点", "下午 6 点"]}, {"date": "2026.06.16", "title": "顾记烙锅，慢了半拍", "tags": ["干饭"], "text": "V 酱中午就喊加班来不了，被大家逼着先把饭钱转了。晚上还是被 i 酱接去顾记老贵阳，赶到时桌上都快收了，回程一路被大家涮。", "quiz": ["顾记烙锅那晚，喊加班来不了的 V 酱，先被大家逼着干嘛？", "把饭钱转了", "请喝奶茶", "发红包道歉", "唱一首歌"]}, {"date": "2026.06.18", "title": "驱车一小时的披萨", "tags": ["干饭", "德州"], "text": "本群两位美女提前点好达美乐披萨 🍕，驱车 1 小时前往 V 楼下等他下班，伟大无需多言。然后跟新朋友们一起德州。", "quiz": ["两位美女驱车 1 小时到 V 楼下等他下班，带的是什么？", "达美乐披萨", "烧烤", "小龙虾", "奶茶"]}, {"date": "2026.06.23", "title": "36 块彩票报销战", "tags": ["干饭"], "text": "i 酱离职前请客，老地方牛百鲜。V 酱先到占座，饿着肚子还追着 i 酱报销自己买的 36 块彩票，讨价还价砍到对半。散场后 Amber 的电脑落在了 Ariana 车上。", "quiz": ["i 酱离职前请客，V 酱追着她报销的是什么？", "36 块彩票", "停车费", "打车费", "一杯奶茶"]}, {"date": "2026.06.28", "title": "差一个人的唱K局", "tags": ["唱K"], "text": "i 酱喊 K 歌，Ariana 嗓子不好想改打麻将，可惜三缺一。最后还是去了纯K，V 酱踩着拖鞋出门；嘴上说选麻将的 Ariana，第一个为 K 房买了单。", "quiz": ["6 月 28 日嘴上说想打麻将的 Ariana，最后干了什么？", "第一个为 K 房买单", "先回家睡了", "拉人去打麻将", "一首没唱"]}, {"date": "2026.07.03", "title": "天价停车费的德麻夜", "tags": ["德州", "麻将"], "text": "四人杀进自助棋牌室打德麻。V 酱先坐过了站，外卖在寿司和麦当劳之间反复横跳；散场已经一点多，四十块停车费成了全场最心痛的一把。", "quiz": ["自助棋牌室的德麻夜，全场最心痛的一把是？", "四十块停车费", "外卖送错了", "输了两百筹码", "坐过站的车费"]}, {"date": "2026.07.05", "title": "K 一次少一次", "tags": ["唱K"], "text": "i 酱快离职了，喊着 K 一次少一次，硬把 V 酱从德州桌上拽下来。挑了最便宜的纯K唱到半夜，散场时 V 酱停车忘挂 P 挡，车溜了一下，新梗当场诞生。", "quiz": ["「K 一次少一次」那晚散场，V 酱出了什么状况？", "停车忘挂 P 挡，车溜了", "钥匙锁在车里", "车没电了", "走错停车场"]}, {"date": "2026.07.15", "title": "蓝白灰的告别会", "tags": ["干饭"], "text": "i 酱上班的最后一天。Ariana 和 Amber 偷偷准备了好几天：统一穿蓝白灰，午饭、合影、五分钟速剪一条龙。V 酱隔空送了礼物，看完录像直呼没见过这么隆重的离职。", "quiz": ["i 酱上班最后一天，大家统一穿了什么颜色？", "蓝白灰", "一身黑", "全红", "粉色"]}, {"date": "2026.07.19", "title": "三缺一，外援上桌", "tags": ["麻将", "干饭"], "text": "i 酱在云南，麻将三缺一，Ariana 请来外援凑桌。姗姗来迟的 V 酱输得最惨，晚饭 Amber 买单；夜里 V 酱晒出麻将排行榜：全员胜率没一个过半。", "quiz": ["i 酱在云南、麻将三缺一那天，晚饭谁买的单？", "Amber", "V 酱", "Ariana", "外援"]}, {"date": "2026.07.24", "title": "夜奔惠州，台风前撤退", "tags": ["出城", "干饭"], "text": "Ariana 在惠州出差，V 酱、i 酱、Amber 下班接力开过去团聚，半夜吃上烧烤。第二天两位在酒店开会，V 酱在大堂远程修 bug；台风将至，五点准时撤回深圳，说好的麻将机没开成。", "quiz": ["夜奔惠州那次，为什么五点就撤回深圳？", "台风要来了", "第二天要上班", "酒店满了", "麻将机坏了"]}, {"date": "2026.07.26", "title": "暴雨里的麻将", "tags": ["麻将"], "text": "Amber 忙着搬家，另外三人冒着台风后的暴雨去棋牌室。V 酱立下迟到扣两百筹码的规矩，结果自己先坐错了地铁站；i 酱淋成落汤鸡，车只能停进隔壁商场。", "quiz": ["暴雨里的麻将，V 酱立下的迟到规矩是？", "迟到扣两百筹码", "迟到请奶茶", "迟到罚唱歌", "迟到 1 分钟 5 块"]}, {"date": "2026.07.29", "title": "时间管理大师的烙锅", "tags": ["干饭"], "text": "又约老贵阳烙锅。自称时间管理大师的 V 酱八点半才出发，被 i 酱催到饿晕；Amber 被加急的活绊住，只能云吃饭。Ariana 回家浑身都是烙锅味。", "quiz": ["自称时间管理大师的 V 酱，几点才出发去吃烙锅？", "八点半", "七点", "九点半", "六点"]}, {"date": "2026.08.02", "title": "输钱的人去 K 房吸药", "tags": ["麻将", "唱K"], "text": "下午麻将 V 酱又输到没脾气，护身符也没保住。晚上转战纯K，嗓子不行的 V 酱管这叫吸药；Ariana 人在机场，开着语音远程听歌。", "quiz": ["8 月 2 日晚上转战纯K，Ariana 人在哪？", "机场，开着语音听歌", "家里睡觉", "公司加班", "中山陪家人"]}, {"date": "2026.08.05", "title": "辣可可，三等一", "tags": ["干饭"], "text": "V 酱和 i 酱在辣可可干坐了四十分钟，等被会议拖住的 Ariana 和 Amber，想点的菜还卖光了。散场 i 酱挨个把人送回家，自己最后一个到——难怪 11 月要回来圆梦。", "quiz": ["辣可可那天，V 酱和 i 酱干坐了多久等另外两位？", "四十分钟", "十分钟", "两小时", "一个半小时"]}, {"date": "2026.08.09", "title": "十三幺没胡，人翻身了", "tags": ["麻将", "唱K"], "text": "连输多日的 V 酱终于翻身，事后才爆料两次听十三幺都点了炮。晚上三人纯K，Ariana 堵在路上没赶上，Amber 准备好的欢迎曲只好删掉。", "quiz": ["连输多日的 V 酱终于翻身，事后爆料两次听什么都点了炮？", "十三幺", "清一色", "七对", "大三元"]}, {"date": "2026.08.13", "title": "雷雨夜的韩式一锅", "tags": ["干饭"], "text": "Ariana 先到店开吃，i 酱接上 Amber 又绕去捞 V 酱，一车人姗姗来迟。散场时电闪雷鸣，V 酱去买葡萄淋成落汤鸡，还惦记 i 酱回去会不会淋湿。", "quiz": ["雷雨夜吃完韩式一锅，V 酱去买什么淋成了落汤鸡？", "葡萄", "雨伞", "奶茶", "烤串"]}, {"date": "2026.08.14", "title": "榜首保卫战", "tags": ["麻将"], "text": "怕有人迟到，Ariana 特意把开局定在 7:45。结果 V 酱换乘被人潮挤住，i 酱堵车还忘了车停在哪。V 酱自建的麻将积分榜开张，Ariana 誓守榜首。", "quiz": ["「榜首保卫战」那天，怕有人迟到，Ariana 把开局定在几点？", "7:45", "7:30", "8:00", "6:45"]}, {"date": "2026.08.16", "title": "厕所里的不在场证明", "tags": ["麻将"], "text": "V 酱嘴上喊着建议散，人到了却躲进厕所，被三人一致判定迟到，罚请下午茶。Ariana 提前到场，在车里先眯了一觉。", "quiz": ["V 酱人到了却躲进厕所、被判迟到那天，罚请什么？", "下午茶", "晚饭", "唱 K", "打车费"]}, {"date": "2026.08.18", "title": "掉头就到，绕了半座城", "tags": ["干饭"], "text": "衡东菜馆终于成行。V 酱让 i 酱来地铁口接，i 酱一句马上掉头就到，结果选错出口绕了半座城；Ariana 和 Amber 早早到店，菜都点好了。", "quiz": ["去衡东菜馆那天，i 酱一句「马上掉头就到」，结果呢？", "选错出口，绕了半座城", "真的一分钟就到", "车没油了", "走错了餐厅"]}, {"date": "2026.08.21", "title": "新成员报到：布偶猫", "tags": ["撸猫"], "text": "Ariana 和 Amber 下班领回一只布偶猫，附赠一份爱吃罐头、不让抱的领养须知。i 酱下课赶来 rua 猫，Ariana 备好了烧烤和糖水，V 酱这天缺席。", "quiz": ["8 月 21 日，Ariana 和 Amber 领回来的新成员是？", "一只布偶猫", "一只柯基", "一只橘猫", "一只仓鼠"]}, {"date": "2026.08.25", "title": "大快人心冬阴功", "tags": ["干饭"], "text": "V 酱说有件大快人心的事必须庆祝，四人去吃冬阴功。Ariana 最早去排队，Amber 加班迟到，i 酱取号还过了号；回家路上 Ariana 的车被蹭，成了这晚的小插曲。", "quiz": ["庆祝「大快人心」的冬阴功那晚，回家路上出了什么插曲？", "Ariana 的车被蹭了", "突然下暴雨", "开错上了高速", "手机丢了"]}, {"date": "2026.08.29", "title": "纯K 不够，转场魅KTV", "tags": ["唱K"], "text": "纯K 的套餐只有两小时，根本不够唱，一行人转战魅KTV 续摊。Amber 十二点撤退，i 酱凌晨还在停车场按喇叭找车。", "quiz": ["纯K 套餐只有两小时不够唱，一行人转战去了哪？", "魅KTV", "麻将馆", "烧烤摊", "另一家纯K"]}, {"date": "2026.09.04", "title": "没车位的周五晚饭", "tags": ["干饭"], "text": "一顿饭改了好几次期，终于落到周五。Ariana 和 Amber 先到点菜，i 酱绕着找车位转了一圈又一圈，只能让她们先吃；V 酱远在梅州，云围观。", "quiz": ["9 月 4 日改了好几次期的周五晚饭，i 酱一直在干嘛？", "绕圈找车位", "加班", "找餐厅", "堵在高速"]}, {"date": "2026.09.10", "title": "雨夜接驾，下次四个人", "tags": ["干饭"], "text": "V 酱坐地铁坐反了方向，Ariana 撑着伞到站口把他捞回来；i 酱走错路又找不到车位。饭桌上 Ariana 拍下三人合照：Amber 缺席，下次一定四个人。", "quiz": ["「雨夜接驾」那天，V 酱坐地铁出了什么错？", "坐反了方向", "坐过了站", "忘带手机", "没赶上末班"]}, {"date": "2026.09.13", "title": "拖鞋司机来接机", "tags": ["接机"], "text": "两位女士飞了趟济州岛，没抢到票的 V 酱只能嘴上说游过去。回程那天他举着接机牌、踩着拖鞋在机场吹冷风，Ariana 的评语是：拖鞋也挡不住伟岸。", "quiz": ["两位女士从济州岛回来，V 酱是怎么接机的？", "举着接机牌、踩着拖鞋", "开着新车", "捧着花", "人没去"]}, {"date": "2026.09.15", "title": "抢票惨败，干饭续命", "tags": ["干饭"], "text": "i 酱和 V 酱带着电脑抢 Big Bang 的票，排号六位数，十分钟就售罄。四个人转头去吃热菜配白饭加肥肠，边吃边笑；Ariana 到家才发现早上煮的玉米忘了关火。", "quiz": ["抢 Big Bang 的票那天，排号排到了几位数？", "六位数", "三位数", "四位数", "第一个"]}, {"date": "2026.09.18", "title": "迟到罚筹码", "tags": ["麻将"], "text": "i 酱找到一家新的自助棋牌室，提前订房并宣布迟到罚筹码，还特别点名 Amber 的信誉。打到凌晨，V 酱把 i 酱送到楼下，换来一个五星好评；V 酱事后自评：杀疯了。", "quiz": ["i 酱新找的棋牌室宣布迟到罚筹码，还特别点名谁的信誉？", "Amber", "V 酱", "Ariana", "i 酱自己"]}, {"date": "2026.09.24", "title": "无人加钟的麻将局", "tags": ["麻将"], "text": "中秋前夜又回到那家棋牌室，三人几乎同时到场。零点结算，Amber 自摸爽了一把；V 酱没打够，问了两遍为什么没人加钟——Ariana 还要连夜开车回中山。", "quiz": ["中秋前夜的麻将，零点结算时谁自摸爽了一把？", "Amber", "V 酱", "i 酱", "Ariana"]}, {"date": "2026.09.25", "title": "中秋夜，江西菜加魅K", "tags": ["干饭", "唱K"], "text": "中秋夜，i 酱和 Amber 先吃江西菜，V 酱陪完家人赶来会合，一起去了魅KTV。Ariana 在中山陪家人，开着视频在家跟着接唱。", "quiz": ["中秋夜的魅KTV，Ariana 是怎么参加的？", "在中山开视频跟着接唱", "连夜赶回来唱", "语音远程听", "没参加"]}, {"date": "2026.09.26", "title": "洗车赴约的演唱会", "tags": ["追星"], "text": "i 酱特意洗好车、充满电再去接 V 酱，两人去看刘宪华的演唱会，凌晨一点半才到家。第二天 V 酱把视频翻来覆去地看，说想哭。", "quiz": ["i 酱洗好车、充满电，接 V 酱去看谁的演唱会？", "刘宪华", "鹿晗", "Big Bang", "周杰伦"]}, {"date": "2026.09.30", "title": "国庆前夜的热炒局", "tags": ["干饭", "麻将"], "text": "放假前一晚，i 酱、Amber、V 酱在台式热炒店会合，已经在云南徒步的 Ariana 远程查岗。吃完接着麻将，一路打到凌晨两点——然后就有了说走就走的顺德。", "quiz": ["国庆前夜的热炒局，已经在云南徒步的 Ariana 干了什么？", "远程查岗", "发来雪山照片", "点了外卖", "视频唱歌"]}, {"date": "2026.10.01", "title": "说走就走去顺德", "tags": ["麻将", "出城"], "text": "临时 2 点结束麻将，三人说走就走，一脚到了顺德。有一个对工作发了狠忘了情的人在车上开着电脑（并且因为脚放在后座上收到一张黄牌警告）。三位早上 5 点睡着的时候，要去看雪山的 Ariana 应该已经醒了吧。", "quiz": ["说走就走去顺德的车上，有人因为什么收到一张黄牌？", "脚放在后座上", "开电脑工作", "在车里吃东西", "睡着打呼"]}, {"date": "2026.10.09", "title": "思念是一种病", "tags": ["干饭"], "text": "节后首聚，聚会标题为【思念是一种病】，在顾记老贵阳吃烙锅治病。但有个小可怜去完青甘大环线，只能点清淡外卖。", "quiz": ["节后首聚「思念是一种病」，是在哪吃的？", "顾记老贵阳烙锅", "牛百鲜牛腩锅", "辣可可", "农耕记"]}, {"date": "2026.10.10", "title": "V 一赢三", "tags": ["麻将"], "text": "聚会频率就是如此之高，麻将 V 一赢三，无法接受。down down 的 Ariana 收到了天使送来的花花，并附言：男人没一个好东西。", "quiz": ["「V 一赢三」那天，down down 的 Ariana 收到了什么？", "天使送来的花花", "一杯奶茶", "一张彩票", "一只猫"]}, {"date": "2026.10.16", "title": "四人重聚舞台", "tags": ["唱K"], "text": "时隔 N 久四人重聚舞台。不变的是天籁之声，变化的是消费降级，由纯K改为魅KTV。", "quiz": ["四人重聚舞台，那次的「消费降级」是指？", "从纯K 换成魅KTV", "从魅KTV 换成纯K", "不点果盘", "只唱一小时"]}, {"date": "2026.10.23", "title": "杠开与迟到的代价", "tags": ["麻将"], "text": "周五棋牌房，i 酱先到开门点麦当劳，V 酱掐表宣布三十分钟后开骂。Amber 迟到，拉着 Ariana 一起进门壮胆。零点 i 酱杠开中两个码，V 酱也终于胡了把大的；散场后 Amber 的手机落在车上，又掉头送回去。", "quiz": ["「杠开」那晚，V 酱掐表宣布多久后开骂？", "三十分钟后", "十分钟后", "一小时后", "零点以后"]}, {"date": "2026.10.24", "title": "中山之行终于成团", "tags": ["出城", "露营", "唱K"], "text": "约了三个月的中山之行终于成团：露营 ⛺️ 局安排，野餐垫沦为了某人补觉的床垫，只能消费得起中山的纯K了。", "quiz": ["约了三个月的中山露营局，野餐垫最后成了什么？", "某人补觉的床垫", "麻将桌", "餐桌", "雨棚"]}, {"date": "2026.11.01", "title": "阳江喜酒两人行", "tags": ["出城", "干饭"], "text": "i 酱抢先洗好车去接 V 酱，两人奔阳江吃朋友的喜宴。回程路费贵得离谱，V 酱提议拿高速费抵份子钱，i 酱坚决不同意，这笔账先记着，年底再结。", "quiz": ["阳江喜酒回程，V 酱提议拿什么抵份子钱？", "高速费", "洗车费", "油费", "红包"]}, {"date": "2026.11.06", "title": "双赢的牌局", "tags": ["麻将"], "text": "麻将 Winner：Ariana + Amber。", "quiz": ["11 月 6 日「双赢的牌局」，Winner 是谁？", "Ariana + Amber", "V 酱 + i 酱", "i 酱 + Amber", "只有 V 酱"]}, {"date": "2026.11.08", "title": "巴啦啦小魔仙", "tags": ["唱K"], "text": "某人因惹怒 i 酱，在消费降级背景下主动拔毛邀请共度纯K（只能斋唱不允许点单）。Ariana 闻言有人请客，连夜踩着单车从麦理浩径赶回，并献唱一曲《巴啦啦小魔仙》。", "quiz": ["Ariana 连夜骑单车从麦理浩径赶回来，献唱的是哪首？", "《巴啦啦小魔仙》", "《吉祥三宝》", "《思念是一种病》", "《孤勇者》"]}, {"date": "2026.11.15", "title": "佩服之", "tags": ["羽毛球", "干饭", "露营", "唱K"], "text": "首次羽毛球友好交流大会：天价场地费（192/2H），勒令迟到 1 分钟 5 块钱，仍有人在危险边缘试探并赔付 80，佩服之。随后吃了农耕记，下午去大沙河公园露营，晚上唱 K。听了我们这个 daily routine 的人只会说三个字：佩服之。", "quiz": ["首次羽毛球友好交流大会，迟到 1 分钟罚多少？", "5 块钱", "1 块钱", "10 块钱", "50 块钱"]}, {"date": "2026.11.16", "title": "羽毛球后遗症互助会", "tags": ["按摩"], "text": "首次羽毛球的第二天，全员腿废，上楼梯都得扶着。V 酱张罗去按摩，Ariana 临阵改去吃饭，最后 V 酱和 i 酱泡脚泡到舒舒服服。", "quiz": ["羽毛球第二天全员腿废，V 酱和 i 酱最后去干嘛了？", "泡脚", "打麻将", "唱 K", "再打一场"]}, {"date": "2026.11.26", "title": "圆梦辣可可", "tags": ["干饭"], "text": "圆梦辣可可，可惜没吃上吊龙，又是三等一的一天 @迟到大王某V", "quiz": ["11 月 26 日终于圆梦辣可可，可惜没吃上什么？", "吊龙", "肥肠", "生蚝", "冬阴功"]}, {"date": "2026.11.29", "title": "误入高速，奔赴佛山", "tags": ["羽毛球", "出城", "干饭", "追星"], "text": "NPC FM 现身早上羽毛球健康活动，V 酱贴心制定全员接送计划，可惜走错路口，误入高速。下午帅 V 和 Amber 奔赴佛山追星，看到了最帅的鹿晗和最美的烟火，继贵阳行之后再次寻味《食粥坊》。Amber 特别感动，一定要请 V 吃一顿人均 440 的姜东虎，特此记录。", "quiz": ["去佛山追星那天早上，V 酱的全员接送计划出了什么岔子？", "走错路口，误入高速", "车没电了", "起晚了", "忘了接 Amber"]}, {"date": "2026.12.05", "title": "超长待机的周六", "tags": ["羽毛球", "干饭", "麻将"], "text": "上午羽毛球，拉来新球友补位；傍晚牛腩煲，迟到举报一条接一条；晚上 Amber 加完班骑着电驴直奔老地方，四人凑齐麻将，打到凌晨一点多才各自到家。", "quiz": ["超长待机的周六，晚上 Amber 加完班是怎么来的？", "骑着电驴", "打车", "坐地铁", "V 酱去接"]}, {"date": "2026.12.06", "title": "连轴转的纯K", "tags": ["唱K"], "text": "前一晚的麻将还没缓过来，又订了三小时的 K 房。V 酱发版下班晚，Amber 带着宵夜十点后才到，Ariana 提前替她把歌点好了。", "quiz": ["连轴转的纯K，谁提前替 Amber 把歌点好了？", "Ariana", "V 酱", "i 酱", "没人点"]}, {"date": "2026.12.08", "title": "周二米粉，三等一终结", "tags": ["干饭"], "text": "周二晚上四人约在米粉铺，这回谁也没让谁等，吃到十一点才各自回家。", "quiz": ["12 月 8 日的周二米粉局，这回有什么不一样？", "谁也没让谁等", "有人请客", "吃到天亮", "来了新朋友"]}], "photos": ["t01", "s02", "s03", "t04", "t05", "t06", "s04", "s05", "t09", "t10", "t11", "t12", "t13", "t14", "t15", "s06", "t17", "s07", "t19", "t20", "t21", "t22", "t23", "t24", "s08", "t26", "t27", "t28", "t29", "t30", "t31", "t32", "s09", "t34", "t35", "t36", "t37", "t38", "t39", "s10", "t41", "t42", "t43", "t44", "s11", "t46", "t47", "s12", "s13", "t50", "t51", "t52", "s14", "t54", "s15"]};
 
 // ---------- 基础 ----------
 const stage = document.getElementById("stage");
@@ -82,15 +90,15 @@ const CONDENSE = 0.84;
 
 // 品牌色板：每个案例分到一组，像每个项目各有一套 VI
 const PAL = [
-  { bg: "#ECEBE3", fg: "#141414", ac: "#FF5F0F", alt: "#141414", altFg: "#ECEBE3" },
-  { bg: "#FDC98D", fg: "#141414", ac: "#FF5F0F", alt: "#ECEBE3", altFg: "#141414" },
-  { bg: "#1F5F57", fg: "#E4F98C", ac: "#E4F98C", alt: "#ECEBE3", altFg: "#141414" },
-  { bg: "#E4F98C", fg: "#141414", ac: "#1F5F57", alt: "#141414", altFg: "#E4F98C" },
-  { bg: "#FF5F0F", fg: "#141414", ac: "#FDC98D", alt: "#141414", altFg: "#F3EFE6" },
-  { bg: "#3D7AC7", fg: "#F7F5EE", ac: "#8CC7E8", alt: "#F7F5EE", altFg: "#14233A" },
-  { bg: "#0E0E0E", fg: "#F3F0E8", ac: "#FF3B2F", alt: "#ECEBE3", altFg: "#141414" },
-  { bg: "#2A1650", fg: "#E7DDFF", ac: "#C77DFF", alt: "#E7DDFF", altFg: "#1C0F38" },
-  { bg: "#E8352B", fg: "#F7F2E8", ac: "#141414", alt: "#F7F2E8", altFg: "#141414" },
+  { lo: "#1d1712", hi: "#f0d2ad", bg: "#ECEBE3", fg: "#141414", ac: "#FF5F0F", alt: "#141414", altFg: "#ECEBE3" },
+  { lo: "#2a1608", hi: "#fdc98d", bg: "#FDC98D", fg: "#141414", ac: "#FF5F0F", alt: "#ECEBE3", altFg: "#141414" },
+  { lo: "#0b2622", hi: "#d8f58a", bg: "#1F5F57", fg: "#E4F98C", ac: "#E4F98C", alt: "#ECEBE3", altFg: "#141414" },
+  { lo: "#0f231e", hi: "#e4f98c", bg: "#E4F98C", fg: "#141414", ac: "#1F5F57", alt: "#141414", altFg: "#E4F98C" },
+  { lo: "#2a0c02", hi: "#ff9a52", bg: "#FF5F0F", fg: "#141414", ac: "#FDC98D", alt: "#141414", altFg: "#F3EFE6" },
+  { lo: "#0a1830", hi: "#8cc7e8", bg: "#3D7AC7", fg: "#F7F5EE", ac: "#8CC7E8", alt: "#F7F5EE", altFg: "#14233A" },
+  { lo: "#120707", hi: "#ff7a66", bg: "#0E0E0E", fg: "#F3F0E8", ac: "#FF3B2F", alt: "#ECEBE3", altFg: "#141414" },
+  { lo: "#130a2b", hi: "#c9a2ff", bg: "#2A1650", fg: "#E7DDFF", ac: "#C77DFF", alt: "#E7DDFF", altFg: "#1C0F38" },
+  { lo: "#2a0806", hi: "#ff9a8a", bg: "#E8352B", fg: "#F7F2E8", ac: "#141414", alt: "#F7F2E8", altFg: "#141414" },
 ];
 const MONTH_CN = ["", "一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
 const WEEK_CN = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
@@ -110,9 +118,13 @@ const stories = DATA.stories.map((s, i) => {
 const KEY = "guigui-labs-quiz-v1";
 let answers = {};
 try { answers = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { answers = {}; }
-if (hashArgs.has("reset")) answers = {};
-if (hashArgs.has("demo")) { answers = {}; stories.forEach(s => { if (s.n % 3 !== 0) answers[s.n] = s.n % 5 === 1 ? 0 : 1; }); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch (e) { } };
+// 选过的答案文字另存一份，答错时海报上要写「你选了……」
+const PKEY = "guigui-labs-picks-v1";
+let picks = {};
+try { picks = JSON.parse(localStorage.getItem(PKEY) || "{}"); } catch (e) { picks = {}; }
+if (hashArgs.has("reset")) { answers = {}; picks = {}; }
+if (hashArgs.has("demo")) { answers = {}; stories.forEach(s => { if (s.n % 3 !== 0) { answers[s.n] = s.n % 5 === 1 ? 0 : 1; picks[s.n] = s.opts.find(o => answers[s.n] ? o.ok : !o.ok).t; } }); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(answers)); localStorage.setItem(PKEY, JSON.stringify(picks)); } catch (e) { } };
 const stateOf = s => answers[s.n] === 1 ? "lit" : answers[s.n] === 0 ? "miss" : "locked";
 const litCount = () => Object.values(answers).filter(v => v === 1).length;
 const seenCount = () => Object.keys(answers).length;
@@ -237,63 +249,63 @@ const lum = h => { const [r, g, b] = h.match(/\w\w/g).map(x => parseInt(x, 16) /
 // 锁着：压暗的品牌色底，只露编号、日期、标签图形，标题打码
 // 点亮：完整的品牌海报
 // 答错：灰底，标题能看见但不上色
-// 卡片下半部分的正文摘录：放得下几行放几行，最后一行截断加省略号
-function excerpt(ctx, text, x, y0, w, yMax, color) {
-  const size = 11, lh = 1.6, n = Math.floor((yMax - y0) / (size * lh));
-  if (n < 2) return;
-  ctx.font = `400 ${size}px ${SANS}`; ctx.fillStyle = color; ctx.globalAlpha = .72;
-  let lines = wrap(ctx, text, w);
-  if (lines.length > n) { lines = lines.slice(0, n); let l = lines[n - 1]; while (ctx.measureText(l + "…").width > w && l.length) l = l.slice(0, -1); lines[n - 1] = l + "…"; }
-  drawLines(ctx, lines, x, y0, size, lh); ctx.globalAlpha = 1;
-}
 // 中文日期：「10.09 周五」
 const dateCN = s => `${pad(s.m)}.${pad(s.d)} ${WEEK_CN[s.wd]}`;
 function small(ctx, size, color, alpha = .75) { ctx.font = `500 ${size}px ${SANS}`; ctx.fillStyle = color; ctx.globalAlpha = alpha; }
-// 磨砂玻璃后面透出来的两团光：用这张卡自己的强调色和字色，深色卡也有颜色
-function glow(ctx, w, h, p) {
-  const g1 = ctx.createRadialGradient(w * .22, h * .2, 0, w * .22, h * .2, Math.max(w, h) * .75);
-  g1.addColorStop(0, p.ac + "aa"); g1.addColorStop(1, p.ac + "00");
-  const g2 = ctx.createRadialGradient(w * .85, h * .9, 0, w * .85, h * .9, Math.max(w, h) * .6);
-  g2.addColorStop(0, p.fg + "55"); g2.addColorStop(1, p.fg + "00");
-  ctx.globalCompositeOperation = "screen"; ctx.fillStyle = g1; ctx.fillRect(0, 0, w, h); ctx.fillStyle = g2; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = "source-over";
+// 每个故事的照片（以后换成你们自己的）
+const photoURL = s => `assets/shots/${DATA.photos[s.i]}.jpg`;
+const photos = new Map();
+function loadPhotos(onEach) {
+  return Promise.all(stories.map(s => new Promise(res => {
+    const img = new Image(); img.decoding = "async";
+    img.onload = () => { photos.set(s.n, img); onEach && onEach(s); res(); }; img.onerror = () => res();
+    img.src = photoURL(s);
+  })));
 }
-// 磨砂：一级级缩小再一级级放大，每一步都是双线性插值，叠起来接近高斯模糊，不会有方块感；所有浏览器都支持
+// 照片按卡片比例居中裁切，用卡片的亮色上色（color 混合：换色相、留明暗），再用暗色压一层，和案例页同一种双色调
+function duotone(ctx, s, w, h, duo) {
+  const img = photos.get(s.n);
+  ctx.fillStyle = duo.lo; ctx.fillRect(0, 0, w, h);
+  if (!img) return;
+  const k = Math.max(w / img.width, h / img.height), iw = img.width * k, ih = img.height * k;
+  ctx.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+  ctx.globalCompositeOperation = "color"; ctx.fillStyle = duo.hi; ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = .22; ctx.fillStyle = duo.lo; ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+}
+function shadeBottom(ctx, w, h, lo, from = .38) {
+  const g = ctx.createLinearGradient(0, h * from, 0, h);
+  g.addColorStop(0, lo + "00"); g.addColorStop(.55, lo + "c8"); g.addColorStop(1, lo + "f2");
+  ctx.fillStyle = g; ctx.fillRect(0, h * from, w, h * (1 - from));
+  const t = ctx.createLinearGradient(0, 0, 0, 40); t.addColorStop(0, lo + "99"); t.addColorStop(1, lo + "00"); ctx.fillStyle = t; ctx.fillRect(0, 0, w, 40);
+}
+// 磨砂：一级级缩小再一级级放大，接近高斯模糊，认不出字形，也不会有方块感
 function frosted(src, w, h) {
-  // 缩到大约 1/30（按 CSS 像素算），标题的字形就认不出来了
-  const steps = [2, 4, 8, 16, 30], cs = [src];
+  const steps = [2, 4, 8, 16, 26], cs = [src];
   for (const k of steps) { const c = document.createElement("canvas"); c.width = Math.max(2, Math.round(w * 2 / k)); c.height = Math.max(2, Math.round(h * 2 / k)); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(cs[cs.length - 1], 0, 0, c.width, c.height); cs.push(c); }
   for (let i = cs.length - 2; i >= 1; i--) { const c = document.createElement("canvas"); c.width = cs[i].width; c.height = cs[i].height; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(cs[i + 1], 0, 0, c.width, c.height); cs[i + 1] = c; cs[i] = c; }
   const [c, ctx] = makeCanvas(w, h); ctx.imageSmoothingQuality = "high";
   ctx.drawImage(cs[1], 0, 0, w, h);
   return [c, ctx];
 }
-// 揭晓后的卡：日期、标题、正文摘录、标签
-function tileFace(w, h, s, bg, fg) {
-  const [c, ctx] = makeCanvas(w, h);
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
-  small(ctx, 11, fg); ctx.fillText(dateCN(s), 12, 12); ctx.globalAlpha = 1;
-  const r = fit(ctx, s.title, w - 24, (h - 74) * .55, fDisp, 40, 15, 1.1, CONDENSE, 4);
-  ctx.fillStyle = fg; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, 12, 32, r.size, 1.1, CONDENSE);
-  excerpt(ctx, s.text, 12, 32 + r.lines.length * r.size * 1.1 + 10, w - 24, h - 44, fg);
-  glyph(ctx, s.tags[0], w - 26, h - 26, 13, fg, bg);
-  small(ctx, 10, fg, .7); ctx.fillText(s.tags.join(" · "), 12, h - 23); ctx.globalAlpha = 1;
-  return c;
-}
-// 地球上的卡：点亮的是清楚的彩色海报；答错的是灰的；还没答的隔着一层磨砂，只看得清日期（不在每张卡上重复提示语）
+// 地球上的卡：都是这个故事的照片 + 自己的色调
+// 点亮：清楚的照片，底部压标题；答错：暖灰单色调；没答：照片隔着磨砂，只看得清日期
 function cardTile(w, h, s) {
-  const p = s.pal, st = stateOf(s);
-  if (st === "lit") return tileFace(w, h, s, p.bg, p.fg);
-  if (st === "miss") {
-    const c = tileFace(w, h, s, "#262323", "#8E8983"), ctx = c.getContext("2d");
-    ctx.fillStyle = "#262323"; ctx.fillRect(w - 64, h - 36, 56, 28);
-    small(ctx, 10, "#8E8983", 1); ctx.strokeStyle = "#8E8983"; ctx.lineWidth = 1; rr(ctx, w - 60, h - 32, 48, 18, 9); ctx.stroke(); ctx.fillText("没答对", w - 51, h - 29);
-    return c;
+  const st = stateOf(s), duo = st === "miss" ? MISS : s.pal;
+  const [c, ctx] = makeCanvas(w, h);
+  duotone(ctx, s, w, h, duo);
+  if (st === "locked") {
+    const [f, fx] = frosted(c, w, h);
+    fx.fillStyle = rgba(duo.lo, .18); fx.fillRect(0, 0, w, h);
+    small(fx, 12, duo.hi, .95); fx.fillText(dateCN(s), 12, 12); fx.globalAlpha = 1;
+    return f;
   }
-  const [c, ctx] = frosted(tileFace(w, h, s, p.bg, p.fg), w, h);
-  glow(ctx, w, h, p);
-  ctx.fillStyle = "rgba(10,9,9,.22)"; ctx.fillRect(0, 0, w, h);
-  const ink = lum(p.bg) > .5 ? "#141414" : "#F3EFE6";
-  small(ctx, 12, ink, .9); ctx.fillText(dateCN(s), 12, 12);
+  shadeBottom(ctx, w, h, duo.lo);
+  small(ctx, 11, duo.hi, .95); ctx.fillText(dateCN(s), 12, 12); ctx.globalAlpha = 1;
+  const r = fit(ctx, s.title, w - 24, h * .36, fDisp, 34, 14, 1.12, 1, 3);
+  const y0 = h - 30 - r.lines.length * r.size * 1.12;
+  ctx.fillStyle = "#fbf7f0"; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, 12, y0, r.size, 1.12);
+  small(ctx, 10, duo.hi, .9); ctx.fillText(st === "miss" ? "没答对" : s.tags.join(" · "), 12, h - 20); ctx.globalAlpha = 1;
   return c;
 }
 function cardCoverTile(w, h) {
@@ -568,111 +580,108 @@ addEventListener("keydown", e => {
   if (k) { settleQ = null; focus = null; wx += k[0]; wy += k[1]; }
 });
 
-// ---------- 案例页 ----------
-const caseEl = document.getElementById("case"), cardsEl = document.getElementById("cards");
-let caseOn = null, caseBusy = false;
-// 案例页卡片之间的间距
-const G = 8;
-const AREA = () => ({ x: 10, y: TOP + 6, w: W - 20, h: H - TOP - 72 });
-// 题目卡的高度直接量真实 DOM：问题和选项换行数估不准
-function quizHeight(s, w) {
-  const q = el("div", "quiz", { position: "absolute", left: "-9999px", top: "0", width: w + "px", visibility: "hidden" });
-  q.innerHTML = "<h3></h3>"; q.querySelector("h3").textContent = s.q;
-  s.opts.forEach(o => { const b = el("button"); b.textContent = o.t; q.appendChild(b); });
-  const r = el("div", "res"); r.textContent = "x"; q.appendChild(r);
-  stage.appendChild(q); const h = q.offsetHeight; q.remove(); return h + 2;
-}
+// ---------- 案例页：全屏海报 ----------
+const caseEl = document.getElementById("case"), posterEl = document.getElementById("poster"), hintEl = document.getElementById("hint");
+let caseOn = null, caseBusy = false, pageEl = null;
 function el(tag, cls, css) { const e = document.createElement(tag); if (cls) e.className = cls; if (css) Object.assign(e.style, css); return e; }
-function cardBox(x, y2, w, h) { const d = el("div", "cd", { left: x + "px", top: y2 + "px", width: w + "px", height: h + "px" }); cardsEl.appendChild(d); return d; }
-function mount(d, canvas, hide) { canvas.style.width = "100%"; canvas.style.height = "100%"; if (hide) canvas.classList.add("hide"); d.appendChild(canvas); return canvas; }
-
-function buildCase(s, revealed) {
-  cardsEl.innerHTML = "";
-  const A = AREA(), p = s.pal, st = stateOf(s), answered = st !== "locked";
-  const size = A.w < 340 ? 15 : 16;
-  mctx.font = `400 ${size}px ${SANS}`;
-  const lines = wrap(mctx, s.text, A.w - PAD * 2);
-  const bodyH = PAD + lines.length * size * 1.7 + 14 + 18 + PAD;
-  const mainH = answered ? bodyH : Math.max(bodyH, quizHeight(s, A.w));
-  const heroH = Math.min(A.h - mainH - G, Math.round(A.w * 1.08));
-  A.y += Math.round((A.h - heroH - mainH - G) / 2);
-  const people = s.people.length ? (s.people.length > 2 ? `${s.people[0]} +${s.people.length - 1}` : s.people.join(" & ")) : null;
-  const heroLit = () => cardHero(A.w, heroH, { pal: p, title: s.title, kicker: dateCN(s), kickerR: "", sticker: people });
-  const heroMiss = () => cardHero(A.w, heroH, { pal: { bg: "#262323", fg: "#8E8983" }, title: s.title, kicker: `${dateCN(s)} · 没答对`, kickerR: "", sticker: people });
-  const hero = cardBox(A.x, A.y, A.w, heroH);
-  const boxes = [hero];
-  const right = s.opts.find(o => o.ok).t;
-  // 正文卡：正文 + 最下面一行小字（标签，和这题答得怎样）
-  const bodyCanvas = () => {
-    const [c, ctx] = makeCanvas(A.w, mainH);
-    ctx.fillStyle = p.alt; ctx.fillRect(0, 0, A.w, mainH); grain(ctx, A.w, mainH, .035);
-    ctx.font = `400 ${size}px ${SANS}`; ctx.fillStyle = p.altFg; drawLines(ctx, lines, PAD, PAD, size, 1.7);
-    small(ctx, 12, p.altFg, .6);
-    ctx.fillText(`${s.tags.join(" · ")}　${stateOf(s) === "lit" ? "答对了，已点亮" : `正确答案：${right}`}`, PAD, mainH - PAD - 14); ctx.globalAlpha = 1;
-    return c;
-  };
-  if (answered) {
-    mount(hero, (st === "lit" ? heroLit : heroMiss)());
-    mount(cardBox(A.x, A.y + heroH + G, A.w, mainH), bodyCanvas()); boxes.push(cardsEl.lastChild);
-  } else {
-    // 未揭晓：同一张海报隔着磨砂，只露出日期
-    const fc = mount(hero, heroLit()); fc.classList.add("frost");
-    const veil = el("div", "veil", { background: `radial-gradient(90% 70% at 20% 18%, ${p.ac}99, ${p.ac}00 70%), radial-gradient(80% 60% at 88% 92%, ${p.fg}44, ${p.fg}00 70%)`, mixBlendMode: "normal" }); veil.innerHTML = `<div class="d"></div><div class="h">答对，就揭晓</div>`; veil.querySelector(".d").textContent = dateCN(s);
-    hero.appendChild(veil);
-    const main = cardBox(A.x, A.y + heroH + G, A.w, mainH); boxes.push(main);
-    const qz = el("div", "quiz", { position: "absolute", inset: "0", background: p.alt, color: p.altFg, "--ink": p.altFg, "--paper": p.alt });
-    qz.innerHTML = `<h3></h3>`; qz.querySelector("h3").textContent = s.q;
-    const res = el("div", "res");
-    s.opts.forEach(o => {
-      const b = el("button"); b.textContent = o.t;
-      b.addEventListener("click", () => {
-        if (answers[s.n] !== undefined) return;
-        const ok = o.ok; answers[s.n] = ok ? 1 : 0; save();
-        [...qz.querySelectorAll("button")].forEach((x, j) => { if (s.opts[j].ok) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); else x.classList.add("dim"); });
-        res.textContent = ok ? "答对了，这张卡亮了" : `不对，是「${right}」`;
-        refresh(it => it.kind !== "story" || it.s === s);
-        if (ok) flashAt.set(s.n, performance.now() + 500);
-        // 揭晓：磨砂褪掉（答错就褪成灰），停一会儿再把题目换成正文
-        setTimeout(() => { fc.classList.add(ok ? "clear" : "gray"); veil.classList.add("off"); }, STILL ? 0 : 500);
-        setTimeout(() => {
-          [...cardsEl.children].forEach(c => c.classList.add("leave"));
-          setTimeout(() => { if (caseOn === s) buildCase(s, true); }, STILL ? 0 : 380);
-        }, STILL ? 0 : 2600);
-      });
-      qz.appendChild(b);
+const rgba = (hex, a) => { const [r, g, b] = hex.match(/\w\w/g).map(x => parseInt(x, 16)); return `rgba(${r},${g},${b},${a})`; };
+// 答错的照片：换成暖灰的单色调，像黑白胶片，不是一块灰板
+const MISS = { lo: "#14110e", hi: "#cbbfae" };
+// 标题分行：只在标点后面断（「五一自驾，／一路开到龙脊」），再按最长的一行定字号；一行实在放不下才让它自己平衡换行
+function titleHTML(t, width) {
+  const segs = t.split(/(?<=[，、：！？,!?])/).map(x => x.trim()).filter(Boolean);
+  const len = x => [...x].reduce((a, ch) => a + (/[\x00-\xff]/.test(ch) ? .56 : 1), 0);
+  const longest = Math.max(...segs.map(len));
+  let size = Math.min(50, Math.floor(width / longest));
+  const wrapIt = size < 30; if (wrapIt) size = 34;
+  return { size, html: segs.map(x => `<span class="${wrapIt && len(x) * size > width ? "wrap" : ""}">${x.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</span>`).join("") };
+}
+function paint(page, s, st) {
+  const duo = st === "miss" ? MISS : s.pal;
+  page.style.setProperty("--hi", duo.hi); page.style.setProperty("--lo", duo.lo);
+  page.querySelector(".tint").style.backgroundColor = duo.hi;
+  page.querySelector(".deep").style.backgroundColor = duo.lo;
+  page.querySelector(".shade").style.background = `linear-gradient(to top, ${rgba(duo.lo, .96)} 0%, ${rgba(duo.lo, .82)} 30%, ${rgba(duo.lo, .35)} 55%, ${rgba(duo.lo, 0)} 72%), linear-gradient(to bottom, ${rgba(duo.lo, .55)}, ${rgba(duo.lo, 0)} 20%)`;
+}
+const esc = x => String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// 揭晓后的底部：标题、正文、标签，最后一行写这题答得怎样
+function revealBot(bot, s) {
+  const st = stateOf(s), right = s.opts.find(o => o.ok).t, t = titleHTML(s.title, W - 48);
+  const res = st === "lit" ? "答对了，这张卡亮了" : `你选了「${esc(picks[s.n] || "")}」，答案是「${esc(right)}」`;
+  bot.innerHTML = `<h1 class="t" style="font-size:${t.size}px">${t.html}</h1><p class="txt">${esc(s.text)}</p><div class="meta">${s.tags.map(esc).join(" · ")}<span class="res">${res}</span></div>`;
+}
+function quizBot(bot, s, page) {
+  // 题目也只在标点后面断行：每段不拆开，字号按最长的一段缩到放得下（最小 16px）
+  const segs = s.q.split(/(?<=[，、：！？,!?])/).map(x => x.trim()).filter(Boolean);
+  const len = x => [...x].reduce((a, ch) => a + (/[\x00-\xff]/.test(ch) ? .56 : 1), 0);
+  const qs = Math.max(16, Math.min(20, Math.floor((W - 48) / Math.max(...segs.map(len)))));
+  const fits = segs.every(x => len(x) * qs <= W - 48);
+  bot.innerHTML = `<p class="ask">答对，就揭晓</p><h2 class="q" style="font-size:${qs}px">${fits ? segs.map(x => `<span style="display:inline-block">${esc(x)}</span>`).join("") : esc(s.q)}</h2>`;
+  s.opts.forEach(o => {
+    const b = el("button", "opt"); b.textContent = o.t; bot.appendChild(b);
+    b.addEventListener("click", e => {
+      e.stopPropagation();
+      if (answers[s.n] !== undefined) return;
+      const ok = o.ok; answers[s.n] = ok ? 1 : 0; picks[s.n] = o.t; save();
+      [...bot.querySelectorAll(".opt")].forEach((x, j) => x.classList.add(s.opts[j].ok ? "right" : x === b ? "wrong" : "dim"));
+      refresh(it => it.kind !== "story" || it.s === s);
+      if (ok) flashAt.set(s.n, performance.now() + 500);
+      // 揭晓：磨砂褪掉（答错就换成暖灰的单色调），题目淡出，标题和正文从下面浮上来
+      setTimeout(() => { page.classList.remove("locked"); paint(page, s, ok ? "lit" : "miss"); }, STILL ? 0 : 600);
+      setTimeout(() => {
+        bot.classList.add("out");
+        setTimeout(() => { revealBot(bot, s); bot.classList.remove("out"); bot.classList.add("pre"); requestAnimationFrame(() => requestAnimationFrame(() => bot.classList.remove("pre"))); }, STILL ? 0 : 500);
+      }, STILL ? 0 : 1500);
     });
-    qz.appendChild(res);
-    main.appendChild(qz);
-  }
-  boxes.forEach((b, k) => setTimeout(() => b.classList.add("on"), STILL ? 0 : 60 + k * 120));
+  });
+}
+function buildPage(s) {
+  const st = stateOf(s), page = el("div", "pv" + (st === "locked" ? " locked" : ""));
+  page.innerHTML = `<div class="ph"><img alt=""><div class="tint"></div><div class="deep"></div></div><div class="shade"></div><div class="top"><span class="date"></span></div><div class="bot"></div>`;
+  page.querySelector("img").src = photoURL(s);
+  page.querySelector(".date").textContent = dateCN(s);
+  paint(page, s, st === "locked" ? "lit" : st);
+  const bot = page.querySelector(".bot");
+  if (st === "locked") quizBot(bot, s, page); else revealBot(bot, s);
+  return page;
+}
+// 换页：新海报从下面整张推上来，旧的往上退
+function showCase(s, dir) {
+  const page = buildPage(s);
+  if (!pageEl || STILL || !dir) { posterEl.innerHTML = ""; posterEl.appendChild(page); pageEl = page; return; }
+  const old = pageEl; pageEl = page;
+  page.classList.add(dir > 0 ? "below" : "above"); posterEl.appendChild(page);
+  void page.offsetWidth;
+  page.classList.remove("below", "above"); old.classList.add(dir > 0 ? "above" : "below");
+  setTimeout(() => old.remove(), 800);
 }
 function openCase(s, ox, oy) {
-  cardsEl.style.setProperty("--ox", (ox ?? W / 2) + "px"); cardsEl.style.setProperty("--oy", (oy ?? H / 2) + "px");
-  caseOn = s; caseEl.classList.add("on"); stage.classList.add("casing");
-  buildCase(s);
+  posterEl.style.setProperty("--ox", (ox ?? W / 2) + "px"); posterEl.style.setProperty("--oy", (oy ?? H / 2) + "px");
+  caseOn = s; pageEl = null; caseEl.classList.add("on");
+  showCase(s, 0);
+  hintEl.classList.remove("off"); setTimeout(() => hintEl.classList.add("off"), 2600);
 }
 function closeCase() {
   if (!caseOn) return;
   // 回到地球上时，地球转过去把刚看的那张卡对准正面
   const it = items.find(i => i.s === caseOn);
   if (it) { focus = it; wx = wy = 0; }
-  caseOn = null; caseEl.classList.remove("on"); stage.classList.remove("casing");
+  caseOn = null; caseEl.classList.remove("on");
 }
 function nextCase(dir) {
   if (!caseOn || caseBusy) return;
-  const n = caseOn.n + dir; if (n < 1 || n > 55) { if (n > 55) closeCase(); return; }
-  caseBusy = true;
-  [...cardsEl.children].forEach(c => c.classList.add("leave"));
-  setTimeout(() => { caseBusy = false; caseOn = stories[n - 1]; buildCase(caseOn); }, STILL ? 0 : 380);
+  const n = caseOn.n + dir; if (n < 1 || n > 55) return;
+  caseBusy = true; setTimeout(() => caseBusy = false, STILL ? 0 : 700);
+  caseOn = stories[n - 1]; showCase(caseOn, dir);
 }
-document.getElementById("back").addEventListener("click", closeCase);
-document.getElementById("next").addEventListener("click", () => nextCase(1));
-// 案例页里上滑看下一个、下滑看上一个
+document.getElementById("back").addEventListener("click", e => { e.stopPropagation(); closeCase(); });
+// 上滑下一个，下滑上一个
 let cy0 = null;
 caseEl.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; cy0 = e.clientY; });
 caseEl.addEventListener("pointerup", e => { if (cy0 === null) return; const d = e.clientY - cy0; cy0 = null; if (d < -50) nextCase(1); else if (d > 50) nextCase(-1); });
-caseEl.addEventListener("wheel", e => { e.preventDefault(); const now = performance.now(); if (now < (caseEl._lock || 0) || Math.abs(e.deltaY) < 14) return; caseEl._lock = now + 700; nextCase(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+caseEl.addEventListener("wheel", e => { e.preventDefault(); const now = performance.now(); if (now < (caseEl._lock || 0) || Math.abs(e.deltaY) < 14) return; caseEl._lock = now + 800; nextCase(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 
+// ---------- 大地球 ----------
 const load = document.getElementById("load");
 
 // 大地球：球体、真正的经纬网（跟着地球一起转）和地平线的光晕，和卡片用同一套投影
@@ -799,6 +808,9 @@ addEventListener("resize", resize);
 
 if (gl) {
   initGL(); layoutGlobe(); resize();
+  // 照片边下边贴：每到一张就重画那张卡；加载画面上显示真实进度
+  const subEl = document.querySelector("#load .sub");
+  const photosReady = loadPhotos(() => { subEl.textContent = `2026 · 我们这一年　${photos.size}/55`; refresh(it => it.s && photos.has(it.s.n)); });
   // 截图用：#focus=N 对准第 N 个案例，#view=横,竖 在封面基础上再转一个角度（弧度）
   const fN = hashArgs.get("focus"), view = hashArgs.get("view");
   focus = fN !== null ? items.find(it => it.s && it.s.n === +fN) || items[0] : items[0];
@@ -809,8 +821,10 @@ if (gl) {
   if (!STILL && fN === null && !view) {
     loadZoom = 150 / (.745 * R); zoom = loadZoom; Mx = mmul(rotX(.35), rotY(-1.2)); loading = true;
     const t0 = performance.now();
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-      for (const it of items) if (!it.tex) it.tex = toTex(drawItem(it));
+    // 字体和 55 张照片都到了（最多等 6 秒）、地球至少转满一秒多，才开始落卡
+    const wait = Promise.race([photosReady, new Promise(r => setTimeout(r, 6000))]);
+    Promise.all([document.fonts ? document.fonts.ready : Promise.resolve(), wait]).then(() => {
+      for (const it of items) it.tex = toTex(drawItem(it), it.tex);
       setTimeout(() => startLanding(performance.now()), Math.max(0, 1300 - (performance.now() - t0)));
     });
   } else { load.style.transition = "none"; load.classList.add("off"); }
