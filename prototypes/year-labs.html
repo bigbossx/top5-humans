@@ -12,36 +12,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #stage{position:fixed;inset:0;max-width:480px;margin:0 auto;overflow:hidden;background:var(--bg);touch-action:none;font-family:var(--sans)}
 #gl,#grid{position:absolute;inset:0;width:100%;height:100%;display:block}
 #grid{pointer-events:none}
-/* 上下各压一层渐暗，浮在墙上的导航和字条才读得清 */
-#fadeT,#fadeB{position:absolute;left:0;right:0;z-index:2;pointer-events:none}
-#fadeT{top:0;height:calc(72px + env(safe-area-inset-top));background:linear-gradient(#181616 20%,rgba(24,22,22,0))}
-#fadeB{bottom:0;height:calc(84px + env(safe-area-inset-bottom));background:linear-gradient(rgba(24,22,22,0),rgba(24,22,22,.92) 80%)}
 
-/* 顶部：两角是等宽小字，中间一颗胶囊：工作室名 | 现在看到哪 | 点亮进度 */
-#nav{position:absolute;left:0;right:0;top:0;z-index:5;padding-top:env(safe-area-inset-top);pointer-events:none}
-#nav .corners{display:flex;justify-content:space-between;padding:10px 14px 0;font:500 10px/1 var(--mono);letter-spacing:.08em;color:rgba(243,239,230,.8)}
-#pill{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 24px);transform:translateX(-50%);display:flex;align-items:stretch;height:34px;max-width:calc(100% - 20px);border:1px solid rgba(243,239,230,.22);border-radius:12px;background:rgba(20,18,18,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.35)}
-#pill .logo{display:flex;align-items:center;gap:3px;padding:0 10px 0 12px;white-space:nowrap;font-weight:700;font-size:15px;letter-spacing:-.02em}
-#pill .logo i{font:italic 400 17px var(--serif);letter-spacing:0}
-#pill .now{position:relative;display:flex;align-items:center;gap:6px;padding:0 10px;border-left:1px solid rgba(243,239,230,.16);width:124px;font-size:12px;overflow:hidden}
-#pill .now span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;transition:transform .45s cubic-bezier(.6,0,.2,1),opacity .45s}
-#pill .now span.out{transform:translateY(-120%);opacity:0}
-#pill .now span.in{transform:translateY(120%);opacity:0;transition:none}
-#pill .now b{font-weight:400;font-size:9px;opacity:.7}
-#pill .cta{display:flex;align-items:center;margin:4px;padding:0 10px;border-radius:8px;background:var(--red);color:#fff;font:400 13px var(--serif);white-space:nowrap}
-#pill .cta.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
-@keyframes pop{40%{transform:scale(1.14)}}
 
-/* 底部：滚动字条 + 左下线框地球 */
-#ticker{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;width:min(236px,58%);height:34px;border:1px solid rgba(243,239,230,.35);border-radius:9px;background:rgba(20,18,18,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);transition:opacity .4s}
-#ticker .run{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;white-space:nowrap;font:500 10px/1 var(--mono);letter-spacing:.1em;color:rgba(243,239,230,.88);animation:tick 16s linear infinite}
-@keyframes tick{to{transform:translateX(-50%)}}
-#globe{position:absolute;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;width:46px;height:46px;pointer-events:none;transition:opacity .4s}
-#count{position:absolute;right:14px;bottom:calc(27px + env(safe-area-inset-bottom));z-index:3;font:500 10px/1 var(--mono);letter-spacing:.08em;color:rgba(243,239,230,.6);pointer-events:none;transition:opacity .4s}
-.casing #ticker,.casing #globe,.casing #count{opacity:0}
 
 /* 案例页：点开一张卡，整版换成这个案例的卡片组；先答题，答完揭晓 */
-#case{position:absolute;inset:0;z-index:4;background:rgba(24,22,22,.9);opacity:0;pointer-events:none;transition:opacity .45s}
+#case{position:absolute;inset:0;z-index:4;background:rgba(24,22,22,.93);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);opacity:0;pointer-events:none;transition:opacity .45s}
 #case.on{opacity:1;pointer-events:auto}
 #cards{position:absolute;inset:0;perspective:900px;transform-origin:var(--ox,50%) var(--oy,50%);transform:scale(.55);transition:transform .7s cubic-bezier(.16,1,.3,1)}
 #case.on #cards{transform:none}
@@ -50,48 +25,41 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .cd.leave{transform:translateY(-110px) rotateX(24deg) scale(.92);opacity:0;transition-duration:.4s;transition-timing-function:cubic-bezier(.5,0,.75,0)}
 .cd canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .6s}
 .cd canvas.hide{opacity:0}
+/* 未揭晓的海报：就是揭晓后那张，只是隔着一层磨砂玻璃；答对时磨砂慢慢褪掉，答错时褪成灰色 */
+.cd canvas.frost{filter:blur(22px) saturate(1.15);transform:scale(1.12);transition:filter 1.4s cubic-bezier(.4,0,.2,1),transform 1.4s cubic-bezier(.4,0,.2,1),opacity .6s}
+.cd canvas.frost.clear{filter:none;transform:none}
+.cd canvas.frost.gray{filter:grayscale(1) brightness(.55) contrast(.9);transform:none}
+.veil{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.35);transition:opacity .6s}
+.veil .d{font-size:13px;opacity:.85}
+.veil .h{align-self:center;margin-bottom:12%;font-size:20px;font-weight:600;letter-spacing:.12em}
+.veil.off{opacity:0}
 .quiz{display:flex;flex-direction:column;padding:16px;transition:opacity .45s}
 .quiz.hide{opacity:0;pointer-events:none}
-.quiz .lab{display:flex;justify-content:space-between;font:500 10px var(--mono);letter-spacing:.08em;opacity:.6;padding-bottom:8px;border-bottom:1px solid currentColor;margin-bottom:12px}
-.quiz .lab{border-color:color-mix(in srgb,currentColor 18%,transparent)}
 .quiz h3{margin:0 0 14px;font-size:17px;line-height:1.5;font-weight:600;text-wrap:pretty}
 .quiz button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:42px;margin-top:8px;padding:9px 12px;border:1.5px solid currentColor;border-radius:10px;font-size:14px;line-height:1.35;cursor:pointer;transition:background .25s,color .25s,opacity .25s,transform .15s}
 .quiz button:active{transform:scale(.98)}
-.quiz button i{font:500 11px var(--mono);font-style:normal;opacity:.6;width:12px}
 .quiz button.right{background:var(--ink);color:var(--paper)}
 .quiz button.wrong{text-decoration:line-through;opacity:.45}
 .quiz button.dim{opacity:.35}
-.quiz .res{margin-top:12px;font:500 11px var(--mono);letter-spacing:.06em;min-height:14px}
+.quiz .res{margin-top:12px;font-size:13px;min-height:18px;opacity:.8}
 #bar{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;height:38px}
-#bar button{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(243,239,230,.3);border-radius:10px;background:rgba(20,18,18,.8);font:500 11px var(--mono);letter-spacing:.08em;color:var(--fg);cursor:pointer}
+#bar button{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(243,239,230,.3);border-radius:10px;background:rgba(20,18,18,.8);font-size:14px;color:var(--fg);cursor:pointer}
 #bar button.go{background:var(--red);border-color:var(--red);color:#fff}
 
 /* 开场：线框地球 + 工作室名 */
 #load{position:absolute;left:0;right:0;top:calc(50% + 176px);z-index:8;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;transition:opacity .8s ease,transform 1.2s cubic-bezier(.5,0,.75,0)}
 #load.off{opacity:0;transform:translateY(40px)}
-#load .sub{font:500 10px var(--mono);letter-spacing:.3em;color:rgba(243,239,230,.5)}
-/* 素材没好之前，墙上的导航先不出来，只留地球 */
-.loading #nav,.loading #ticker,.loading #globe,.loading #count{opacity:0;visibility:hidden}
-#nav,#ticker,#globe,#count{transition:opacity .8s}
-#load .name{font-weight:700;font-size:34px;letter-spacing:-.03em;background:linear-gradient(90deg,#6a4cff,#8d8a86 40%,#8d8a86);-webkit-background-clip:text;background-clip:text;color:transparent}
-#load .name i{font:italic 400 38px var(--serif);letter-spacing:0}
+#load .sub{font-size:12px;letter-spacing:.2em;color:rgba(243,239,230,.5)}
+#load .name{font-weight:700;font-size:26px;letter-spacing:.04em;background:linear-gradient(90deg,#8a72ff,#5fd39a 50%,#ff7a5c);-webkit-background-clip:text;background-clip:text;color:transparent}
 #nogl{display:none;position:absolute;inset:0;z-index:9;align-items:center;justify-content:center;padding:40px;text-align:center;font-size:14px;line-height:1.8;background:var(--bg)}
-.still #ticker .run{animation:none}
 .still .cd,.still .cd canvas,.still .quiz,.still #case,.still #cards{transition:none}
 </style>
 </head>
 <body>
-<div id="stage" class="loading">
-  <canvas id="grid"></canvas><canvas id="gl"></canvas><div id="fadeT"></div><div id="fadeB"></div>
-  <div id="nav">
-    <div class="corners"><span>2026</span><span>55 CASES</span></div>
-    <div id="pill"><div class="logo">闺闺<i>Labs</i></div><div class="now"><span id="nowT">故事谜题</span><b>▼</b></div><div class="cta" id="cta">0/55</div></div>
-  </div>
-  <canvas id="globe" width="92" height="92"></canvas>
-  <div id="count"></div>
-  <div id="ticker"><div class="run" id="run"></div></div>
+<div id="stage">
+  <canvas id="grid"></canvas><canvas id="gl"></canvas>
   <div id="case"><div id="cards"></div><div id="bar"><button id="back">← 回到地球</button><button id="next" class="go">下一个 ↑</button></div></div>
-  <div id="load"><div class="name">闺闺<i>Labs</i></div><div class="sub" id="loadSub">LOADING 2026</div></div>
+  <div id="load"><div class="name">闺闺拯救世界！</div><div class="sub">2026 · 我们这一年</div></div>
   <div id="nogl">这台设备打不开 WebGL，换个浏览器再看看。</div>
 </div>
 <script>
@@ -125,14 +93,11 @@ const PAL = [
   { bg: "#E8352B", fg: "#F7F2E8", ac: "#141414", alt: "#F7F2E8", altFg: "#141414" },
 ];
 const MONTH_CN = ["", "一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
-const MONTH_EN = ["", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const WEEK_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const WEEK_CN = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 // 同一个人有几种叫法，按人去重，取正文里最先出现的那个叫法
 const PEOPLE = [["Ariana"], ["Iris", "i 酱"], ["Amber"], ["Vision", "V 酱"]];
 function peopleIn(s) { return PEOPLE.map(names => names.map(k => [s.indexOf(k), k]).filter(h => h[0] >= 0).sort((a, b) => a[0] - b[0])[0]).filter(Boolean).sort((a, b) => a[0] - b[0]).map(h => h[1]); }
 function pad(n, l = 2) { return String(n).padStart(l, "0"); }
-function hexMix(a, b, t) { const p = h => h.match(/\w\w/g).map(x => parseInt(x, 16)); const A = p(a), B = p(b); return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * t).toString(16).padStart(2, "0")).join(""); }
 // 选项顺序按案例编号固定打乱：每次打开都一样，正确答案不总在第一个
 function shuffled(arr, seed) { const a = arr.map((t, k) => ({ t, ok: k === 0 })); let x = seed * 9301 + 49297; for (let i = a.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = Math.floor(x / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -183,7 +148,6 @@ function fit(ctx, s, w, h, font, max, min, lh, sx = 1, maxLines = 9) {
   return { size: min, lines: wrap(ctx, s, w, sx) };
 }
 const fDisp = s => `600 ${s}px ${SANS}`;
-const fNum = s => `800 ${s}px ${LATIN}`;
 function drawLines(ctx, lines, x, y, size, lh, sx = 1, align = "left", w = 0) {
   lines.forEach((l, k) => {
     ctx.save();
@@ -197,8 +161,6 @@ function drawLines(ctx, lines, x, y, size, lh, sx = 1, align = "left", w = 0) {
   });
 }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-function mono(ctx, size, color, ls = 0.08) { ctx.font = `500 ${size}px ${MONO}`; ctx.fillStyle = color; ctx.letterSpacing = `${size * ls}px`; }
-function resetLS(ctx) { ctx.letterSpacing = "0px"; }
 // 很淡的纸面颗粒，让平涂色块不那么塑料
 function grain(ctx, w, h, a = 0.05) {
   const n = Math.floor(w * h / 90);
@@ -244,7 +206,7 @@ function cardHero(w, h, o) {
   const [c, ctx] = makeCanvas(w, h);
   const p = o.pal;
   ctx.fillStyle = p.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
-  mono(ctx, 10, p.fg); ctx.globalAlpha = .75; ctx.fillText(o.kicker, PAD, PAD); ctx.textAlign = "right"; ctx.fillText(o.kickerR || "", w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+  ctx.font = `500 13px ${SANS}`; ctx.fillStyle = p.fg; ctx.globalAlpha = .8; ctx.fillText(o.kicker, PAD, PAD); ctx.textAlign = "right"; ctx.fillText(o.kickerR || "", w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1;
   const top = PAD + 26, bottom = o.sticker ? 46 : PAD;
   const r = fit(ctx, o.title, w - PAD * 2, h - top - bottom, fDisp, o.max || 64, 22, 1.1, CONDENSE, 4);
   ctx.fillStyle = p.fg; ctx.font = fDisp(r.size);
@@ -268,93 +230,10 @@ function cardHero(w, h, o) {
   return c;
 }
 
-// 正文卡：等宽小字栏目头 + 正文
-function bodyMetrics(w, text, size) {
-  mctx.font = `400 ${size}px ${SANS}`;
-  const lines = wrap(mctx, text, w - PAD * 2);
-  return { lines, h: PAD + 14 + 14 + lines.length * size * 1.62 + PAD - 4 };
-}
-function cardBody(w, h, o) {
-  const [c, ctx] = makeCanvas(w, h);
-  const p = o.pal;
-  ctx.fillStyle = p.alt; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .035);
-  mono(ctx, 10, p.altFg); ctx.globalAlpha = .6; ctx.fillText(o.label, PAD, PAD); ctx.textAlign = "right"; ctx.fillText(o.labelR || "", w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
-  ctx.fillStyle = p.altFg; ctx.globalAlpha = .18; ctx.fillRect(PAD, PAD + 18, w - PAD * 2, 1); ctx.globalAlpha = 1;
-  ctx.font = `400 ${o.size}px ${SANS}`; ctx.fillStyle = p.altFg;
-  drawLines(ctx, o.lines, PAD, PAD + 28, o.size, 1.62);
-  return c;
-}
-
-// 日期卡：超大数字
-function cardDate(w, h, o) {
-  const [c, ctx] = makeCanvas(w, h);
-  const p = o.pal;
-  ctx.fillStyle = o.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
-  const ink = o.ink;
-  mono(ctx, 10, ink); ctx.globalAlpha = .7; ctx.fillText(o.top, PAD - 2, PAD - 4); ctx.globalAlpha = 1; resetLS(ctx);
-  const r = fit(ctx, o.big, w - PAD * 2 + 4, h - 58, fNum, 120, 18, 1, .8, 1);
-  ctx.fillStyle = ink; ctx.font = fNum(r.size); ctx.textBaseline = "alphabetic";
-  drawLines(ctx, r.lines, PAD - 3, h - 30, r.size, 1, .8);
-  ctx.textBaseline = "top"; mono(ctx, 10, ink); ctx.globalAlpha = .7; ctx.fillText(o.bot, PAD - 2, h - 22); ctx.textAlign = "right"; ctx.fillText(o.botR || "", w - PAD + 2, h - 22); ctx.globalAlpha = 1; resetLS(ctx);
-  return c;
-}
-
-// 徽章卡：一枚圆形徽章，中间是标签图形，外圈一圈小字
-function cardBadge(w, h, o) {
-  const [c, ctx] = makeCanvas(w, h);
-  ctx.fillStyle = o.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
-  const R = Math.min(w, h) * 0.34, cx = w / 2, cy = h / 2;
-  ctx.fillStyle = o.disc; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
-  glyph(ctx, o.tag, cx, cy, R * 0.62, o.ink, o.disc);
-  // 外圈字
-  const ring = (o.ring + " · ").repeat(8);
-  ctx.font = `500 9px ${MONO}`; ctx.fillStyle = o.ringInk; ctx.textBaseline = "middle"; ctx.textAlign = "center";
-  const rr2 = R + 11, step = 0.02;
-  let a = -Math.PI / 2;
-  for (const ch of ring) { if (a > Math.PI * 1.5 - .3) break; ctx.save(); ctx.translate(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); ctx.rotate(a + Math.PI / 2); ctx.fillText(ch, 0, 0); ctx.restore(); a += (ctx.measureText(ch).width + 3) / rr2; }
-  return c;
-}
-
-// 色板卡：像品牌手册里的色值页，四个人四个颜色
-function cardSwatch(w, h, o) {
-  const [c, ctx] = makeCanvas(w, h);
-  const n = o.items.length, cw = w / n;
-  o.items.forEach((it, k) => {
-    ctx.fillStyle = it.color; ctx.fillRect(k * cw, 0, cw + 1, h);
-    mono(ctx, 9, it.ink); ctx.fillText(it.name.toUpperCase(), k * cw + 10, 12);
-    ctx.globalAlpha = .7; ctx.fillText(it.color.toUpperCase(), k * cw + 10, 26);
-    const rgb = it.color.match(/\w\w/g).map(x => parseInt(x, 16)).join(" ");
-    ctx.fillText(rgb, k * cw + 10, 38); ctx.globalAlpha = 1; resetLS(ctx);
-  });
-  grain(ctx, w, h, .035);
-  return c;
-}
-
-// 目录卡：章节页里列出这个月的案例
-function cardIndex(w, h, o) {
-  const [c, ctx] = makeCanvas(w, h);
-  ctx.fillStyle = o.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .035);
-  mono(ctx, 10, o.ink); ctx.globalAlpha = .6; ctx.fillText(o.label, PAD, PAD); ctx.textAlign = "right"; ctx.fillText(o.labelR, w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
-  const rowH = o.rowH, y0 = PAD + 26;
-  o.rows.forEach((r, k) => {
-    const y = y0 + k * rowH;
-    ctx.fillStyle = o.ink; ctx.globalAlpha = .14; ctx.fillRect(PAD, y - 4, w - PAD * 2, 1); ctx.globalAlpha = 1;
-    mono(ctx, 10, o.ink); ctx.globalAlpha = .55; ctx.fillText(r.d, PAD, y + 2); ctx.globalAlpha = 1; resetLS(ctx);
-    ctx.font = `500 13px ${SANS}`; ctx.fillStyle = o.ink;
-    let t = r.t; while (ctx.measureText(t).width > w - PAD * 2 - 90 && t.length > 2) t = t.slice(0, -2) + "…";
-    ctx.fillText(t, PAD + 50, y);
-    mono(ctx, 9, o.ink); ctx.globalAlpha = .55; ctx.textAlign = "right"; ctx.fillText(r.tag, w - PAD, y + 2); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
-  });
-  return c;
-}
-
 
 
 // ---------- 墙上的卡片 ----------
-const DIM_BG = "#1E1C1C";
 const lum = h => { const [r, g, b] = h.match(/\w\w/g).map(x => parseInt(x, 16) / 255); return .2126 * r + .7152 * g + .0722 * b; };
-// 锁着的卡用品牌主色当字色；主色本身太暗（黑、深紫）就换成它的亮色
-const lockInk = p => lum(p.bg) > .25 ? p.bg : lum(p.ac) > .25 ? p.ac : p.fg;
 // 锁着：压暗的品牌色底，只露编号、日期、标签图形，标题打码
 // 点亮：完整的品牌海报
 // 答错：灰底，标题能看见但不上色
@@ -367,57 +246,69 @@ function excerpt(ctx, text, x, y0, w, yMax, color) {
   if (lines.length > n) { lines = lines.slice(0, n); let l = lines[n - 1]; while (ctx.measureText(l + "…").width > w && l.length) l = l.slice(0, -1); lines[n - 1] = l + "…"; }
   drawLines(ctx, lines, x, y0, size, lh); ctx.globalAlpha = 1;
 }
-function cardTile(w, h, s) {
+// 中文日期：「10.09 周五」
+const dateCN = s => `${pad(s.m)}.${pad(s.d)} ${WEEK_CN[s.wd]}`;
+function small(ctx, size, color, alpha = .75) { ctx.font = `500 ${size}px ${SANS}`; ctx.fillStyle = color; ctx.globalAlpha = alpha; }
+// 磨砂玻璃后面透出来的两团光：用这张卡自己的强调色和字色，深色卡也有颜色
+function glow(ctx, w, h, p) {
+  const g1 = ctx.createRadialGradient(w * .22, h * .2, 0, w * .22, h * .2, Math.max(w, h) * .75);
+  g1.addColorStop(0, p.ac + "aa"); g1.addColorStop(1, p.ac + "00");
+  const g2 = ctx.createRadialGradient(w * .85, h * .9, 0, w * .85, h * .9, Math.max(w, h) * .6);
+  g2.addColorStop(0, p.fg + "55"); g2.addColorStop(1, p.fg + "00");
+  ctx.globalCompositeOperation = "screen"; ctx.fillStyle = g1; ctx.fillRect(0, 0, w, h); ctx.fillStyle = g2; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = "source-over";
+}
+// 磨砂：一级级缩小再一级级放大，每一步都是双线性插值，叠起来接近高斯模糊，不会有方块感；所有浏览器都支持
+function frosted(src, w, h) {
+  // 缩到大约 1/30（按 CSS 像素算），标题的字形就认不出来了
+  const steps = [2, 4, 8, 16, 30], cs = [src];
+  for (const k of steps) { const c = document.createElement("canvas"); c.width = Math.max(2, Math.round(w * 2 / k)); c.height = Math.max(2, Math.round(h * 2 / k)); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(cs[cs.length - 1], 0, 0, c.width, c.height); cs.push(c); }
+  for (let i = cs.length - 2; i >= 1; i--) { const c = document.createElement("canvas"); c.width = cs[i].width; c.height = cs[i].height; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(cs[i + 1], 0, 0, c.width, c.height); cs[i + 1] = c; cs[i] = c; }
+  const [c, ctx] = makeCanvas(w, h); ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(cs[1], 0, 0, w, h);
+  return [c, ctx];
+}
+// 揭晓后的卡：日期、标题、正文摘录、标签
+function tileFace(w, h, s, bg, fg) {
   const [c, ctx] = makeCanvas(w, h);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
+  small(ctx, 11, fg); ctx.fillText(dateCN(s), 12, 12); ctx.globalAlpha = 1;
+  const r = fit(ctx, s.title, w - 24, (h - 74) * .55, fDisp, 40, 15, 1.1, CONDENSE, 4);
+  ctx.fillStyle = fg; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, 12, 32, r.size, 1.1, CONDENSE);
+  excerpt(ctx, s.text, 12, 32 + r.lines.length * r.size * 1.1 + 10, w - 24, h - 44, fg);
+  glyph(ctx, s.tags[0], w - 26, h - 26, 13, fg, bg);
+  small(ctx, 10, fg, .7); ctx.fillText(s.tags.join(" · "), 12, h - 23); ctx.globalAlpha = 1;
+  return c;
+}
+// 地球上的卡：点亮的是清楚的彩色海报；答错的是灰的；还没答的隔着一层磨砂，只看得清日期（不在每张卡上重复提示语）
+function cardTile(w, h, s) {
   const p = s.pal, st = stateOf(s);
-  if (st === "lit") {
-    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
-    mono(ctx, 9, p.fg); ctx.globalAlpha = .75; ctx.fillText(`CASE ${pad(s.n, 3)}`, 12, 12); ctx.textAlign = "right"; ctx.fillText(`${pad(s.m)}.${pad(s.d)}`, w - 12, 12); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
-    const r = fit(ctx, s.title, w - 24, (h - 74) * .55, fDisp, 40, 15, 1.1, CONDENSE, 4);
-    ctx.fillStyle = p.fg; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, 12, 32, r.size, 1.1, CONDENSE);
-    excerpt(ctx, s.text, 12, 32 + r.lines.length * r.size * 1.1 + 10, w - 24, h - 44, p.fg);
-    glyph(ctx, s.tags[0], w - 26, h - 26, 13, p.fg, p.bg);
-    mono(ctx, 9, p.fg); ctx.globalAlpha = .7; ctx.fillText(s.tags.join(" · "), 12, h - 22); ctx.globalAlpha = 1; resetLS(ctx);
-  } else if (st === "miss") {
-    const ink = "#8E8983";
-    ctx.fillStyle = "#262323"; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .03);
-    mono(ctx, 9, ink); ctx.fillText(`CASE ${pad(s.n, 3)}`, 12, 12); ctx.textAlign = "right"; ctx.fillText(`${pad(s.m)}.${pad(s.d)}`, w - 12, 12); ctx.textAlign = "left"; resetLS(ctx);
-    const r = fit(ctx, s.title, w - 24, (h - 74) * .55, fDisp, 34, 14, 1.12, CONDENSE, 4);
-    ctx.fillStyle = ink; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, 12, 32, r.size, 1.12, CONDENSE);
-    excerpt(ctx, s.text, 12, 32 + r.lines.length * r.size * 1.12 + 10, w - 24, h - 40, ink);
-    ctx.strokeStyle = ink; ctx.lineWidth = 1; rr(ctx, 12, h - 30, 58, 18, 9); ctx.stroke();
-    mono(ctx, 9, ink); ctx.fillText("没答对", 22, h - 26); resetLS(ctx);
-  } else {
-    const bg = hexMix(p.bg, DIM_BG, .86), ink = lockInk(p);
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .03);
-    ctx.strokeStyle = ink; ctx.globalAlpha = .28; ctx.lineWidth = 1; rr(ctx, .5, .5, w - 1, h - 1, 12); ctx.stroke(); ctx.globalAlpha = 1;
-    mono(ctx, 9, ink); ctx.fillText(`CASE ${pad(s.n, 3)}`, 12, 12); ctx.textAlign = "right"; ctx.fillText(`${pad(s.m)}.${pad(s.d)}`, w - 12, 12); ctx.textAlign = "left"; resetLS(ctx);
-    // 大号编号
-    ctx.fillStyle = ink; ctx.globalAlpha = .9; ctx.font = fNum(Math.min(64, h * .3)); ctx.save(); ctx.translate(10, 30); ctx.scale(.8, 1); ctx.fillText(pad(s.n), 0, 0); ctx.restore(); ctx.globalAlpha = 1;
-    // 打码的标题
-    const bars = Math.min(3, Math.ceil(s.title.length / 6));
-    ctx.fillStyle = ink; ctx.globalAlpha = .2;
-    for (let k = 0; k < bars; k++) { const bw = (w - 24) * (k === bars - 1 ? .55 : .92); rr(ctx, 12, h - 58 - (bars - 1 - k) * 16, bw, 10, 3); ctx.fill(); }
-    ctx.globalAlpha = 1;
-    glyph(ctx, s.tags[0], w - 24, h - 24, 11, ink, bg);
-    mono(ctx, 9, ink); ctx.globalAlpha = .8; ctx.fillText("? 答题解锁", 12, h - 24); ctx.globalAlpha = 1; resetLS(ctx);
+  if (st === "lit") return tileFace(w, h, s, p.bg, p.fg);
+  if (st === "miss") {
+    const c = tileFace(w, h, s, "#262323", "#8E8983"), ctx = c.getContext("2d");
+    ctx.fillStyle = "#262323"; ctx.fillRect(w - 64, h - 36, 56, 28);
+    small(ctx, 10, "#8E8983", 1); ctx.strokeStyle = "#8E8983"; ctx.lineWidth = 1; rr(ctx, w - 60, h - 32, 48, 18, 9); ctx.stroke(); ctx.fillText("没答对", w - 51, h - 29);
+    return c;
   }
+  const [c, ctx] = frosted(tileFace(w, h, s, p.bg, p.fg), w, h);
+  glow(ctx, w, h, p);
+  ctx.fillStyle = "rgba(10,9,9,.22)"; ctx.fillRect(0, 0, w, h);
+  const ink = lum(p.bg) > .5 ? "#141414" : "#F3EFE6";
+  small(ctx, 12, ink, .9); ctx.fillText(dateCN(s), 12, 12);
   return c;
 }
 function cardCoverTile(w, h) {
   const [c, ctx] = makeCanvas(w, h);
   const p = PAL[2];
   ctx.fillStyle = p.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
-  mono(ctx, 10, p.fg); ctx.globalAlpha = .75; ctx.fillText("ANNUAL PUZZLE", PAD, PAD); ctx.textAlign = "right"; ctx.fillText("2026", w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+  small(ctx, 12, p.fg); ctx.fillText("2026", PAD, PAD); ctx.globalAlpha = 1;
   const r = fit(ctx, DATA.group, w - PAD * 2, h * .42, fDisp, 66, 26, 1.08, CONDENSE, 3);
   ctx.fillStyle = p.fg; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, PAD, PAD + 26, r.size, 1.08, CONDENSE);
   const y0 = PAD + 26 + r.lines.length * r.size * 1.08 + 14;
   ctx.font = `500 15px ${SANS}`; ctx.fillStyle = p.fg; ctx.globalAlpha = .9;
   drawLines(ctx, wrap(ctx, "这一年的 55 个故事都贴在这颗地球上。转一转，点开任意一张，答对一道题，它就亮起来；答错也能看，只是不亮。", w - PAD * 2), PAD, y0, 15, 1.65); ctx.globalAlpha = 1;
+  // 进度只用一句话，在封面上；地球上亮起来的卡本身就是进度
   const lit = litCount();
-  ctx.font = fNum(58); ctx.save(); ctx.translate(PAD - 2, h - PAD - 52); ctx.scale(.8, 1); ctx.fillText(`${pad(lit)}`, 0, 0); ctx.restore();
-  mono(ctx, 10, p.fg); ctx.globalAlpha = .75; ctx.fillText(`/ 55 已点亮 · 看过 ${seenCount()}`, PAD + 62, h - PAD - 12); ctx.globalAlpha = 1; resetLS(ctx);
-  // 贴纸
+  if (lit) { small(ctx, 13, p.fg, .85); ctx.fillText(`已经点亮 ${lit} 张`, PAD, h - PAD - 30); ctx.globalAlpha = 1; }
   ctx.save(); ctx.font = `700 14px ${SANS}`; const t = "转一转，挑一张"; const tw = ctx.measureText(t).width + 24;
   ctx.translate(w - PAD - tw / 2, h - PAD - 22); ctx.rotate(-.1); ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
   ctx.fillStyle = "#fff"; rr(ctx, -tw / 2, -16, tw, 32, 8); ctx.fill(); ctx.shadowColor = "transparent"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2; ctx.stroke();
@@ -428,20 +319,19 @@ function cardEndTile(w, h) {
   const [c, ctx] = makeCanvas(w, h);
   const p = PAL[8], lit = litCount();
   ctx.fillStyle = p.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
-  mono(ctx, 10, p.fg); ctx.globalAlpha = .75; ctx.fillText("CLOSING", PAD, PAD); ctx.textAlign = "right"; ctx.fillText("2026.12", w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
-  const r = fit(ctx, DATA.poem, w - PAD * 2, h * .5, fDisp, 50, 22, 1.12, CONDENSE, 4);
-  ctx.fillStyle = p.fg; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, PAD, PAD + 26, r.size, 1.12, CONDENSE);
+  const r = fit(ctx, DATA.poem, w - PAD * 2, h * .52, fDisp, 50, 22, 1.12, CONDENSE, 4);
+  ctx.fillStyle = p.fg; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, PAD, PAD + 4, r.size, 1.12, CONDENSE);
   ctx.font = `500 15px ${SANS}`; ctx.globalAlpha = .9;
-  const line = lit === 55 ? "55 个全亮。这一年，你一个都没忘。" : seenCount() === 55 ? `看完了。亮了 ${lit} 个，剩下的，见面再说。` : `还有 ${55 - seenCount()} 个没打开。`;
+  const line = lit === 55 ? "55 张全亮。这一年，一个都没忘。" : seenCount() === 55 ? `看完了。亮了 ${lit} 张，剩下的，见面再说。` : `还有 ${55 - seenCount()} 张没打开。`;
   ctx.fillText(line, PAD, h - PAD - 64); ctx.globalAlpha = 1;
   const sw = (w - PAD * 2) / 4;
-  DATA.members.forEach((m, k) => { ctx.fillStyle = m.color; ctx.fillRect(PAD + k * sw, h - PAD - 36, sw, 36); mono(ctx, 9, "#141414"); ctx.fillText(m.name.toUpperCase(), PAD + k * sw + 8, h - PAD - 26); resetLS(ctx); });
+  DATA.members.forEach((m, k) => { ctx.fillStyle = m.color; ctx.fillRect(PAD + k * sw, h - PAD - 36, sw, 36); small(ctx, 11, "#141414", .85); ctx.fillText(m.name, PAD + k * sw + 8, h - PAD - 25); ctx.globalAlpha = 1; });
   return c;
 }
 
 // ---------- 地球的版式：55 张卡随机铺满整颗球（含两极和背面），固定种子，互不重叠 ----------
 let W = 375, H = 667, items = [];
-const TOP = 70, GAP = 18;
+const TOP = 16, GAP = 18;
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const v3 = { dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k] };
 // 卡片在球面上的朝向：e1 是卡片的「右」，e2 是卡片的「下」（屏幕 y 朝下），再加一点随机歪斜
@@ -614,7 +504,7 @@ function slerp(a, b, t) {
 // 让某张卡正对镜头、摆正：旋转矩阵的三行就是这张卡的 e1、e2、n
 const facing = it => [...it.e1, ...it.e2, ...it.n];
 const viewZ = it => Mx[6] * it.n[0] + Mx[7] * it.n[1] + Mx[8] * it.n[2];
-function sphereSize() { CY = (TOP + H - 66) / 2 + 4; }
+function sphereSize() { CY = H / 2; }
 // JS 里同一套投影：点击判定、经纬线都用它
 function projectWorld(p, lift = 1) {
   const q = mvec(Mx, p.map(x => x * R * lift)), s = zoom * F / (F + R - q[2]);
@@ -678,30 +568,17 @@ addEventListener("keydown", e => {
   if (k) { settleQ = null; focus = null; wx += k[0]; wy += k[1]; }
 });
 
-// ---------- 顶部胶囊 / 字条 ----------
-const nowT = document.getElementById("nowT"), run = document.getElementById("run"), cta = document.getElementById("cta"), countEl = document.getElementById("count");
-let nowLabel = "";
-function setNow(t) {
-  if (t === nowLabel) return; nowLabel = t;
-  if (STILL) { nowT.textContent = t; nowT.className = ""; return; }
-  nowT.classList.add("out");
-  setTimeout(() => { nowT.textContent = t; nowT.className = "in"; requestAnimationFrame(() => requestAnimationFrame(() => nowT.className = "")); }, STILL ? 0 : 220);
-}
-function setTicker(t) { const seg = `<span style="padding-right:2.4em">${t} ·</span>`; run.innerHTML = seg.repeat(4); }
-function setProgress(pop) { cta.textContent = `${litCount()}/55`; if (pop) { cta.classList.remove("pop"); void cta.offsetWidth; cta.classList.add("pop"); } }
-const WALL_TICK = "点开任意一张卡 · 答对点亮 · 答错也能看 · 只有亮的才算 · 干饭 · 麻将 · 唱K · 德州 · 出城";
-
 // ---------- 案例页 ----------
 const caseEl = document.getElementById("case"), cardsEl = document.getElementById("cards");
 let caseOn = null, caseBusy = false;
 // 案例页卡片之间的间距
 const G = 8;
-const AREA = () => ({ x: 10, y: TOP, w: W - 20, h: H - TOP - 66 });
+const AREA = () => ({ x: 10, y: TOP + 6, w: W - 20, h: H - TOP - 72 });
 // 题目卡的高度直接量真实 DOM：问题和选项换行数估不准
 function quizHeight(s, w) {
   const q = el("div", "quiz", { position: "absolute", left: "-9999px", top: "0", width: w + "px", visibility: "hidden" });
-  q.innerHTML = `<div class="lab"><span>Q</span></div><h3></h3>`; q.querySelector("h3").textContent = s.q;
-  s.opts.forEach(o => { const b = el("button"); b.innerHTML = "<i>A</i><span></span>"; b.querySelector("span").textContent = o.t; q.appendChild(b); });
+  q.innerHTML = "<h3></h3>"; q.querySelector("h3").textContent = s.q;
+  s.opts.forEach(o => { const b = el("button"); b.textContent = o.t; q.appendChild(b); });
   const r = el("div", "res"); r.textContent = "x"; q.appendChild(r);
   stage.appendChild(q); const h = q.offsetHeight; q.remove(); return h + 2;
 }
@@ -709,77 +586,65 @@ function el(tag, cls, css) { const e = document.createElement(tag); if (cls) e.c
 function cardBox(x, y2, w, h) { const d = el("div", "cd", { left: x + "px", top: y2 + "px", width: w + "px", height: h + "px" }); cardsEl.appendChild(d); return d; }
 function mount(d, canvas, hide) { canvas.style.width = "100%"; canvas.style.height = "100%"; if (hide) canvas.classList.add("hide"); d.appendChild(canvas); return canvas; }
 
-function buildCase(s) {
+function buildCase(s, revealed) {
   cardsEl.innerHTML = "";
   const A = AREA(), p = s.pal, st = stateOf(s), answered = st !== "locked";
-  const size = A.w < 340 ? 14 : 15;
-  const bm = bodyMetrics(A.w, s.text, size);
-  const footH = 34;
-  const mainH = answered ? bm.h + footH : Math.max(bm.h + footH, quizHeight(s, A.w));
-  let smallH = Math.max(96, Math.min(130, A.h * .2));
-  let heroH = A.h - mainH - smallH - G * 2;
-  if (heroH < 150) { smallH = 0; heroH = A.h - mainH - G; }
+  const size = A.w < 340 ? 15 : 16;
+  mctx.font = `400 ${size}px ${SANS}`;
+  const lines = wrap(mctx, s.text, A.w - PAD * 2);
+  const bodyH = PAD + lines.length * size * 1.7 + 14 + 18 + PAD;
+  const mainH = answered ? bodyH : Math.max(bodyH, quizHeight(s, A.w));
+  const heroH = Math.min(A.h - mainH - G, Math.round(A.w * 1.08));
+  A.y += Math.round((A.h - heroH - mainH - G) / 2);
   const people = s.people.length ? (s.people.length > 2 ? `${s.people[0]} +${s.people.length - 1}` : s.people.join(" & ")) : null;
-  const heroLit = (w, h) => cardHero(w, h, { pal: p, title: s.title, kicker: `CASE ${pad(s.n, 3)}`, kickerR: smallH ? s.tags[0] : `${pad(s.m)}.${pad(s.d)} · ${WEEK_EN[s.wd]}`, sticker: people });
-  const heroMiss = (w, h) => cardHero(w, h, { pal: { bg: "#262323", fg: "#8E8983" }, title: s.title, kicker: `CASE ${pad(s.n, 3)} · 没答对`, kickerR: `${pad(s.m)}.${pad(s.d)}`, sticker: null });
-  const heroLocked = (w, h) => cardHero(w, h, { pal: { bg: hexMix(p.bg, DIM_BG, .8), fg: lockInk(p) }, title: "▇▇▇▇ ▇▇▇", kicker: `CASE ${pad(s.n, 3)}`, kickerR: `${pad(s.m)}.${pad(s.d)} · ${WEEK_EN[s.wd]}`, sticker: "答对就揭晓" });
-  // 海报：先放锁着的版本，答完淡入结果版本
+  const heroLit = () => cardHero(A.w, heroH, { pal: p, title: s.title, kicker: dateCN(s), kickerR: "", sticker: people });
+  const heroMiss = () => cardHero(A.w, heroH, { pal: { bg: "#262323", fg: "#8E8983" }, title: s.title, kicker: `${dateCN(s)} · 没答对`, kickerR: "", sticker: people });
   const hero = cardBox(A.x, A.y, A.w, heroH);
-  if (!answered) mount(hero, heroLocked(A.w, heroH));
-  if (answered) mount(hero, (st === "lit" ? heroLit : heroMiss)(A.w, heroH));
-  // 日期 + 徽章
   const boxes = [hero];
-  if (smallH) {
-    const half = (A.w - G) / 2, ry = A.y + heroH + G;
-    const dB = cardBox(A.x, ry, half, smallH), bB = cardBox(A.x + half + G, ry, half, smallH);
-    mount(dB, cardDate(half, smallH, { bg: p.ac, ink: p.ac === "#141414" || p.ac === "#1F5F57" ? "#F3EFE6" : "#141414", top: `${MONTH_EN[s.m]} · ${s.y}`, big: `${pad(s.m)}.${pad(s.d)}`, bot: WEEK_EN[s.wd], botR: `${pad(s.n)}/55` }));
-    mount(bB, cardBadge(half, smallH, { bg: p.alt, disc: p.bg === "#ECEBE3" ? "#141414" : p.bg, ink: p.fg === "#141414" && p.bg === "#ECEBE3" ? "#ECEBE3" : p.fg, ringInk: p.altFg, tag: s.tags[0], ring: s.tags.join(" · ") + " · " + MONTH_EN[s.m] + " " + pad(s.d) }));
-    boxes.push(dB, bB);
-  }
-  // 正文 / 题目共用一个位置
-  const my = A.y + A.h - mainH;
-  const main = cardBox(A.x, my, A.w, mainH); boxes.push(main);
-  const bodyFor = res => {
-    const c = cardBody(A.w, mainH, { pal: p, label: `BRIEF · ${WEEK_CN[s.wd]}`, labelR: s.tags.map(t => "#" + t).join(" "), lines: bm.lines, size });
-    const ctx = c.getContext("2d");
-    mono(ctx, 10, p.altFg); ctx.globalAlpha = .6;
-    ctx.fillText(res, PAD, mainH - PAD - 10); ctx.globalAlpha = 1; resetLS(ctx);
+  const right = s.opts.find(o => o.ok).t;
+  // 正文卡：正文 + 最下面一行小字（标签，和这题答得怎样）
+  const bodyCanvas = () => {
+    const [c, ctx] = makeCanvas(A.w, mainH);
+    ctx.fillStyle = p.alt; ctx.fillRect(0, 0, A.w, mainH); grain(ctx, A.w, mainH, .035);
+    ctx.font = `400 ${size}px ${SANS}`; ctx.fillStyle = p.altFg; drawLines(ctx, lines, PAD, PAD, size, 1.7);
+    small(ctx, 12, p.altFg, .6);
+    ctx.fillText(`${s.tags.join(" · ")}　${stateOf(s) === "lit" ? "答对了，已点亮" : `正确答案：${right}`}`, PAD, mainH - PAD - 14); ctx.globalAlpha = 1;
     return c;
   };
-  const right = s.opts.find(o => o.ok).t;
-  const resText = st === "lit" ? `✓ 答对了 · 已点亮` : `✗ 正确答案：${right}`;
-  if (answered) mount(main, bodyFor(resText));
-  if (!answered) {
+  if (answered) {
+    mount(hero, (st === "lit" ? heroLit : heroMiss)());
+    mount(cardBox(A.x, A.y + heroH + G, A.w, mainH), bodyCanvas()); boxes.push(cardsEl.lastChild);
+  } else {
+    // 未揭晓：同一张海报隔着磨砂，只露出日期
+    const fc = mount(hero, heroLit()); fc.classList.add("frost");
+    const veil = el("div", "veil", { background: `radial-gradient(90% 70% at 20% 18%, ${p.ac}99, ${p.ac}00 70%), radial-gradient(80% 60% at 88% 92%, ${p.fg}44, ${p.fg}00 70%)`, mixBlendMode: "normal" }); veil.innerHTML = `<div class="d"></div><div class="h">答对，就揭晓</div>`; veil.querySelector(".d").textContent = dateCN(s);
+    hero.appendChild(veil);
+    const main = cardBox(A.x, A.y + heroH + G, A.w, mainH); boxes.push(main);
     const qz = el("div", "quiz", { position: "absolute", inset: "0", background: p.alt, color: p.altFg, "--ink": p.altFg, "--paper": p.alt });
-    qz.innerHTML = `<div class="lab"><span>QUESTION · CASE ${pad(s.n, 3)}</span><span>${s.tags.map(t => "#" + t).join(" ")}</span></div><h3></h3>`;
-    qz.querySelector("h3").textContent = s.q;
+    qz.innerHTML = `<h3></h3>`; qz.querySelector("h3").textContent = s.q;
     const res = el("div", "res");
-    s.opts.forEach((o, k) => {
-      const b = el("button"); b.innerHTML = `<i>${"ABCD"[k]}</i><span></span>`; b.querySelector("span").textContent = o.t;
+    s.opts.forEach(o => {
+      const b = el("button"); b.textContent = o.t;
       b.addEventListener("click", () => {
         if (answers[s.n] !== undefined) return;
         const ok = o.ok; answers[s.n] = ok ? 1 : 0; save();
         [...qz.querySelectorAll("button")].forEach((x, j) => { if (s.opts[j].ok) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); else x.classList.add("dim"); });
-        res.textContent = ok ? "✓ 答对了，这张卡点亮了" : `✗ 不对，是「${right}」`;
-        setProgress(ok);
+        res.textContent = ok ? "答对了，这张卡亮了" : `不对，是「${right}」`;
         refresh(it => it.kind !== "story" || it.s === s);
         if (ok) flashAt.set(s.n, performance.now() + 500);
-        // 停一下让人看清对错，再揭晓故事
-        // 停一下让人看清对错，再整版换成揭晓后的排版（题目卡比正文高，揭晓后海报和日期卡要重新分空间）
+        // 揭晓：磨砂褪掉（答错就褪成灰），停一会儿再把题目换成正文
+        setTimeout(() => { fc.classList.add(ok ? "clear" : "gray"); veil.classList.add("off"); }, STILL ? 0 : 500);
         setTimeout(() => {
           [...cardsEl.children].forEach(c => c.classList.add("leave"));
-          setTimeout(() => { if (caseOn === s) buildCase(s); }, STILL ? 0 : 320);
-        }, STILL ? 0 : 1100);
+          setTimeout(() => { if (caseOn === s) buildCase(s, true); }, STILL ? 0 : 380);
+        }, STILL ? 0 : 2600);
       });
       qz.appendChild(b);
     });
     qz.appendChild(res);
     main.appendChild(qz);
   }
-  // 依次浮现
   boxes.forEach((b, k) => setTimeout(() => b.classList.add("on"), STILL ? 0 : 60 + k * 120));
-  setNow(answered ? s.title : `CASE ${pad(s.n, 3)}`);
-  setTicker([...s.tags, `${s.date}`, WEEK_EN[s.wd], `CASE ${pad(s.n, 3)} / 055`].join(" · "));
 }
 function openCase(s, ox, oy) {
   cardsEl.style.setProperty("--ox", (ox ?? W / 2) + "px"); cardsEl.style.setProperty("--oy", (oy ?? H / 2) + "px");
@@ -792,7 +657,6 @@ function closeCase() {
   const it = items.find(i => i.s === caseOn);
   if (it) { focus = it; wx = wy = 0; }
   caseOn = null; caseEl.classList.remove("on"); stage.classList.remove("casing");
-  setTicker(WALL_TICK); nowLabel = "";
 }
 function nextCase(dir) {
   if (!caseOn || caseBusy) return;
@@ -809,20 +673,7 @@ caseEl.addEventListener("pointerdown", e => { if (e.target.closest("button")) re
 caseEl.addEventListener("pointerup", e => { if (cy0 === null) return; const d = e.clientY - cy0; cy0 = null; if (d < -50) nextCase(1); else if (d > 50) nextCase(-1); });
 caseEl.addEventListener("wheel", e => { e.preventDefault(); const now = performance.now(); if (now < (caseEl._lock || 0) || Math.abs(e.deltaY) < 14) return; caseEl._lock = now + 700; nextCase(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 
-// ---------- 线框地球：左下角小的 ----------
-function drawGlobe(c, t) {
-  const x = c.getContext("2d"), s = c.width, Rr = s * .44, cx = s / 2, cy = s / 2;
-  x.clearRect(0, 0, s, s); x.lineWidth = s / 120;
-  for (let k = 0; k < 12; k++) {
-    const lon = k / 12 * Math.PI + t; x.beginPath();
-    for (let j = 0; j <= 40; j++) { const lat = -Math.PI / 2 + j / 40 * Math.PI, px = Math.cos(lat) * Math.sin(lon), py = Math.sin(lat); j ? x.lineTo(cx + px * Rr, cy + py * Rr) : x.moveTo(cx + px * Rr, cy + py * Rr); }
-    x.strokeStyle = `rgba(243,239,230,${Math.cos(lon) > 0 ? .55 : .18})`; x.stroke();
-  }
-  for (let j = 1; j < 12; j++) { const lat = -Math.PI / 2 + j / 12 * Math.PI, yy = Math.sin(lat), r2 = Math.cos(lat) * Rr; x.beginPath(); x.moveTo(cx - r2, cy + yy * Rr); x.lineTo(cx + r2, cy + yy * Rr); x.strokeStyle = "rgba(243,239,230,.45)"; x.stroke(); }
-  x.beginPath(); x.arc(cx, cy, Rr, 0, 7); x.strokeStyle = "rgba(243,239,230,.5)"; x.stroke();
-  x.fillStyle = "#f3efe6"; x.font = `700 ${s * .26}px ${LATIN}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("26", cx, cy + 1);
-}
-const gSmall = document.getElementById("globe"), load = document.getElementById("load");
+const load = document.getElementById("load");
 
 // 大地球：球体、真正的经纬网（跟着地球一起转）和地平线的光晕，和卡片用同一套投影
 // 开场时经纬线按纬度分紫、绿、红三段（就是加载时那颗线框球），落卡以后慢慢褪成暗色
@@ -876,15 +727,9 @@ function dropOf(it, now) {
   return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2;
 }
 function startLanding(now) {
-  loading = false; intro = true; landStart = now; stage.classList.remove("loading"); load.classList.add("off");
+  loading = false; intro = true; landStart = now; load.classList.add("off");
   introFrom = quatOf(Mx); zoomFrom = zoom;
   for (const it of items) it.dropAt = now + INTRO_MS * .1 + Math.acos(Math.max(-1, Math.min(1, it.n[2]))) / Math.PI * 1300;
-}
-function focusLabel(it) {
-  if (!it) return "转动地球";
-  if (it.kind === "cover") return "封面";
-  if (it.kind === "end") return "片尾";
-  const s = it.s; return stateOf(s) === "locked" ? `${MONTH_CN[s.m]} · ${pad(s.m)}.${pad(s.d)}` : s.title;
 }
 function frame(now) {
   const calm = REDUCE || STILL;
@@ -915,7 +760,6 @@ function frame(now) {
     zoom += (zt - zoom) * (calm ? 1 : .08);
   }
   for (const it of items) { const ft = it === focus && !dragging && !intro && !loading ? 1 : 0; it.f = calm ? ft : (it.f || 0) + (ft - (it.f || 0)) * .12; }
-  if (!caseOn && !loading) { setNow(focusLabel(focus)); countEl.textContent = focus && focus.s ? `No.${pad(focus.s.n)}` : ""; }
   drawSphere(loading ? 1 : intro ? Math.max(0, 1 - (now - landStart) / INTRO_MS * 1.5) : 0);
   if (gl) {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -943,7 +787,6 @@ function frame(now) {
       gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
     }
   }
-  if (!STILL) drawGlobe(gSmall, now / 2600);
   requestAnimationFrame(frame);
 }
 function resize() {
@@ -964,14 +807,13 @@ if (gl) {
   zoom = REST_ZOOM();
   if (hashArgs.has("z")) zoom = +hashArgs.get("z");
   if (!STILL && fN === null && !view) {
-    loadZoom = 150 / (.745 * R); zoom = loadZoom; Mx = mmul(rotX(.35), rotY(-1.2)); loading = true; stage.classList.add("loading");
+    loadZoom = 150 / (.745 * R); zoom = loadZoom; Mx = mmul(rotX(.35), rotY(-1.2)); loading = true;
     const t0 = performance.now();
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
       for (const it of items) if (!it.tex) it.tex = toTex(drawItem(it));
       setTimeout(() => startLanding(performance.now()), Math.max(0, 1300 - (performance.now() - t0)));
     });
-  } else { load.style.transition = "none"; load.classList.add("off"); stage.classList.remove("loading"); }
-  setProgress(false); setTicker(WALL_TICK); drawGlobe(gSmall, .4);
+  } else { load.style.transition = "none"; load.classList.add("off"); }
   const c0 = +(hashArgs.get("case") || 0);
   if (c0 >= 1 && c0 <= 55) openCase(stories[c0 - 1]);
   requestAnimationFrame(frame);
