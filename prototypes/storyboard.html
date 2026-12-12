@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>四季分镜 · 交互简版</title>
-<meta name="claude:search" content="A rough clickable storyboard of a friend group's year-in-review, told in four seasons across seventeen full screens. Swipe up to move on; each season opens with its own transition of growing grass, blooming flowers, a gust of leaves or a snow whiteout, and each screen has a small tap or drag. Scene elements are dashed placeholder boxes, like a wireframe prototype.">
+<meta name="claude:search" content="A rough clickable storyboard of a friend group's year-in-review, told in four seasons across seventeen full screens. Swipe up to move on; each season opens with its own transition of growing grass, blooming flowers, a gust of leaves or a snow whiteout, and each screen plays its own small moment by itself, with taps as an optional extra. Scene elements are dashed placeholder boxes, like a wireframe prototype.">
 <style>
 :root{--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;--serif:"Songti SC","STSong","Noto Serif SC",serif}
 *{box-sizing:border-box;min-width:0}
@@ -112,7 +112,7 @@ wrap.innerHTML = S.map((x, i) => `<section class="screen" data-i="${i}">
     ${x.stairs ? `<div class="stairs">${x.stairs.map((n, k) => `<div class="step" data-k="${k}" style="left:${k * 14}%;top:${k * 22}%">${esc(n)}</div>`).join("")}</div>` : ""}
     ${x.seats ? `<div class="seats">${x.seats.map((n) => `<div class="seat" data-n="${esc(n)}">${esc(n)} 的座位</div>`).join("")}</div>` : ""}
   </div>
-  ${x.cue ? `<div class="cue">${esc(x.cue)}</div>` : ""}
+  ${x.cue ? `<div class="cue">也可以自己玩：${esc(x.cue)}</div>` : ""}
   <div class="up">${i < S.length - 1 ? "↑ 上滑下一屏" : "↓ 下滑往回看"}</div>
 </section>`).join("");
 bar.innerHTML = S.map(() => "<i></i>").join("");
@@ -221,6 +221,19 @@ function act(i, x, y, target) {
   if (sc.close && !sc.seats) el.classList.add("closed");
 }
 
+/* ---------- 自动播放：进到这一屏，这一屏的小动作自己演一遍；点一点是额外的 ---------- */
+function autoplay(i) {
+  const st = state[i]; if (st.played) return; st.played = true;
+  const sc = S[i], el = els[i], steps = [];
+  const n = sc.road ? sc.road.length - 1 : sc.stairs ? sc.stairs.length : sc.act === "flower" ? 4 : sc.act === "sprout" ? 3 : ["leaves", "rain", "shutter"].includes(sc.act) ? 1 : 0;
+  if (sc.frost) steps.push(() => { const c = el.querySelector(".frost"); if (c) { c.style.transition = "opacity 2.4s"; c.style.opacity = "0"; c.style.pointerEvents = "none"; } });
+  el.querySelectorAll(".prop").forEach((p) => steps.push(() => p.classList.add("lit")));
+  for (let k = 0; k < n; k++) steps.push(() => act(i, R(W * .12, W * .88), H * .6, el));
+  el.querySelectorAll(".seat").forEach((s) => steps.push(() => act(i, 0, 0, s)));
+  steps.push(() => el.classList.add("closed"));
+  steps.forEach((f, k) => setTimeout(() => { if (cur === i) f(); }, k * 650));
+}
+
 /* ---------- 冬 1：窗上的霜，擦开才看得到小字 ---------- */
 function frost(el) {
   const c = el.querySelector(".frost"); if (!c || c.dataset.ready) return; c.dataset.ready = 1;
@@ -247,6 +260,8 @@ function go(i) {
   app.style.background = look.bg; app.style.color = look.fg;
   if (sc.s !== season) enterSeason(sc.s);
   if (sc.frost) setTimeout(() => frost(els[i]), 50);
+  // 换季的屏等大转场放完再演，其他屏进来就演
+  setTimeout(() => autoplay(i), introAt >= 0 ? 1500 : 550);
 }
 let y0 = null, x0 = 0, moved = 0;
 app.addEventListener("pointerdown", (e) => { y0 = e.clientY; x0 = e.clientX; moved = 0; });
