@@ -294,14 +294,14 @@ function drawFrost(T, winA, gx0, gy0, gw, gh, ws, wcx, wcy) {
   const iw = frostImg.naturalWidth || 1, ih = frostImg.naturalHeight || 1, k = Math.max(bw / iw, bh / ih);
   fx2.drawImage(frostImg, (bw - iw * k) / 2, (bh - ih * k) / 2, iw * k, ih * k);
   fx2.fillStyle = "rgba(190,205,230,.1)"; fx2.fillRect(0, 0, bw, bh);
-  // 从边角往里爬一点点：椭圆形的遮罩只收到一半，中间始终是清楚的
+  // 霜从左下角先结，沿着窗底往右、往上爬一点，越远越淡；上半块玻璃一直是干净的
   const grow = io(prog(T, .4, 2.4));
   fx2.globalCompositeOperation = "destination-in";
-  fx2.save(); fx2.translate(bw / 2, bh / 2); fx2.scale(1, bh / bw);
-  const maxR = bw * .78, rIn = mix(maxR * 1.05, maxR * .5, grow), feather = maxR * .3;
-  const m = fx2.createRadialGradient(0, 0, Math.max(0, rIn), 0, 0, rIn + feather);
-  m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(1, "rgba(0,0,0,1)");
-  fx2.fillStyle = m; fx2.fillRect(-bw, -bw * 2, bw * 2, bw * 4); fx2.restore();
+  fx2.save(); fx2.translate(bw * .08, bh * 1.04); fx2.scale(1.35, 1);
+  const fr = mix(bw * .05, bw * .62, grow), feather = bw * .38;
+  const m = fx2.createRadialGradient(0, 0, 0, 0, 0, fr + feather);
+  m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(fr / (fr + feather), "rgba(0,0,0,.85)"); m.addColorStop(1, "rgba(0,0,0,0)");
+  fx2.fillStyle = m; fx2.fillRect(-bw, -bh * 2, bw * 3, bh * 3); fx2.restore();
   g.save(); g.globalAlpha = .85 * winA; g.globalCompositeOperation = "screen"; g.drawImage(fc, gx0, gy0, gw, gh); g.restore();
   // 窗台上的蜡烛，火苗一晃一晃
   const [cx, cy] = S.win.candle, px = (cx * W - wcx * W) * ws + wcx * W, py = (cy * H - wcy * H) * ws + wcy * H;
