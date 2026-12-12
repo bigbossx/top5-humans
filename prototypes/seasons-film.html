@@ -90,9 +90,9 @@ const SEASONS = [
     // 蝴蝶：停的位置和飞行路线都按原图的比例写；t 是起飞到飞出画面的时间
     // 蝴蝶：perch 是停在花上的位置（原图比例），span 是翅展占原图宽的比例；
     // frames 是图集里每帧的 [x, y, 宽, 高, 中心相对停靠点的偏移 x, y]（偏移按原视频像素）
-    fly: { perch: [.262, .69], span: .22, take: 1.7, fps: 25, cycle: [11, 12, 13, 14], end: 6.4,
+    fly: { perch: [.262, .69], span: .22, take: 2.3, fps: 25, cycle: [7, 8, 9, 10], end: 6.8,
       path: [[.3, .5], [.42, .45], [.58, .39], [.74, .31], [.94, .2], [1.15, .1]],
-      sheet: [2048, 596], z: .45, frames: [[0,0,356,187,-6.5,-24.2],[358,0,361,184,-12.5,-29.7],[721,0,360,185,-18.5,-40.7],[1083,0,360,186,-29,-47.7],[1445,0,361,189,-39,-45.7],[0,191,345,196,-79.5,-24.7],[347,191,362,202,-45,10.3],[711,191,358,211,-39.5,39.3],[711,191,358,211,-39.5,39.3],[711,191,358,211,-39.5,39.3],[1071,191,318,228,-30.5,62.8],[1391,191,80,110,-53.5,-125.7],[1473,191,387,194,-7.5,-31.7],[1862,191,94,229,-21,-46.2],[0,422,407,174,-43.5,-84.7]] },
+      sheet: [2600, 1470], z: 1, frames: [[0,0,803,420,-39,-45.7],[805,0,766,436,-79.5,-24.7],[1573,0,805,450,-45,10.3],[0,452,796,468,-39.5,39.3],[0,452,796,468,-39.5,39.3],[0,452,796,468,-39.5,39.3],[798,452,706,507,-30.5,62.8],[1506,452,178,244,-53.5,-125.7],[1686,452,860,430,-7.5,-31.7],[0,961,209,509,-21,-46.2],[211,961,904,386,-43.5,-84.7]] },
     ink: "#0f2c47", glow: "rgba(235,246,255,.8)", kick: "夏 · 6 – 8 月", title: ["六月，", "换了工作，没换搭子"], small: "6.01 V 酱拿下 offer，七个烧烤，就在春天那家。" },
   { key: "autumn", name: "秋", plate: "assets/autumn.jpg",
     cam: { from: [2.2, 62, 6], to: [1, 50, 58], t: [.5, 5.2] }, blur: [1.5, .5, 3],
@@ -178,8 +178,9 @@ function draw(T) {
   cam.style.transformOrigin = `${ox}% ${oy}%`; cam.style.transform = `scale(${s.toFixed(4)})`;
   const light = ioSine(prog(T, S.light[0], S.light[1]));
   const grade = `brightness(${mix(S.bright[0], S.bright[1], light).toFixed(3)}) saturate(${mix(S.sat[0], S.sat[1], out(light)).toFixed(3)})`;
-  plate.style.filter = `blur(${mix(S.blur[0], 0, out(prog(T, S.blur[1], S.blur[2]))).toFixed(2)}px) ${grade}`;
-  if (S.fly) drawFly(T, grade); else bfly.style.display = "none";
+  const pb = mix(S.blur[0], 0, out(prog(T, S.blur[1], S.blur[2])));
+  plate.style.filter = `blur(${pb.toFixed(2)}px) ${grade}`;
+  if (S.fly) drawFly(T, grade, pb); else bfly.style.display = "none";
   night.style.opacity = (1 - light).toFixed(3);
   warm.style.opacity = (Math.sin(prog(T, S.light[0] + 1.5, S.light[1] + 2) * Math.PI) * .9).toFixed(3);
   haze.style.opacity = (S.haze * (1 - out(prog(T, .2, 2.6)))).toFixed(3);
@@ -298,7 +299,7 @@ function along(pts, p) {
   const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
   return [0, 1].map((k) => .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u));
 }
-function drawFly(T, grade) {
+function drawFly(T, grade, pb) {
   const F = S.fly, iw = plate.naturalWidth || 864, ih = plate.naturalHeight || 1536;
   if (T >= F.end) { bfly.style.display = "none"; return; }
   // 原图按 cover 铺满：原图像素 → 屏幕像素是 k；原视频像素 → 原图像素是 vz
@@ -327,7 +328,7 @@ function drawFly(T, grade) {
   bfly.style.backgroundPosition = `${(-fr[0] * m).toFixed(1)}px ${(-fr[1] * m).toFixed(1)}px`;
   bfly.style.transform = `translate(${(offx + cx * k).toFixed(1)}px,${(offy + cy * k).toFixed(1)}px) translate(-50%,-50%)`;
   // 阴天拍的素材放进晴天的花田：提一点亮度和反差
-  bfly.style.filter = `${grade} brightness(1.08) contrast(1.06) blur(${blur.toFixed(2)}px)`;
+  bfly.style.filter = `${grade} brightness(1.08) contrast(1.06) blur(${Math.max(blur, pb * .9).toFixed(2)}px)`;
 }
 function drawFrost(T, winA, gx0, gy0, gw, gh, ws, wcx, wcy) {
   const [x0, y0, x1, y1] = S.win.glass, bw = (x1 - x0) * W, bh = (y1 - y0) * H;
