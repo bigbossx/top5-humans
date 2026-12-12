@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>四季转场 · 一镜到底</title>
-<meta name="claude:search" content="Four cinematic season transitions for a year-in-review, each a single continuous camera move over one photoreal scene: dawn rising out of a spring meadow, a summer flower field bursting into colour, a camera tilting down from a glowing autumn ginkgo canopy as leaves fall, and a candlelit window frosting over at the edges as the camera pushes through the glass onto a snowy street at blue hour. Plays in sequence with season buttons, letterbox bars and film grain, like a film title sequence.">
+<meta name="claude:search" content="Four cinematic season transitions for a year-in-review, each a single continuous camera move over one photoreal scene: dawn rising out of a spring meadow, a summer flower field bursting into colour, a camera tilting down from a glowing autumn ginkgo canopy as leaves fall, and a candlelit window frosting over at the bottom while the camera pushes gently toward the glass until the snowy street outside fills the frame. Plays in sequence with season buttons, letterbox bars and film grain, like a film title sequence.">
 <style>
 :root{--serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif}
 *{box-sizing:border-box}
@@ -91,10 +91,10 @@ const SEASONS = [
     sun: [.92, .17], sunT: [1, 4.6], beam: 2.2, beamT: [2.4, 5.4], fx: "autumn",
     beamA: .07, scrim: "linear-gradient(180deg,rgba(40,20,4,.66),rgba(40,20,4,.38) 55%,rgba(40,20,4,0))",
     ink: "#fff6e4", glow: "rgba(30,14,2,.55)", kick: "秋 · 9 – 11 月", title: ["秋天，", "说走就走"], small: "9.13 两位女士从济州岛回来，V 酱踩着拖鞋、举着牌子来接机。" },
-  { key: "winter", name: "冬", plate: "assets/winter.jpg",
-    cam: { from: [1, 50, 52], to: [1.08, 50, 56], t: [2.4, 9.5] }, blur: [3, 2.6, 4.2],
-    bright: [.92, 1.04], sat: [.85, 1.05], light: [1.2, 3.6], open: 4.4, show: 4.8,
-    night: "linear-gradient(180deg,#5d6f8f,#43526e)", warm: "radial-gradient(60% 40% at 18% 62%,rgba(255,190,110,.9),rgba(255,170,90,0) 70%)", haze: 0,
+  { key: "winter", name: "冬", plate: "assets/winter-window.jpg",
+    cam: { from: [1, 51.7, 44.8], to: [1.6, 51.7, 44.8], t: [1, 5.8] }, blur: [0, 0, .1],
+    bright: [1, 1.02], sat: [1, 1.03], light: [0, .1], open: 5.2, show: 5.6,
+    night: "none", warm: "none", haze: 0,
     sun: null, fx: "winter",
     // 先在屋里看窗：玻璃的位置（占画面的比例），霜结在这块玻璃上
     win: { glass: [.166, .122, .868, .775], candle: [.22, .86] },
@@ -161,7 +161,7 @@ function load(i) {
   [...document.querySelectorAll(".ctrl .s")].forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
 }
 function draw(T) {
-  const c = S.cam, k = io(prog(T, c.t[0], c.t[1]));
+  const c = S.cam, k = (S.win ? ioSine : io)(prog(T, c.t[0], c.t[1]));
   const s = mix(c.from[0], c.to[0], k) + (S.key === "winter" ? 0 : .04 * (1 - prog(T, c.t[1], c.t[1] + 4)));
   const ox = mix(c.from[1], c.to[1], k), oy = mix(c.from[2], c.to[2], k);
   cam.style.transformOrigin = `${ox}% ${oy}%`; cam.style.transform = `scale(${s.toFixed(4)})`;
@@ -178,22 +178,15 @@ function draw(T) {
     const m = `radial-gradient(circle at 50% 55%, transparent ${r.toFixed(1)}%, #000 ${(r + 22).toFixed(1)}%)`;
     frost.style.webkitMaskImage = m; frost.style.maskImage = m;
   } else frost.style.opacity = "0";
-  // 冬天：先在屋里看窗——玻璃边上微微结霜，同时镜头往前推，穿过玻璃到窗外
+  // 冬天：从屋里看窗，玻璃窗底微微结霜，镜头朝玻璃中心推，窗框自然出画，就到了窗外
+  // 全程一张图，霜和雪的位置跟着镜头的放大一起算
   let winA = 0, gx0 = 0, gy0 = 0, gw = 0, gh = 0, ws = 1, wcx = 0, wcy = 0;
+  win.style.opacity = "0"; cam.style.opacity = "1";
   if (S.win) {
     const [x0, y0, x1, y1] = S.win.glass;
-    wcx = (x0 + x1) / 2; wcy = (y0 + y1) / 2;
-    // 只微微推近：推到玻璃刚好占满屏幕就停，同时淡出、透出窗外
-    ws = mix(1, 1.45, ioSine(prog(T, 1, 3.6)));
-    winA = 1 - ioSine(prog(T, 2.4, 3.6));
-    win.style.opacity = winA.toFixed(3);
-    win.style.transformOrigin = `${wcx * 100}% ${wcy * 100}%`; win.style.transform = `scale(${ws.toFixed(4)})`;
-    // 窗外那张先在下面铺好，只让窗户这一层淡出，交接时画面不会暗一下
-    cam.style.opacity = prog(T, 1.6, 2.2).toFixed(3);
-    // 交叠的那一下两张都带一点虚，接缝看不出来
-    win.style.filter = `blur(${(3 * prog(T, 2.2, 3.4)).toFixed(2)}px)`;
+    winA = 1 - .45 * prog(T, 3, 6); ws = s; wcx = ox / 100; wcy = oy / 100; // 推近时霜淡下去一些，画面留给窗外
     gx0 = (x0 * W - wcx * W) * ws + wcx * W; gy0 = (y0 * H - wcy * H) * ws + wcy * H; gw = (x1 - x0) * W * ws; gh = (y1 - y0) * H * ws;
-  } else { win.style.opacity = "0"; cam.style.opacity = "1"; }
+  }
 
   g.clearRect(0, 0, W, H);
   g.fillStyle = `rgba(0,0,0,${(1 - fade).toFixed(3)})`; g.fillRect(0, 0, W, H);
