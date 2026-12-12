@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>闺闺拯救世界！2026 · 四季完整版</title>
+<meta name="claude:search" content="A complete vertical year-in-review film for a friend group, told in four seasons: an opening title, then each season opens with one continuous cinematic camera move over a photoreal scene (spring meadow at dawn, a summer flower field with a perched monarch butterfly, a glowing autumn ginkgo path, a candlelit frosted window onto a snowy street), followed by that season's story screens, each a new camera framing of the same scene with narrative lines, small moments like a road-trip route, a farewell photo flash, a typhoon, fireworks and four seats filling up, and a closing line. Swipe up to move on.">
+<style>
+:root{--serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#stage{position:fixed;inset:0;max-width:480px;margin:0 auto;overflow:hidden;background:#000;touch-action:none;font-family:var(--sans)}
+#shot{position:absolute;inset:0;transition:opacity .7s ease;color:var(--ink)}
+#cam{position:absolute;inset:0;will-change:transform}
+#plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:filter}
+.tint{position:absolute;inset:0;pointer-events:none;opacity:0}
+#night,#mood{mix-blend-mode:multiply}
+#mood{background:#1d2a4a}
+#warm{mix-blend-mode:soft-light}
+#haze{background:#fffaf0;mix-blend-mode:screen}
+/* 夏天的蝴蝶：绿幕素材里停着的帝王斑蝶（Pixabay 视频 119339，Pixabay Content License），去绿后拼成图集按帧切换；放在镜头里，跟着镜头一起动 */
+#perch{position:absolute;left:0;top:0;display:none;background:url(assets/monarch-perch.webp) no-repeat;will-change:transform,filter,background-position}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bar{position:absolute;left:0;right:0;height:9vh;background:#000;z-index:3;transition:transform 1.6s cubic-bezier(.65,0,.35,1)}
+.bar.top{top:0}.bar.bot{bottom:0}
+.open .bar.top{transform:translateY(-100%)}.open .bar.bot{transform:translateY(100%)}
+
+/* 上面的故事文字：一句大字 + 一两句小字 */
+.copy{position:absolute;left:26px;right:26px;top:calc(46px + env(safe-area-inset-top));z-index:2;transition:opacity .4s}
+.copy.out{opacity:0}
+.copy::before{content:"";position:absolute;z-index:-1;left:-26px;right:-26px;top:calc(-46px - env(safe-area-inset-top));height:min(430px,64vh);background:var(--scrim,none);opacity:0;transition:opacity 1.4s}
+.copy.show::before{opacity:1}
+.kick{font-size:12px;letter-spacing:.3em;opacity:0;transform:translateY(6px);transition:opacity 1.2s .1s,transform 1.2s .1s}
+h1{margin:12px 0 0;font-family:var(--serif);font-weight:700;font-size:25px;line-height:1.42;letter-spacing:.02em;text-shadow:0 1px 16px var(--glow)}
+.ln{display:block;overflow:hidden;padding-bottom:2px}
+.ln>span{display:block;transform:translateY(105%);filter:blur(8px);opacity:0;transition:transform 1.3s cubic-bezier(.16,.84,.24,1),filter 1.3s ease,opacity 1s ease}
+.small{margin:14px 0 0;font-size:14.5px;line-height:1.78;opacity:0;transform:translateY(8px);transition:opacity 1.2s .9s,transform 1.2s .9s;text-shadow:0 1px 10px var(--glow)}
+.show .kick{opacity:.8;transform:none}
+.show .small{opacity:.92;transform:none}
+.show .ln>span{transform:none;filter:none;opacity:1}
+.show .ln:nth-child(2)>span{transition-delay:.16s}
+.show .ln:nth-child(3)>span{transition-delay:.32s}
+.reset,.reset *,.reset::before{transition:none!important}
+
+/* 换季时的章节字卡 */
+#chap{position:absolute;left:0;right:0;top:34%;z-index:2;text-align:center;pointer-events:none;opacity:0;filter:blur(10px);transform:scale(1.04);transition:opacity 1.2s,filter 1.2s,transform 2.6s ease-out}
+#chap::before{content:"";position:absolute;z-index:-1;left:-10%;right:-10%;top:-60px;bottom:-60px;background:radial-gradient(closest-side,var(--glow),transparent);opacity:.85}
+#chap.on{opacity:1;filter:none;transform:none}
+#chap .ch{font-family:var(--serif);font-size:86px;line-height:1;font-weight:700;text-shadow:0 2px 30px var(--glow)}
+#chap .mon{margin-top:16px;font-size:12px;letter-spacing:.5em;padding-left:.5em;opacity:.85}
+#chap .sub{margin-top:14px;font-family:var(--serif);font-size:16px;letter-spacing:.06em;text-shadow:0 1px 12px var(--glow)}
+
+/* 下半屏：每屏自己的小场面（路线、台阶、时间线、座位、收尾一句） */
+#floor{position:absolute;left:0;right:0;bottom:0;height:50%;z-index:1;background:var(--floor,none);opacity:0;transition:opacity 1.4s;pointer-events:none}
+#floor.on{opacity:1}
+#extra{position:absolute;left:28px;right:28px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:2;transition:opacity .4s}
+#extra.out{opacity:0}
+#extra.up{bottom:calc(150px + env(safe-area-inset-bottom))}
+#extra .it{opacity:0;transform:translateY(10px);transition:opacity .9s,transform .9s cubic-bezier(.2,.8,.2,1);text-shadow:0 1px 10px var(--glow)}
+#extra .it.on{opacity:1;transform:none}
+.stairs .it{display:flex;align-items:baseline;gap:10px;padding:7px 0 7px 2px;border-bottom:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.stairs .it b{font-family:var(--serif);font-size:17px;font-weight:700}
+.stairs .it i{font-style:normal;font-size:12px;opacity:.75}
+.tl .it{display:flex;gap:14px;align-items:baseline;padding:6px 0}
+.tl .it span{font-size:11px;letter-spacing:.3em;opacity:.7;flex:none;width:3.6em}
+.tl .it b{font-family:var(--serif);font-size:18px;font-weight:700}
+.seats{display:flex;justify-content:space-between}
+.seats .it{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;letter-spacing:.06em;transform:translateY(14px) scale(.9)}
+.seats .it i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent),0 0 18px var(--c)}
+#close{position:absolute;left:24px;right:24px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:2;text-align:center;font-family:var(--serif);font-size:18px;text-wrap:balance;line-height:1.5;opacity:0;transform:translateY(8px);transition:opacity 1.4s,transform 1.4s;text-shadow:0 1px 14px var(--glow)}
+#close.on{opacity:1;transform:none}
+#close .num{font-size:34px;padding:0 4px;font-weight:700}
+
+/* 夏 3 的合影：闪一下，定格成一张相片 */
+#flash{position:absolute;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none}
+#polaroid{position:absolute;inset:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));z-index:3;border:9px solid #f6f3ec;border-bottom-width:58px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 0 40px rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .2s}
+#polaroid.on{opacity:1}
+#polaroid p{position:absolute;left:4px;right:4px;bottom:-44px;margin:0;display:flex;align-items:center;gap:7px;font-family:var(--serif);font-size:15px;color:#3a3a3a;letter-spacing:.08em}
+#polaroid p i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+#polaroid p span{margin-left:auto;font-size:12px;color:#888}
+
+/* 开场和收尾 */
+#open,#endc{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 30px;color:#f3ead8;pointer-events:none}
+#open{background:radial-gradient(120% 80% at 50% 40%,#1b1712,#050505 70%);transition:opacity .9s}
+#open:not(.on){opacity:0}
+#endc{z-index:2;background:radial-gradient(90% 60% at 50% 42%,rgba(8,12,24,.62),rgba(8,12,24,0))}
+#open .k,#endc .k{font-size:12px;letter-spacing:.5em;padding-left:.5em;opacity:0;transition:opacity 1.4s .2s}
+#open h2,#endc h2{margin:18px 0 0;font-family:var(--serif);font-size:34px;line-height:1.4;font-weight:700;opacity:0;filter:blur(10px);transition:opacity 1.6s .5s,filter 1.6s .5s}
+#endc h2{font-size:28px}
+#open p,#endc p{margin:20px 0 0;font-size:15px;line-height:1.8;opacity:0;transition:opacity 1.4s 1.4s}
+#open p b{font-family:var(--serif);font-size:30px;padding:0 4px}
+#endc p{font-size:13px;opacity:0}
+#open.on .k,#endc.on .k{opacity:.7}
+#open.on h2,#endc.on h2{opacity:1;filter:none}
+#open.on p,#endc.on p{opacity:.85}
+#endc:not(.on){opacity:0}
+#endc{transition:opacity 1.2s}
+
+#bar{position:absolute;z-index:8;top:calc(8px + env(safe-area-inset-top));left:14px;right:14px;display:flex;gap:3px;color:#f3ead8;transition:color .8s}
+#bar i{flex:1;height:2px;border-radius:2px;background:currentColor;opacity:.22;transition:opacity .4s}
+#bar i.on{opacity:.8}
+#hint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;text-align:center;font-size:11px;letter-spacing:.35em;padding-left:.35em;opacity:0;transition:opacity 1s;text-shadow:0 1px 8px var(--glow)}
+#hint.on{opacity:.62}
+#hint::before{content:"";display:block;width:9px;height:9px;margin:0 auto 6px;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
+#open .hint{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));left:0;right:0;font-size:11px;letter-spacing:.35em;opacity:0;transition:opacity 1s 2.6s}
+#open.on .hint{opacity:.55}
+#open .hint::before{content:"";display:block;width:9px;height:9px;margin:0 auto 6px;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(45deg)}}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.5);font:12px var(--sans);letter-spacing:.3em;z-index:9;background:#000}
+@media (prefers-reduced-motion:reduce){.kick,.small,.ln>span,.bar,#shot,#chap,#extra .it,#close{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="shot">
+    <div id="cam">
+      <img id="plate" alt="">
+      <div id="perch"></div>
+      <div class="tint" id="night"></div>
+      <div class="tint" id="warm"></div>
+      <div class="tint" id="haze"></div>
+    </div>
+    <div class="tint" id="mood"></div>
+    <canvas id="fx"></canvas>
+    <div id="floor"></div>
+    <div id="chap"><div class="ch"></div><div class="mon"></div><div class="sub"></div></div>
+    <div class="copy" id="copy"><div class="kick" id="kick"></div><h1 id="title"></h1><p class="small" id="small"></p></div>
+    <div id="extra"></div>
+    <div id="close"></div>
+    <div id="endc"><div class="k">2026</div><h2>上班是为了生活，<br>下班是为了我们。</h2><p>闺闺拯救世界！· 后面接年度颁奖和每个人的称号</p></div>
+    <div id="hint">上滑</div>
+    <div id="polaroid"><p></p></div>
+    <div id="flash"></div>
+  </div>
+  <div class="bar top"></div><div class="bar bot"></div>
+  <div id="open"><div class="k">2026</div><h2>闺闺拯救世界！</h2><p>这一年，我们见了<b id="n64">0</b>次面。</p><div class="hint">上滑，从春天开始</div></div>
+  <div id="bar"></div>
+  <div class="load" id="load">LOADING</div>
+</div>
+<script>
+{
+/*
+ * 四季完整版：开场 → 每季先用一个镜头拍到底的大转场进场，落下章节字卡，
+ * 再在同一张画面里换机位讲这一季的故事（同一个地方、同一束光，只是镜头挪到别处、天色变一变）→ 收尾。
+ * 每屏自己把小场面演一遍，不用点；上滑翻页。
+ * 镜头参数：转场里 [s, ox, oy] 是放大倍数和 transform-origin（百分比）；故事屏里 cam: [s, cx, cy] 是放大倍数和画面中心对准原图的位置（百分比）。
+ */
+const SEASONS = [
+  { key: "spring", plate: "assets/spring-meadow.jpg",
+    cam: { from: [2.3, 42, 96], to: [1, 55, 45], t: [.6, 4.8] }, blur: [2.5, .6, 3.6],
+    bright: [.78, 1.02], sat: [.7, 1.05], light: [.4, 5],
+    night: "linear-gradient(180deg,#2b3d78,#33478a 55%,#1f2d5c)", warm: "radial-gradient(70% 45% at 88% 26%,rgba(255,196,120,.9),rgba(255,170,90,0) 70%)", haze: 0,
+    sun: [.91, .27], sunT: [1.4, 5.2], beam: 2.05, beamT: [2.8, 5.6], fx: "spring",
+    ink: "#1c3020", glow: "rgba(255,250,236,.75)",
+    scrim: "linear-gradient(180deg,rgba(252,249,238,.6),rgba(252,249,238,.32) 60%,rgba(252,249,238,0))",
+    floor: "linear-gradient(0deg,rgba(250,247,234,.86),rgba(250,247,234,.55) 50%,rgba(250,247,234,0))",
+    chap: ["春", "四月 — 五月", "故事从一脚油门，和一锅牛腩开始"] },
+  { key: "summer", plate: "assets/summer.jpg",
+    cam: { from: [2.6, 20, 74], to: [1, 45, 45], t: [.4, 4.6] }, blur: [4, .3, 3.2],
+    bright: [1.12, 1.03], sat: [.3, 1.14], light: [.6, 3.8],
+    night: "linear-gradient(180deg,#b9c3c9,#c9c2b4)", warm: "radial-gradient(75% 50% at 8% 4%,rgba(255,236,170,.95),rgba(255,220,140,0) 70%)", haze: .75,
+    sun: [.07, .04], sunT: [1.2, 4.4], beam: .95, beamT: [2.2, 5], fx: "summer",
+    // 全程停在波斯菊花心上（foot 是脚落的位置，原图比例），翅膀开合一会儿、歇一会儿；镜头怎么动它都跟着花
+    perch: { foot: [.226, .732], z: .33, fps: 10, rest: [.6, .9], w: 638, h: 427, sheet: [3840, 1287], anchor: [319.1, 414.0], rects: [[0,0],[640,0],[1280,0],[1920,0],[2560,0],[3200,0],[0,429],[640,429],[1280,429],[1920,429],[2560,429],[3200,429],[0,858],[640,858],[1280,858]] },
+    ink: "#0f2c47", glow: "rgba(240,248,255,.82)",
+    scrim: "linear-gradient(180deg,rgba(240,247,255,.5),rgba(240,247,255,.26) 60%,rgba(240,247,255,0))",
+    floor: "linear-gradient(0deg,rgba(244,249,255,.86),rgba(244,249,255,.5) 50%,rgba(244,249,255,0))",
+    chap: ["夏", "六月 — 八月", "一年里见面最密的一季"] },
+  { key: "autumn", plate: "assets/autumn.jpg",
+    cam: { from: [2.2, 62, 6], to: [1, 50, 58], t: [.5, 5.2] }, blur: [1.5, .5, 3],
+    bright: [.82, 1.02], sat: [.8, 1.06], light: [.3, 4.8],
+    night: "linear-gradient(180deg,#6b5a7a,#4a3a52)", warm: "radial-gradient(70% 45% at 92% 18%,rgba(255,200,110,.95),rgba(255,170,80,0) 70%)", haze: 0,
+    sun: [.92, .17], sunT: [1, 4.6], beam: 2.2, beamT: [2.4, 5.4], fx: "autumn", beamA: .07,
+    ink: "#fff6e4", glow: "rgba(30,14,2,.6)",
+    scrim: "linear-gradient(180deg,rgba(40,20,4,.7),rgba(40,20,4,.4) 60%,rgba(40,20,4,0))",
+    floor: "linear-gradient(0deg,rgba(34,17,4,.84),rgba(34,17,4,.5) 50%,rgba(34,17,4,0))",
+    chap: ["秋", "九月 — 十一月", "说走就走，说好的局都兑现了"] },
+  { key: "winter", plate: "assets/winter-window.jpg",
+    cam: { from: [1, 51.7, 44.8], to: [1.6, 51.7, 44.8], t: [1, 5.8] }, blur: [0, 0, .1],
+    bright: [1, 1.02], sat: [1, 1.03], light: [0, .1], open: 5.2, show: 5.6,
+    night: "none", warm: "none", haze: 0, sun: null, fx: "winter",
+    // 从屋里看窗：玻璃的位置（占画面的比例），霜结在这块玻璃上
+    win: { glass: [.166, .122, .868, .775], candle: [.22, .86] },
+    ink: "#f4f7ff", glow: "rgba(8,16,38,.6)",
+    scrim: "linear-gradient(180deg,rgba(6,12,28,.66),rgba(6,12,28,.36) 60%,rgba(6,12,28,0))",
+    floor: "linear-gradient(0deg,rgba(6,12,28,.84),rgba(6,12,28,.5) 50%,rgba(6,12,28,0))",
+    chap: ["冬", "十二月", "把一年收回来"] },
+];
+
+// 每一屏。big 用 | 断行；look 是这一屏的天色（数字，或 [从, 到, 开始秒, 结束秒]，秒数从文字出现算起）
+const SCREENS = [
+  { open: true },
+  { s: 0, first: true, kick: "春 · 1 / 3", big: "4 月 7 日，|群聊记录从这一天开始。",
+    small: "4.25 从迪士尼回来饿着肚子，V 酱被派去先占座点单。那家烧烤，记住它。" },
+  { s: 0, cam: [1.7, 30, 47], kick: "春 · 2 / 3 · 五一", big: "五一前夜，|一脚油门出了城。",
+    small: "三水落脚，荔波小七孔，再拐去广西看龙脊梯田，最后从佛山一路吃回深圳。Ariana 挑的酒店，被 V 酱评为住过最好的一家。", fx: "route" },
+  { s: 0, cam: [1.9, 40, 80], kick: "春 · 3 / 3", big: "一锅牛腩边上，|定下了创业方案：|梅州腌面，加驻唱。",
+    small: "5 月麻将桌开张：V 酱水下一整晚，转头请大家喝到凌晨三点；赌看催泪电影谁先哭，散场小龙虾配 K，老板照例是 V 酱。",
+    close: "春天就是这样，从饭桌上冒出了芽。", closeAt: 4.2 },
+  { s: 1, first: true, kick: "夏 · 1 / 5", big: "6 月，|换了工作，没换搭子。",
+    small: "6.01 V 酱拿下 offer，七个烧烤，就在春天那家。" },
+  { s: 1, cam: [1.6, 68, 40], kick: "夏 · 2 / 5 · 梅州", big: "春天说的腌面，|夏天就吃上了正宗的。",
+    small: "6.05 下班连夜奔梅州，德州打到天快亮，V 酱定了闹钟爬起来吃腌面，吃完倒头接着睡。",
+    look: { dark: [.88, .1, 1.5, 12] }, fx: "dawn" },
+  { s: 1, cam: [1.5, 38, 70], kick: "夏 · 3 / 5", big: "不再是同事，|还是一桌。",
+    small: "7.15 i 酱上班的最后一天，Ariana 和 Amber 偷偷准备了好几天：统一穿蓝白灰，午饭、合影、五分钟速剪一条龙。",
+    polaroid: "2026 · 7 · 15", shutterAt: 3.6 },
+  { s: 1, cam: [2, 72, 60], kick: "夏 · 4 / 5 · 台风", big: "下班接力开去惠州，|赶在台风前撤回。",
+    small: "7.24 半夜吃上烧烤，第二天两位在酒店开会，V 酱在大堂远程修 bug；7.26 台风后的暴雨里，三个人照样去了棋牌室。",
+    look: { dark: .5, desat: .65, rain: 1 } },
+  { s: 1, cam: [1.04, 50, 50], kick: "夏 · 5 / 5", big: "连麻将|都排起了积分榜。",
+    small: "8.14 V 酱自建的麻将积分榜开张，Ariana 誓守榜首；8.21 家里多了一只不让抱的布偶猫。",
+    close: "这个夏天，我们见了<b class=\"num\" data-n=\"29\">0</b>次面。", closeAt: 3.2 },
+  { s: 2, first: true, kick: "秋 · 1 / 5", big: "秋天，|说走就走。",
+    small: "9.13 两位女士从济州岛回来，没抢到票的 V 酱踩着拖鞋、举着牌子，在机场吹冷风。" },
+  { s: 2, cam: [1.45, 56, 78], kick: "秋 · 2 / 5 · 顺德", big: "麻将打到两点，|一脚油门开到了顺德。",
+    small: "9.30 国庆前夜的热炒局，吃完接着打麻将；10.01 凌晨三个人说走就走，五点才睡下，那时要去看雪山的 Ariana 应该已经醒了。",
+    look: { dark: .82, desat: .2 }, fx: "night" },
+  { s: 2, cam: [1.5, 78, 52], kick: "秋 · 3 / 5 · 中山", big: "约了三个月的中山之行，|终于成团。",
+    small: "10.24 露营局安排上了，野餐垫沦为某人补觉的床垫；晚上只消费得起中山的纯 K。" },
+  { s: 2, cam: [1.8, 50, 90], kick: "秋 · 4 / 5", big: "消费降级了，|见面却升级了。",
+    small: "10.16 四人重聚舞台，从纯 K 改成魅KTV；11.08 只能斋唱的纯 K 里，Ariana 骑着单车从麦理浩径赶回来，献唱一曲《巴啦啦小魔仙》。",
+    stairs: [["纯 K", "夏天：一首接一首，不够唱"], ["魅KTV", "10.16 四人重聚"], ["中山的纯 K", "10.24 露营之后"], ["只能斋唱的纯 K", "11.08 巴啦啦小魔仙"]] },
+  { s: 2, cam: [1.15, 56, 46], kick: "秋 · 5 / 5", big: "第一次打羽毛球：|天价场地费，|迟到一分钟罚五块。",
+    small: "11.15 打完球吃农耕记，下午去公园露营，晚上唱 K，听过的人只会说：佩服之。11.29 早上球场，下午奔赴佛山，看到最帅的鹿晗和最美的烟火。",
+    look: { dark: [.2, .62, 0, 3], desat: .1 }, fx: "fireworks", close: "说好的局，都兑现了。", closeAt: 5.5 },
+  { s: 3, first: true, kick: "冬 · 1 / 2", big: "一个周六，|从球场一直待到凌晨一点。",
+    small: "12.05 夜里 Amber 加完班骑着电驴直奔老地方，四个人凑齐麻将；12.06 前一晚还没缓过来，又订了三小时的 K 房。",
+    timeline: [["上午", "羽毛球"], ["傍晚", "牛腩煲"], ["夜里", "麻将，打到凌晨一点"]] },
+  { s: 3, cam: [2.4, 64, 46], kick: "冬 · 2 / 2", big: "这回，|谁也没让谁等。",
+    small: "12.08 周二晚上，四个人约在米粉铺，吃到十一点才各自回家。夏天在辣可可干等的四十分钟，到这里补上了。",
+    seats: [["Ariana", "#e0a92c"], ["Iris", "#e26a92"], ["Amber", "#2fb3a8"], ["Vision", "#7d6cf0"]],
+    close: "其实今年的第一局，是一月的一张麻将桌。", closeAt: 5 },
+  { s: 3, end: true, cam: [1, 50, 50], look: { dark: .15 } },
+];
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), shot = $("shot"), cam = $("cam"), plate = $("plate"), perch = $("perch");
+const night = $("night"), warm = $("warm"), haze = $("haze"), moodEl = $("mood");
+const copy = $("copy"), chap = $("chap"), floorEl = $("floor"), extra = $("extra"), closeEl = $("close"), hint = $("hint");
+const polaroid = $("polaroid"), flash = $("flash"), openEl = $("open"), endc = $("endc"), bar = $("bar");
+const cv = $("fx"), g = cv.getContext("2d");
+// 冬天的霜画在一张离屏画布上，再叠到窗玻璃的位置
+const frostImg = new Image(); frostImg.src = "assets/frost.jpg";
+const fc = document.createElement("canvas"), fx2 = fc.getContext("2d");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const io = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const ioSine = (x) => -(Math.cos(Math.PI * x) - 1) / 2;
+const out = (x) => 1 - Math.pow(1 - x, 3);
+const mix = (a, b, k) => a + (b - a) * k;
+const R = (a, b) => a + Math.random() * (b - a);
+const wrap = (x, a, b) => ((((x - a) % (b - a)) + (b - a)) % (b - a)) + a;
+const TAU = Math.PI * 2;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+let W = 0, H = 0, D = 1;
+function fit() { D = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D; g.setTransform(D, 0, 0, D, 0, 0); }
+fit(); addEventListener("resize", fit);
+const grain = document.createElement("canvas"); grain.width = grain.height = 180;
+{ const q = grain.getContext("2d"), im = q.createImageData(180, 180); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } q.putImageData(im, 0, 0); }
+
+// ---- 每季自己的飘浮物 ----
+let P = [];
+function seedFx(kind) {
+  const motes = Array.from({ length: 55 }, () => ({ t: "mote", x: Math.random(), y: Math.random(), r: R(.6, 2.2), v: R(.01, .025), ph: R(0, TAU), b: Math.random() < .2 }));
+  if (kind === "spring") P = [...motes, ...Array.from({ length: 16 }, () => ({ t: "petal", x: R(.55, 1.05), y: R(-.5, -.05), s: R(3, 7), vx: R(-.07, -.03), vy: R(.05, .1), ph: R(0, TAU), blur: Math.random() < .35, c: "#ffd3dd", from: 4.4 })),
+    ...Array.from({ length: 14 }, () => ({ t: "dew", x: Math.random(), y: R(.55, 1), ph: R(0, TAU) }))];
+  if (kind === "summer") P = [...motes, ...Array.from({ length: 12 }, () => ({ t: "petal", x: R(-.1, .6), y: R(-.4, -.05), s: R(3, 6), vx: R(.02, .06), vy: R(.05, .09), ph: R(0, TAU), blur: Math.random() < .4, c: Math.random() < .5 ? "#ff6f61" : "#ffb3c6", from: 3.6 })),
+    ...Array.from({ length: 10 }, () => ({ t: "seed", x: Math.random(), y: R(.2, .9), ph: R(0, TAU), v: R(.01, .02) }))];
+  if (kind === "autumn") P = [...motes, ...Array.from({ length: 34 }, (_, i) => ({ t: "ginkgo", x: i === 0 ? .62 : R(-.1, 1.1), y: i === 0 ? -.1 : R(-1.2, -.05), s: i === 0 ? 22 : R(6, 13), vx: R(-.03, .02), vy: i === 0 ? .1 : R(.05, .12), ph: R(0, TAU), blur: i > 0 && Math.random() < .4, from: i === 0 ? 0 : R(.3, 2.5), hero: i === 0 }))];
+  if (kind === "winter") P = Array.from({ length: 140 }, () => ({ t: "snow", x: Math.random(), y: Math.random(), r: Math.random() < .12 ? R(4, 9) : R(.8, 2.4), v: R(.025, .06), ph: R(0, TAU) }));
+}
+const rainP = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), v: R(1.1, 1.6), l: R(14, 30), a: R(.25, .6) }));
+function ginkgo(x, y, s, rot, flip, a) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(Math.max(.2, Math.abs(flip)), 1); g.globalAlpha = a;
+  const gr = g.createLinearGradient(0, -s, 0, s * .4); gr.addColorStop(0, "#ffd24a"); gr.addColorStop(1, "#e6a015");
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, s * .35);
+  g.quadraticCurveTo(-s * 1.05, -s * .25, -s * .7, -s * .85); g.quadraticCurveTo(-s * .3, -s * 1.05, -s * .06, -s * .8);
+  g.lineTo(0, -s * .62); g.lineTo(s * .06, -s * .8);
+  g.quadraticCurveTo(s * .3, -s * 1.05, s * .7, -s * .85); g.quadraticCurveTo(s * 1.05, -s * .25, 0, s * .35); g.fill();
+  g.strokeStyle = "#c98a12"; g.lineWidth = Math.max(.8, s * .07); g.beginPath(); g.moveTo(0, s * .3); g.lineTo(0, s * .95); g.stroke();
+  g.restore(); g.globalAlpha = 1;
+}
+
+// ---- 状态 ----
+let cur = -1, sc = SCREENS[0], S = SEASONS[0], si = -1, t = 0, last = 0, DT = 0;
+let opened = false, chapAt = 1e9, chapOut = 1e9, copyAt = 1e9, copyShown = false, screenAt = 0;
+let glide = null, pose = { s: 1, cx: 50, cy: 50 }, CAM = { s: 1, ox: 50, oy: 50 };
+const L = { dark: 0, desat: 0, rain: 0 };
+let sparks = [], fwNext = 0, shutterDone = false, running = false;
+
+// 画面中心（cx, cy）和 transform-origin（ox, oy）互换；中心夹在不露边的范围里
+function toOrigin(p) {
+  if (p.s <= 1.0005) return { s: p.s, ox: 50, oy: 50 };
+  const lo = 50 / p.s, hi = 100 - lo, cx = clamp(p.cx, lo, hi), cy = clamp(p.cy, lo, hi);
+  return { s: p.s, ox: (cx * p.s - 50) / (p.s - 1), oy: (cy * p.s - 50) / (p.s - 1) };
+}
+const toCenter = (s, ox, oy) => ({ s, cx: ox + (50 - ox) / s, cy: oy + (50 - oy) / s });
+const poseOf = (x) => x.cam ? { s: x.cam[0], cx: x.cam[1], cy: x.cam[2] } : toCenter(...SEASONS[x.s].cam.to);
+// 原图上的点（比例）→ 屏幕坐标，跟着镜头走
+function toScr(px, py) {
+  const iw = plate.naturalWidth || 864, ih = plate.naturalHeight || 1536, k = Math.max(W / iw, H / ih);
+  const bx = (W - iw * k) / 2 + px * iw * k, by = (H - ih * k) / 2 + py * ih * k, ox = CAM.ox / 100 * W, oy = CAM.oy / 100 * H;
+  return [(bx - ox) * CAM.s + ox, (by - oy) * CAM.s + oy];
+}
+
+function load(i, settled) {
+  si = i; S = SEASONS[i]; t = settled ? 20 : 0; opened = settled; sparks = [];
+  plate.src = S.plate; night.style.background = S.night; warm.style.background = S.warm;
+  for (const k of ["ink", "glow", "scrim", "floor"]) shot.style.setProperty("--" + k, S[k] || "none");
+  bar.style.color = S.ink;
+  const [ch, mon, sub] = S.chap; chap.children[0].textContent = ch; chap.children[1].textContent = mon; chap.children[2].textContent = sub;
+  stage.classList.toggle("open", settled);
+  seedFx(S.fx);
+}
+
+// 进到第 i 屏：换季就黑场换图（往前翻进新的一季才放大转场，往回翻直接落在那一屏）
+function go(i, settledJump = false) {
+  if (i < 0 || i >= SCREENS.length || i === cur) return;
+  const prev = cur, fwd = i > prev; cur = i; sc = SCREENS[i];
+  [...bar.children].forEach((b, k) => b.classList.toggle("on", k <= i));
+  copy.classList.add("out"); extra.classList.add("out"); closeEl.classList.remove("on"); floorEl.classList.remove("on");
+  hint.classList.remove("on"); polaroid.classList.remove("on"); chap.classList.remove("on"); endc.classList.remove("on");
+  copyShown = false; copyAt = chapAt = chapOut = 1e9; shutterDone = false; fwNext = 1.2;
+  if (sc.open) { openEl.classList.add("on"); bar.style.color = "#f3ead8"; animateCount($("n64"), 64, 1800, 1700); return; }
+  const fromOpen = prev < 0 || SCREENS[prev].open;
+  if (fromOpen || sc.s !== si) {
+    const replay = fwd && sc.first && !settledJump && !reduced;
+    if (fromOpen) openEl.classList.remove("on");
+    shot.style.opacity = "0"; stage.classList.remove("open");
+    setTimeout(() => {
+      if (cur !== i) return;
+      load(sc.s, !replay);
+      if (replay) { glide = null; chapAt = (S.show ?? 5.5) - .3; chapOut = chapAt + 2.7; copyAt = chapOut + .35; }
+      else { pose = poseOf(sc); glide = { a: pose, b: pose, t0: t, d: .001 }; copyAt = t + .5; }
+      screenAt = t; shot.style.opacity = "1"; running = true;
+    }, fromOpen ? 900 : 700);
+    return;
+  }
+  // 同一季里：镜头从现在的位置滑到这一屏的机位
+  glide = { a: { ...pose }, b: poseOf(sc), t0: t, d: reduced ? .001 : 2.6 };
+  copyAt = t + .55; screenAt = t;
+}
+
+function fillCopy() {
+  copyShown = true;
+  copy.classList.add("reset"); copy.classList.remove("show", "out");
+  if (sc.end) { $("kick").textContent = ""; $("title").innerHTML = ""; $("small").textContent = ""; }
+  else {
+    $("kick").textContent = sc.kick;
+    $("title").innerHTML = sc.big.split("|").map((l) => `<span class="ln"><span>${esc(l)}</span></span>`).join("");
+    $("small").textContent = sc.small;
+  }
+  void copy.offsetWidth; copy.classList.remove("reset");
+  if (!sc.end) copy.classList.add("show"); else endc.classList.add("on");
+  let h = "";
+  if (sc.stairs) h = `<div class="stairs">${sc.stairs.map(([a, b], k) => `<div class="it" data-at="${1.4 + k * .9}" style="margin-left:${k * 16}px"><b>${esc(a)}</b><i>${esc(b)}</i></div>`).join("")}</div>`;
+  if (sc.timeline) h = `<div class="tl">${sc.timeline.map(([a, b], k) => `<div class="it" data-at="${1.6 + k * .9}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("")}</div>`;
+  if (sc.seats) h = `<div class="seats">${sc.seats.map(([n, c], k) => `<div class="it" data-at="${1.8 + k * .7}" style="--c:${c}"><i></i>${esc(n)}</div>`).join("")}</div>`;
+  extra.innerHTML = h; extra.classList.remove("out"); extra.classList.toggle("up", !!sc.close);
+  closeEl.innerHTML = sc.close || "";
+  floorEl.classList.toggle("on", !!(h || sc.close || sc.fx === "route"));
+  if (sc.polaroid) polaroid.querySelector("p").innerHTML = `<i style="--c:#4b6f9e"></i><i style="--c:#f4f4f1"></i><i style="--c:#9a9ca0"></i>&nbsp;蓝 白 灰<span>${esc(sc.polaroid)}</span>`;
+}
+function animateCount(el, n, delay, dur) {
+  el.textContent = "0"; const t0 = performance.now() + delay;
+  const step = (now) => { const k = out(prog(now, t0, t0 + dur)); el.textContent = String(Math.round(n * k)); if (k < 1 && document.contains(el)) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function shutter() {
+  flash.animate([{ opacity: .95 }, { opacity: 0 }], { duration: 700, easing: "ease-out" });
+  polaroid.classList.add("on");
+}
+function burst(x, y) {
+  const n = 90, c = [[255, 214, 140], [255, 238, 214], [255, 170, 120], [255, 196, 90]][Math.floor(Math.random() * 4)], sp = R(110, 150);
+  for (let i = 0; i < n; i++) { const a = (i / n) * TAU + R(-.06, .06), v = sp * R(.75, 1.05); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: R(1.4, 2.1), c }); }
+  sparks.push({ x, y, vx: 0, vy: 0, life: 0, max: .25, c, core: true });
+}
+
+function draw(T) {
+  // ---- 镜头 ----
+  let p;
+  if (glide) {
+    const k = ioSine(prog(T, glide.t0, glide.t0 + glide.d)), end = glide.t0 + glide.d;
+    p = { s: mix(glide.a.s, glide.b.s, k), cx: mix(glide.a.cx, glide.b.cx, k), cy: mix(glide.a.cy, glide.b.cy, k) };
+    p.s *= 1 + .028 * ioSine(prog(T, end, end + 16)); // 停下来以后再慢慢往里推一点，画面不死
+  } else {
+    const c = S.cam, k = (S.win ? ioSine : io)(prog(T, c.t[0], c.t[1]));
+    const s = mix(c.from[0], c.to[0], k) + (S.key === "winter" ? 0 : .04 * (1 - prog(T, c.t[1], c.t[1] + 4)));
+    p = toCenter(s, mix(c.from[1], c.to[1], k), mix(c.from[2], c.to[2], k));
+  }
+  pose = { ...p };
+  if (L.rain > .01) { p.cx += (Math.sin(T * 1.7) * .5 + Math.sin(T * 3.3) * .25) * L.rain; p.cy += Math.sin(T * 2.3) * .25 * L.rain; } // 台风里镜头被风吹得晃
+  CAM = toOrigin(p);
+  const { s, ox, oy } = CAM;
+  cam.style.transformOrigin = `${ox.toFixed(3)}% ${oy.toFixed(3)}%`; cam.style.transform = `scale(${s.toFixed(4)})`;
+
+  // ---- 天色：这一屏要的明暗、褪色、下雨，慢慢过渡过去 ----
+  const uc = T - copyAt, tgt = { dark: 0, desat: 0, rain: 0 };
+  for (const key in tgt) { const v = sc.look?.[key]; if (v != null) tgt[key] = Array.isArray(v) ? mix(v[0], v[1], ioSine(prog(uc, v[2], v[3]))) : v; }
+  for (const key in L) L[key] += (tgt[key] - L[key]) * (1 - Math.exp(-DT * 1.4));
+  const light = ioSine(prog(T, S.light[0], S.light[1]));
+  const grade = `brightness(${(mix(S.bright[0], S.bright[1], light) * (1 - .3 * L.dark)).toFixed(3)}) saturate(${(mix(S.sat[0], S.sat[1], out(light)) * (1 - .55 * L.desat) * (1 - .25 * L.dark)).toFixed(3)})`;
+  const pb = mix(S.blur[0], 0, out(prog(T, S.blur[1], S.blur[2])));
+  plate.style.filter = `blur(${pb.toFixed(2)}px) ${grade}`;
+  if (S.perch) drawPerch(T, grade, pb); else perch.style.display = "none";
+  night.style.opacity = (1 - light).toFixed(3);
+  warm.style.opacity = (Math.sin(prog(T, S.light[0] + 1.5, S.light[1] + 2) * Math.PI) * .9).toFixed(3);
+  haze.style.opacity = (S.haze * (1 - out(prog(T, .2, 2.6)))).toFixed(3);
+  moodEl.style.opacity = (.62 * L.dark).toFixed(3);
+  const fade = out(prog(T, 0, 1));
+  // 冬天：从屋里看窗，窗底微微结霜；霜和雪的位置跟着镜头一起算
+  let winA = 0, gx0 = 0, gy0 = 0, gw = 0, gh = 0;
+  if (S.win) {
+    const [x0, y0, x1, y1] = S.win.glass;
+    winA = (1 - .45 * prog(T, 3, 6)) * (1 - prog(CAM.s, 1.7, 2.2));
+    [gx0, gy0] = toScrLin(x0, y0); const [gx1, gy1] = toScrLin(x1, y1); gw = gx1 - gx0; gh = gy1 - gy0;
+  }
+
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = `rgba(0,0,0,${(1 - fade).toFixed(3)})`; g.fillRect(0, 0, W, H);
+  // 太阳和光束：位置跟着镜头的变换走，天暗下来就收掉
+  if (S.sun && L.dark < .95) {
+    const sx = (S.sun[0] * W - ox / 100 * W) * s + ox / 100 * W, sy = (S.sun[1] * H - oy / 100 * H) * s + oy / 100 * H;
+    const dim = 1 - L.dark, up = prog(T, S.sunT[0], S.sunT[1]) * dim, beams = prog(T, S.beamT[0], S.beamT[1]) * dim;
+    g.globalCompositeOperation = "lighter";
+    const rr = mix(30, 280, out(up)), sg = g.createRadialGradient(sx, sy, 0, sx, sy, rr);
+    sg.addColorStop(0, `rgba(255,238,205,${.55 * up})`); sg.addColorStop(.4, `rgba(255,214,160,${.2 * up})`); sg.addColorStop(1, "rgba(255,214,160,0)");
+    g.fillStyle = sg; g.fillRect(sx - rr, sy - rr, rr * 2, rr * 2);
+    for (let i = 0; i < 7; i++) {
+      const a = S.beam + (i - 3) * .085 + Math.sin(T * .3 + i) * .01, len = Math.hypot(W, H) * 1.3, w = .022 + (i % 3) * .012;
+      const lg = g.createLinearGradient(sx, sy, sx + Math.cos(a) * len, sy + Math.sin(a) * len);
+      lg.addColorStop(0, `rgba(255,238,200,${(S.beamA ?? (S.key === "summer" ? .1 : .15)) * beams})`); lg.addColorStop(1, "rgba(255,238,200,0)");
+      g.fillStyle = lg; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(a - w) * len, sy + Math.sin(a - w) * len); g.lineTo(sx + Math.cos(a + w) * len, sy + Math.sin(a + w) * len); g.closePath(); g.fill();
+    }
+    if (S.key === "summer" && up > 0) {
+      const st = g.createLinearGradient(0, sy, W, sy);
+      st.addColorStop(0, `rgba(255,240,210,${.45 * up})`); st.addColorStop(.5, `rgba(255,220,170,${.12 * up})`); st.addColorStop(1, "rgba(255,220,170,0)");
+      g.fillStyle = st; g.fillRect(0, sy - 1.5, W, 3);
+      for (const [f, r2, a2] of [[.4, 22, .12], [.6, 10, .16], [.85, 46, .06]]) {
+        const gx = mix(sx, W / 2, f * 2), gy = mix(sy, H / 2, f * 2), gg = g.createRadialGradient(gx, gy, 0, gx, gy, r2);
+        gg.addColorStop(0, `rgba(190,230,255,${a2 * up})`); gg.addColorStop(1, "rgba(190,230,255,0)"); g.fillStyle = gg; g.fillRect(gx - r2, gy - r2, r2 * 2, r2 * 2);
+      }
+    }
+    g.globalCompositeOperation = "source-over";
+  }
+  if (S.key === "winter") {
+    g.globalCompositeOperation = "lighter";
+    const wl = prog(T, 5, 7) * (.8 + .2 * Math.sin(T * 1.4));
+    const wg = g.createRadialGradient(W * .14, H * .62, 0, W * .14, H * .62, W * .5);
+    wg.addColorStop(0, `rgba(255,190,110,${.22 * wl})`); wg.addColorStop(1, "rgba(255,190,110,0)"); g.fillStyle = wg; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = "source-over";
+  }
+  // 飘浮物；花瓣和叶子落出画面后从上面再飘进来，故事屏里一直有
+  const mood = S.sun ? prog(T, S.beamT[0], S.beamT[1]) * (1 - L.dark * .7) : 0;
+  const inRoom = S.win && winA > .02;
+  if (inRoom) { g.save(); g.beginPath(); g.rect(gx0, gy0, gw, gh); g.clip(); }
+  for (const q of P) {
+    if (q.t === "mote") {
+      if (!mood) continue;
+      const x = ((q.x + Math.sin(T * .4 + q.ph) * .01) % 1) * W, y = (((q.y - q.v * T) % 1) + 1) % 1 * H, r = q.b ? q.r * 4 : q.r;
+      const a = (q.b ? .1 : .45) * mood * (.6 + .4 * Math.sin(T * 1.3 + q.ph));
+      g.globalCompositeOperation = "lighter";
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(255,238,205,${a})`); gr.addColorStop(1, "rgba(255,238,205,0)");
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = "source-over";
+    } else if (q.t === "dew") {
+      const tw = Math.pow(Math.abs(Math.sin(T * 1.6 + q.ph)), 6), a = (1 - prog(T, 1.4, 2.8)) * fade * tw, x = q.x * W, y = q.y * H, r = 1 + 5 * tw;
+      if (a <= 0) continue;
+      g.fillStyle = `rgba(225,235,255,${a})`; g.beginPath(); g.arc(x, y, 1.1, 0, TAU); g.fill();
+      g.strokeStyle = `rgba(225,235,255,${a * .8})`; g.lineWidth = .8; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke();
+    } else if (q.t === "petal") {
+      const u = T - q.from; if (u < 0 || L.rain > .5) continue;
+      let yy = q.y + q.vy * u; if (yy > 1.1) yy = wrap(yy, -.15, 1.1);
+      const x = wrap(q.x + q.vx * u + Math.sin(u * 1.7 + q.ph) * .015, -.1, 1.1) * W, y = yy * H;
+      g.save(); g.translate(x, y); g.rotate(q.ph + u * 1.3); g.scale(Math.max(.25, Math.abs(Math.cos(u * 2.2 + q.ph))), 1);
+      if (q.blur) { g.shadowColor = q.c; g.shadowBlur = 8; }
+      g.globalAlpha = clamp(u / .8) * (q.blur ? .55 : .9) * (1 - L.dark * .6); g.fillStyle = q.c; g.beginPath(); g.ellipse(0, 0, q.s, q.s * .62, 0, 0, TAU); g.fill(); g.restore(); g.globalAlpha = 1;
+    } else if (q.t === "seed") {
+      const a = mood * .7, x = ((q.x + T * .012 + Math.sin(T * .7 + q.ph) * .01) % 1) * W, y = (((q.y - q.v * T + Math.sin(T + q.ph) * .01) % 1) + 1) % 1 * H;
+      if (!a) continue;
+      g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = .6;
+      for (let i = 0; i < 8; i++) { const an = i / 8 * TAU + T * .2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * 4, y + Math.sin(an) * 4); g.stroke(); }
+    } else if (q.t === "ginkgo") {
+      const u = T - q.from; if (u < 0) continue;
+      let yy = q.y + q.vy * u;
+      if (yy > 1.15) { if (q.hero) continue; yy = wrap(yy, -.2, 1.15); }
+      const x = wrap(q.x + q.vx * u + Math.sin(u * 1.4 + q.ph) * (q.hero ? .06 : .025), -.15, 1.15) * W, y = yy * H;
+      if (q.blur) { g.save(); g.filter = "blur(2.5px)"; }
+      ginkgo(x, y, q.s, q.ph + Math.sin(u * 1.8) * .9, Math.cos(u * 2.2 + q.ph), clamp(u / .5) * (q.blur ? .6 : .95) * (1 - L.dark * .5));
+      if (q.blur) g.restore();
+    } else if (q.t === "snow") {
+      const x = ((q.x + Math.sin(T * .6 + q.ph) * .01) % 1) * W, y = ((q.y + q.v * T) % 1) * H;
+      const big = q.r > 3.5, a = fade * (big ? .35 : .85);
+      const gr = g.createRadialGradient(x, y, 0, x, y, q.r); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(big ? .2 : .6, `rgba(255,255,255,${a * .7})`); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(x - q.r, y - q.r, q.r * 2, q.r * 2);
+    }
+  }
+  if (inRoom) g.restore();
+  if (inRoom) drawFrost(T, winA, gx0, gy0, gw, gh);
+
+  // ---- 每屏自己的小场面 ----
+  if (copyShown && uc > 0) {
+    if (sc.fx === "route") drawRoute(uc);
+    if (sc.fx === "dawn") drawDawn(uc, T);
+    if (sc.fx === "night") drawNight(uc, T);
+    if (sc.fx === "fireworks") {
+      if (uc > fwNext) { burst(W * R(.22, .78), H * R(.5, .62)); fwNext = uc + R(1.3, 2.4); }
+    }
+    if (sc.polaroid && !shutterDone && uc > sc.shutterAt) { shutterDone = true; shutter(); }
+    for (const it of extra.querySelectorAll(".it")) it.classList.toggle("on", uc >= Number(it.dataset.at));
+    if (sc.close && uc >= sc.closeAt && !closeEl.classList.contains("on")) {
+      closeEl.classList.add("on");
+      const num = closeEl.querySelector(".num"); if (num) animateCount(num, Number(num.dataset.n), 300, 1600);
+    }
+    if (!sc.end && uc > 3 && cur < SCREENS.length - 1) hint.classList.add("on");
+  }
+  if (L.rain > .01) drawRain(T, uc);
+  drawSparks();
+
+  // 暗角 + 颗粒
+  const vig = g.createRadialGradient(W / 2, H * .48, Math.min(W, H) * .3, W / 2, H * .48, Math.max(W, H) * .78);
+  vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, `rgba(0,0,0,${mix(.55, .2, light) + .2 * L.dark})`); g.fillStyle = vig; g.fillRect(0, 0, W, H);
+  g.globalAlpha = .06; g.globalCompositeOperation = "overlay"; g.fillStyle = g.createPattern(grain, "repeat");
+  g.save(); g.translate((T * 1013) % 180, (T * 577) % 180); g.fillRect(-180, -180, W + 360, H + 360); g.restore();
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+
+  if (!opened && T >= (S.open ?? 5)) { opened = true; stage.classList.add("open"); }
+  if (T >= chapAt && T < chapOut) chap.classList.add("on"); else chap.classList.remove("on");
+  if (!copyShown && T >= copyAt) fillCopy();
+}
+// 原图比例 → 屏幕（只用镜头的线性变换，冬天窗玻璃用）
+function toScrLin(px, py) { const ox = CAM.ox / 100 * W, oy = CAM.oy / 100 * H; return [(px * W - ox) * CAM.s + ox, (py * H - oy) * CAM.s + oy]; }
+
+// 春 2：五一自驾的路线，从深圳出发绕一圈回到家，车灯沿路走，经过的地方亮起来
+const ROUTE = [["深圳", .80, .93, -1], ["三水", .58, .85, 1], ["荔波", .2, .8, 1], ["龙脊", .36, .67, 1], ["佛山", .66, .73, 1], ["到家", .82, .925, 1]];
+let routePts = null;
+function routePath() {
+  const q = ROUTE.map(([, x, y]) => [x * W, y * H]), outp = [];
+  for (let i = 0; i < q.length - 1; i++) {
+    const p0 = q[Math.max(0, i - 1)], p1 = q[i], p2 = q[i + 1], p3 = q[Math.min(q.length - 1, i + 2)];
+    for (let k = 0; k < 40; k++) { const u = k / 40, u2 = u * u, u3 = u2 * u;
+      outp.push([.5 * (2 * p1[0] + (-p0[0] + p2[0]) * u + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * u2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * u3),
+        .5 * (2 * p1[1] + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3)]); }
+  }
+  outp.push(q[q.length - 1]); return outp;
+}
+function drawRoute(uc) {
+  if (!routePts || routePts.w !== W) { routePts = routePath(); routePts.w = W; }
+  const pts = routePts, n = pts.length - 1, k = io(prog(uc, 1, 7.5)), head = k * n, hi = Math.floor(head);
+  g.save(); g.lineCap = g.lineJoin = "round";
+  // 还没开到的路：淡淡的虚线
+  g.setLineDash([2, 6]); g.strokeStyle = "rgba(255,252,240,.55)"; g.lineWidth = 1.4; g.globalAlpha = prog(uc, 0, 1);
+  g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.setLineDash([]);
+  // 开过的路
+  g.globalAlpha = 1; g.shadowColor = "rgba(255,190,90,.9)"; g.shadowBlur = 10; g.strokeStyle = "#fff3d6"; g.lineWidth = 2.2;
+  g.beginPath(); for (let i = 0; i <= hi; i++) (i ? g.lineTo(...pts[i]) : g.moveTo(...pts[i]));
+  const f = head - hi, a = pts[hi], b = pts[Math.min(n, hi + 1)], hx = mix(a[0], b[0], f), hy = mix(a[1], b[1], f); g.lineTo(hx, hy); g.stroke();
+  // 站点
+  g.shadowBlur = 0;
+  ROUTE.forEach(([name, x, y, side], i) => {
+    const at = (i * 40) / n, lit = head >= at - .5, sx = x * W, sy = y * H;
+    if (i === ROUTE.length - 1 && !lit) return;
+    g.globalAlpha = lit ? 1 : .55; g.fillStyle = lit ? "#fff3d6" : "rgba(255,252,240,.6)";
+    g.beginPath(); g.arc(sx, sy, lit ? 3.6 : 2.6, 0, TAU); g.fill();
+    if (lit) { g.strokeStyle = "rgba(200,120,30,.7)"; g.lineWidth = 1; g.stroke(); }
+    g.font = `700 ${lit ? 14 : 12}px ${getComputedStyle(document.body).getPropertyValue("--serif")}`;
+    g.textAlign = side < 0 ? "right" : "left"; g.textBaseline = "middle";
+    g.shadowColor = "rgba(255,250,236,.95)"; g.shadowBlur = 8; g.fillStyle = S.ink; g.globalAlpha = lit ? 1 : .5;
+    g.fillText(name, sx + side * 9, sy - (i === ROUTE.length - 1 ? -2 : 0)); g.shadowBlur = 0;
+  });
+  // 车灯
+  if (k > 0 && k < 1) {
+    g.globalCompositeOperation = "lighter"; g.globalAlpha = 1;
+    const cg = g.createRadialGradient(hx, hy, 0, hx, hy, 16); cg.addColorStop(0, "rgba(255,244,214,.95)"); cg.addColorStop(.3, "rgba(255,210,140,.45)"); cg.addColorStop(1, "rgba(255,210,140,0)");
+    g.fillStyle = cg; g.fillRect(hx - 16, hy - 16, 32, 32);
+  }
+  g.restore();
+}
+// 夏 2：天边慢慢发白，远处那扇通宵亮着的酒店窗户
+function drawDawn(uc, T) {
+  const [hx, hy] = toScr(.72, .52), a = .55 * ioSine(prog(uc, 1, 9));
+  g.save(); g.globalCompositeOperation = "lighter"; g.translate(hx, hy); g.scale(2.4, .55);
+  const dg = g.createRadialGradient(0, 0, 0, 0, 0, W * .5); dg.addColorStop(0, `rgba(255,214,170,${a})`); dg.addColorStop(.5, `rgba(255,190,150,${a * .35})`); dg.addColorStop(1, "rgba(255,190,150,0)");
+  g.fillStyle = dg; g.fillRect(-W * .5, -W * .5, W, W); g.restore();
+  const [wx, wy] = toScr(.9, .512), fl = .85 + .15 * Math.sin(T * 2.1);
+  g.save(); g.globalCompositeOperation = "lighter";
+  const wg = g.createRadialGradient(wx, wy, 0, wx, wy, 18); wg.addColorStop(0, `rgba(255,214,140,${.9 * fl})`); wg.addColorStop(.2, `rgba(255,190,110,${.45 * fl})`); wg.addColorStop(1, "rgba(255,190,110,0)");
+  g.fillStyle = wg; g.fillRect(wx - 18, wy - 18, 36, 36); g.fillStyle = `rgba(255,236,190,${fl})`; g.fillRect(wx - 2, wy - 1.5, 4, 3); g.restore();
+}
+// 秋 2：夜里的路灯，一辆车的尾灯往远处开
+function drawNight(uc, T) {
+  const a = L.dark;
+  g.save(); g.globalCompositeOperation = "lighter";
+  for (const [px, py, r] of [[.36, .64, .26], [.71, .62, .22], [.52, .7, .18]]) {
+    const [x, y] = toScr(px, py), rr = W * r, lg = g.createRadialGradient(x, y, 0, x, y, rr);
+    lg.addColorStop(0, `rgba(255,190,100,${.42 * a})`); lg.addColorStop(.25, `rgba(255,170,80,${.16 * a})`); lg.addColorStop(1, "rgba(255,170,80,0)");
+    g.fillStyle = lg; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+  const k = ((uc - .6) / 9) % 1;
+  if (uc > .6) {
+    const e = out(k), [x, y] = toScr(mix(.6, .565, e), mix(1.02, .705, e)), sz = mix(1, .12, e) * CAM.s, fa = (1 - prog(k, .75, 1)) * a;
+    for (const d of [-1, 1]) {
+      const tx = x + d * 8 * sz, rr = 5 * sz + 2, rg = g.createRadialGradient(tx, y, 0, tx, y, rr);
+      rg.addColorStop(0, `rgba(255,70,50,${.95 * fa})`); rg.addColorStop(.3, `rgba(255,40,30,${.4 * fa})`); rg.addColorStop(1, "rgba(255,40,30,0)");
+      g.fillStyle = rg; g.fillRect(tx - rr, y - rr, rr * 2, rr * 2);
+    }
+  }
+  g.restore();
+}
+// 夏 4：斜着下的雨，偶尔打个闪
+function drawRain(T, uc) {
+  g.save(); g.strokeStyle = "rgba(225,235,245,1)"; g.lineWidth = 1; g.lineCap = "round";
+  for (const r of rainP) {
+    const y = wrap(r.y + r.v * T, -.1, 1.1) * H, x = wrap(r.x - .35 * r.v * T, -.1, 1.1) * W;
+    g.globalAlpha = r.a * .55 * L.rain; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r.l * .35, y - r.l); g.stroke();
+  }
+  let fl = 0; for (const at of [2.2, 2.45, 8.4, 8.6]) fl = Math.max(fl, Math.exp(-Math.pow((uc - at) / .05, 2)));
+  if (fl > .01) { g.globalAlpha = .38 * fl * L.rain; g.fillStyle = "#eef3ff"; g.fillRect(0, 0, W, H); }
+  g.restore();
+}
+// 秋 5：天边的烟火
+function drawSparks() {
+  if (!sparks.length) return;
+  g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+  sparks = sparks.filter((p) => (p.life += DT) < p.max);
+  for (const p of sparks) {
+    const k = p.life / p.max, [r, gg, b] = p.c;
+    if (p.core) { const rr = 70 * (1 - k), cg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr); cg.addColorStop(0, `rgba(255,245,225,${.8 * (1 - k)})`); cg.addColorStop(1, "rgba(255,245,225,0)"); g.fillStyle = cg; g.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2); continue; }
+    const drag = Math.exp(-1.5 * DT); p.vx *= drag; p.vy = p.vy * drag + 34 * DT; p.x += p.vx * DT; p.y += p.vy * DT;
+    const a = Math.pow(1 - k, 1.6) * (k > .7 ? .6 + .4 * Math.sin(p.life * 40) : 1);
+    g.strokeStyle = `rgba(${r},${gg},${b},${a})`; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(p.x - p.vx * .14, p.y - p.vy * .14); g.lineTo(p.x, p.y); g.stroke();
+  }
+  g.restore();
+}
+function drawPerch(T, grade, pb) {
+  const PP = S.perch, iw = plate.naturalWidth || 864, ih = plate.naturalHeight || 1536;
+  const k = Math.max(W / iw, H / ih), offx = (W - iw * k) / 2, offy = (H - ih * k) / 2, m = PP.z * k;
+  // 按素材原速把翅膀打开，歇一下，再原样合上，再歇一下；开合本身是可逆的动作，倒着放也自然
+  const n = PP.rects.length, d = n / PP.fps, cyc = 2 * d + PP.rest[0] + PP.rest[1], q = T % cyc;
+  let i;
+  if (q < d) i = Math.floor(q * PP.fps);
+  else if (q < d + PP.rest[0]) i = n - 1;
+  else if (q < 2 * d + PP.rest[0]) i = n - 1 - Math.floor((q - d - PP.rest[0]) * PP.fps);
+  else i = 0;
+  const [rx, ry] = PP.rects[clamp(i, 0, n - 1)], [sw, sh] = PP.sheet;
+  perch.style.display = "block";
+  perch.style.width = `${(PP.w * m).toFixed(1)}px`; perch.style.height = `${(PP.h * m).toFixed(1)}px`;
+  perch.style.backgroundSize = `${(sw * m).toFixed(1)}px ${(sh * m).toFixed(1)}px`;
+  perch.style.backgroundPosition = `${(-rx * m).toFixed(1)}px ${(-ry * m).toFixed(1)}px`;
+  const fx = offx + PP.foot[0] * iw * k, fy = offy + PP.foot[1] * ih * k;
+  perch.style.transform = `translate(${(fx - PP.anchor[0] * m).toFixed(1)}px,${(fy - PP.anchor[1] * m).toFixed(1)}px)`;
+  perch.style.filter = `${grade} hue-rotate(-22deg) saturate(1.2) brightness(.92) blur(${(pb * .9).toFixed(2)}px)`;
+}
+function drawFrost(T, winA, gx0, gy0, gw, gh) {
+  const [x0, y0, x1, y1] = S.win.glass, bw = (x1 - x0) * W, bh = (y1 - y0) * H;
+  if (fc.width !== Math.round(bw * D) || fc.height !== Math.round(bh * D)) { fc.width = Math.round(bw * D); fc.height = Math.round(bh * D); }
+  fx2.setTransform(D, 0, 0, D, 0, 0); fx2.globalCompositeOperation = "source-over"; fx2.clearRect(0, 0, bw, bh);
+  const iw = frostImg.naturalWidth || 1, ih = frostImg.naturalHeight || 1, k = Math.max(bw / iw, bh / ih);
+  fx2.drawImage(frostImg, (bw - iw * k) / 2, (bh - ih * k) / 2, iw * k, ih * k);
+  fx2.fillStyle = "rgba(190,205,230,.1)"; fx2.fillRect(0, 0, bw, bh);
+  // 霜从左下角先结，沿着窗底往右、往上爬一点，越远越淡；上半块玻璃一直是干净的
+  const grow = io(prog(T, .4, 2.4));
+  fx2.globalCompositeOperation = "destination-in";
+  fx2.save(); fx2.translate(bw * .08, bh * 1.04); fx2.scale(1.35, 1);
+  const fr = mix(bw * .05, bw * .62, grow), feather = bw * .38;
+  const m = fx2.createRadialGradient(0, 0, 0, 0, 0, fr + feather);
+  m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(fr / (fr + feather), "rgba(0,0,0,.85)"); m.addColorStop(1, "rgba(0,0,0,0)");
+  fx2.fillStyle = m; fx2.fillRect(-bw, -bh * 2, bw * 3, bh * 3); fx2.restore();
+  g.save(); g.globalAlpha = .85 * winA; g.globalCompositeOperation = "screen"; g.drawImage(fc, gx0, gy0, gw, gh); g.restore();
+  // 窗台上的蜡烛，火苗一晃一晃
+  const [px, py] = toScrLin(...S.win.candle);
+  const fl = .8 + .2 * Math.sin(T * 9) * Math.sin(T * 5.3), r = W * .28 * CAM.s;
+  g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.max(winA, .55);
+  const cg = g.createRadialGradient(px, py, 0, px, py, r); cg.addColorStop(0, `rgba(255,190,110,${.28 * fl})`); cg.addColorStop(1, "rgba(255,190,110,0)");
+  g.fillStyle = cg; g.fillRect(px - r, py - r, r * 2, r * 2); g.restore();
+}
+function frame(now) {
+  DT = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+  if (running) { t += DT; draw(t); }
+  requestAnimationFrame(frame);
+}
+
+// ---- 翻页：上下滑 / 滚轮 / 方向键；点一下是这一屏的额外小互动 ----
+bar.innerHTML = SCREENS.map(() => "<i></i>").join("");
+let lock = false;
+const step = (d) => { if (lock) return; lock = true; setTimeout(() => (lock = false), 750); go(cur + d); };
+let y0 = null, x0 = 0;
+stage.addEventListener("pointerdown", (e) => { y0 = e.clientY; x0 = e.clientX; });
+stage.addEventListener("pointerup", (e) => {
+  if (y0 === null) return;
+  const dy = e.clientY - y0, dx = e.clientX - x0; y0 = null;
+  if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) return step(dy < 0 ? 1 : -1);
+  if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && copyShown) {
+    const r = stage.getBoundingClientRect();
+    if (sc.fx === "fireworks") burst(e.clientX - r.left, e.clientY - r.top);
+    if (sc.polaroid) shutter();
+  }
+});
+let wsum = 0, wt = 0;
+stage.addEventListener("wheel", (e) => { e.preventDefault(); wsum += e.deltaY; clearTimeout(wt); wt = setTimeout(() => (wsum = 0), 250); if (Math.abs(wsum) > 60) { step(wsum > 0 ? 1 : -1); wsum = 0; } }, { passive: false });
+addEventListener("keydown", (e) => { if (["ArrowDown", "PageDown", " "].includes(e.key)) step(1); if (["ArrowUp", "PageUp"].includes(e.key)) step(-1); });
+
+// 图都下载好再开机；地址后面加 #i=5 直接打开第 6 屏（不放转场）
+Promise.all([...SEASONS.map((x) => x.plate), "assets/frost.jpg", "assets/monarch-perch.webp"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }))
+  .then(() => {
+    $("load").remove(); requestAnimationFrame(frame);
+    const m = location.hash.match(/i=(\d+)/);
+    if (m) go(Math.min(SCREENS.length - 1, Number(m[1])), true); else go(0);
+  });
+window.__go = go;
+}
+</script>
+</body>
+</html>
