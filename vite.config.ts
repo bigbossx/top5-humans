@@ -1,6 +1,6 @@
-import { existsSync } from "node:fs";
+import { cpSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 /**
  * 数据源目录：RECAP_DATA 指定；不指定时有 data/ 用 data/，否则用 examples/demo/。
@@ -11,7 +11,17 @@ if (!existsSync(resolve(dataDir, "recap.json"))) {
   throw new Error(`${dataDir} 里没有 recap.json，先运行 npm run data（或 npm run demo）`);
 }
 
+// 2.0 的两套新风格还是独立的单页原型（prototypes/），构建时原样拷到 dist/v2/，预览和线上都能直接打开看
+const copyPrototypes = (): Plugin => ({
+  name: "copy-prototypes",
+  apply: "build",
+  closeBundle() {
+    cpSync(resolve(__dirname, "prototypes"), resolve(__dirname, "dist/v2"), { recursive: true, filter: (src) => !src.endsWith(".md") });
+  },
+});
+
 export default defineConfig({
+  plugins: [copyPrototypes()],
   root: "web",
   base: "./",
   publicDir: resolve(dataDir, "assets"),
