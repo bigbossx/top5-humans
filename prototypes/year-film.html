@@ -30,12 +30,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
 .copy.out{opacity:0}
 .copy::before{content:"";position:absolute;z-index:-1;left:-26px;right:-26px;top:calc(-46px - env(safe-area-inset-top));height:min(430px,64vh);background:var(--scrim,none);opacity:0;transition:opacity 1.4s}
 .copy.show::before{opacity:1}
-.kick{font-size:12px;letter-spacing:.3em;opacity:0;transform:translateY(6px);transition:opacity 1.2s .1s,transform 1.2s .1s}
-h1{margin:12px 0 0;font-family:var(--serif);font-weight:700;font-size:25px;line-height:1.42;letter-spacing:.02em;text-shadow:0 1px 16px var(--glow)}
+.kick{display:flex;align-items:baseline;gap:12px;opacity:0;transform:translateY(6px);transition:opacity 1.2s .1s,transform 1.2s .1s}
+.kick .date{font-family:var(--serif);font-size:32px;line-height:1;font-weight:700;color:var(--accent);letter-spacing:.02em;text-shadow:0 1px 14px var(--glow)}
+.kick span{font-size:11px;letter-spacing:.3em;opacity:.78}
+h1{margin:14px 0 0;font-family:var(--serif);font-weight:800;font-size:27px;line-height:1.42;letter-spacing:.02em;text-shadow:0 2px 18px var(--glow),0 1px 2px rgba(0,0,0,.35)}
 .ln{display:block;overflow:hidden;padding-bottom:2px}
 .ln>span{display:block;transform:translateY(105%);filter:blur(8px);opacity:0;transition:transform 1.3s cubic-bezier(.16,.84,.24,1),filter 1.3s ease,opacity 1s ease}
-.small{margin:14px 0 0;font-size:14.5px;line-height:1.78;opacity:0;transform:translateY(8px);transition:opacity 1.2s .9s,transform 1.2s .9s;text-shadow:0 1px 10px var(--glow)}
-.show .kick{opacity:.8;transform:none}
+.small{margin:14px 0 0;font-size:15px;line-height:1.8;opacity:0;transform:translateY(8px);transition:opacity 1.2s .9s,transform 1.2s .9s;text-shadow:0 1px 10px var(--glow)}
+.show .kick{opacity:1;transform:none}
 .show .small{opacity:.92;transform:none}
 .show .ln>span{transform:none;filter:none;opacity:1}
 .show .ln:nth-child(2)>span{transition-delay:.16s}
@@ -43,12 +45,36 @@ h1{margin:12px 0 0;font-family:var(--serif);font-weight:700;font-size:25px;line-
 .reset,.reset *,.reset::before{transition:none!important}
 
 /* 换季时的章节字卡 */
-#chap{position:absolute;left:0;right:0;top:34%;z-index:2;text-align:center;pointer-events:none;opacity:0;filter:blur(10px);transform:scale(1.04);transition:opacity 1.2s,filter 1.2s,transform 2.6s ease-out}
-#chap::before{content:"";position:absolute;z-index:-1;left:-10%;right:-10%;top:-60px;bottom:-60px;background:radial-gradient(closest-side,var(--glow),transparent);opacity:.85}
-#chap.on{opacity:1;filter:none;transform:none}
-#chap .ch{font-family:var(--serif);font-size:86px;line-height:1;font-weight:700;text-shadow:0 2px 30px var(--glow)}
-#chap .mon{margin-top:16px;font-size:12px;letter-spacing:.5em;padding-left:.5em;opacity:.85}
-#chap .sub{margin-top:14px;font-family:var(--serif);font-size:16px;letter-spacing:.06em;text-shadow:0 1px 12px var(--glow)}
+#chap{position:absolute;left:0;right:0;top:33%;z-index:2;text-align:center;pointer-events:none;opacity:0;transition:opacity .9s}
+#chap.on{opacity:1}
+#chap::before{content:"";position:absolute;z-index:-1;left:-10%;right:-10%;top:-70px;bottom:-70px;background:radial-gradient(closest-side,var(--glow),transparent)}
+#chap .ch{display:inline-block;position:relative;font-family:var(--serif);font-size:96px;line-height:1.05;font-weight:800;color:#fffaf2;text-shadow:0 2px 30px var(--glow)}
+#chap .mon,#chap .sub{opacity:0}
+#chap .mon{margin-top:16px;font-size:12px;letter-spacing:.5em;padding-left:.5em;color:var(--accent)}
+#chap .sub{margin-top:14px;font-family:var(--serif);font-size:17px;letter-spacing:.06em;text-shadow:0 1px 12px var(--glow)}
+#chap.on .mon{animation:chapLine 1.2s 1.3s both}
+#chap.on .sub{animation:chapLine 1.2s 1.6s both}
+@keyframes chapLine{from{opacity:0;transform:translateY(8px)}to{opacity:.95;transform:none}}
+/* 春：破土。字从地面往上长出来，带一点嫩绿的光 */
+#chap[data-s=spring] .ch{text-shadow:0 0 26px rgba(196,238,150,.55),0 2px 30px var(--glow)}
+#chap[data-s=spring].on .ch{animation:sprout 1.9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sprout{0%{clip-path:inset(100% -30% -30% -30%);transform:translateY(30px) scaleY(.82);filter:blur(5px)}55%{filter:none}100%{clip-path:inset(-30% -30% -30% -30%);transform:none}}
+/* 夏：过曝。一下子亮到发白再收回来，然后字面上扫过一道阳光 */
+#chap[data-s=summer].on .ch{animation:expose 1.5s ease-out both}
+@keyframes expose{0%{opacity:0;transform:scale(1.4);filter:brightness(3) blur(14px)}30%{opacity:1;filter:brightness(2.4) blur(4px)}100%{transform:none;filter:none}}
+#chap[data-s=summer] .ch::after{content:attr(data-t);position:absolute;inset:0;color:transparent;text-shadow:none;background:linear-gradient(105deg,transparent 38%,rgba(255,244,190,1) 50%,transparent 62%) no-repeat;background-size:300% 100%;background-position:130% 0;-webkit-background-clip:text;background-clip:text}
+#chap[data-s=summer].on .ch::after{animation:sweep 1.3s 1.2s ease-in-out both}
+@keyframes sweep{to{background-position:-30% 0}}
+/* 秋：落叶。字像一片叶子，左右晃着飘下来，落定 */
+#chap[data-s=autumn].on .ch{animation:fall 2.5s cubic-bezier(.3,.6,.3,1) both;transform-origin:50% 20%}
+@keyframes fall{0%{opacity:0;transform:translate(-46px,-130px) rotate(-20deg)}22%{opacity:1}35%{transform:translate(28px,-66px) rotate(11deg)}62%{transform:translate(-14px,-20px) rotate(-6deg)}82%{transform:translate(5px,-3px) rotate(2deg)}100%{transform:none}}
+/* 冬：凝霜。先是一团呵出来的雾，字从雾里慢慢凝出来，边上带着霜的冷光 */
+#chap[data-s=winter] .ch{color:#f4f8ff;text-shadow:0 0 2px #fff,0 0 16px rgba(190,215,255,.85),0 0 42px rgba(150,190,255,.55)}
+#chap[data-s=winter].on .ch{animation:condense 2.8s ease-out both}
+@keyframes condense{0%{opacity:0;filter:blur(24px);transform:scale(1.16)}45%{opacity:.85;filter:blur(7px)}100%{filter:none;transform:none}}
+#chap::after{content:"";position:absolute;z-index:-1;left:15%;right:15%;top:-40px;height:200px;border-radius:50%;background:radial-gradient(closest-side,rgba(232,240,255,.7),rgba(232,240,255,0));opacity:0}
+#chap[data-s=winter].on::after{animation:fog 3s ease-out both}
+@keyframes fog{0%{opacity:0;transform:scale(.6)}25%{opacity:.9}100%{opacity:0;transform:scale(1.5)}}
 
 /* 下半屏：每屏自己的小场面（路线、台阶、时间线、座位、收尾一句） */
 #floor{position:absolute;left:0;right:0;bottom:0;height:50%;z-index:1;background:var(--floor,none);opacity:0;transition:opacity 1.4s;pointer-events:none}
@@ -107,7 +133,7 @@ h1{margin:12px 0 0;font-family:var(--serif);font-weight:700;font-size:25px;line-
 #open .hint::before{content:"";display:block;width:9px;height:9px;margin:0 auto 6px;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-4px) rotate(45deg)}}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.5);font:12px var(--sans);letter-spacing:.3em;z-index:9;background:#000}
-@media (prefers-reduced-motion:reduce){.kick,.small,.ln>span,.bar,#shot,#chap,#extra .it,#close{transition:none}}
+@media (prefers-reduced-motion:reduce){.kick,.small,.ln>span,.bar,#shot,#chap,#extra .it,#close{transition:none}#chap *,#chap::after,#chap .ch::after{animation:none!important;opacity:1}}
 </style>
 </head>
 <body>
@@ -151,9 +177,9 @@ const SEASONS = [
     bright: [.78, 1.02], sat: [.7, 1.05], light: [.4, 5],
     night: "linear-gradient(180deg,#2b3d78,#33478a 55%,#1f2d5c)", warm: "radial-gradient(70% 45% at 88% 26%,rgba(255,196,120,.9),rgba(255,170,90,0) 70%)", haze: 0,
     sun: [.91, .27], sunT: [1.4, 5.2], beam: 2.05, beamT: [2.8, 5.6], fx: "spring",
-    ink: "#1c3020", glow: "rgba(255,250,236,.75)",
-    scrim: "linear-gradient(180deg,rgba(252,249,238,.6),rgba(252,249,238,.32) 60%,rgba(252,249,238,0))",
-    floor: "linear-gradient(0deg,rgba(250,247,234,.86),rgba(250,247,234,.55) 50%,rgba(250,247,234,0))",
+    ink: "#fffaf2", accent: "#ffc9d6", glow: "rgba(10,24,14,.7)",
+    scrim: "linear-gradient(180deg,rgba(10,24,14,.78),rgba(10,24,14,.5) 55%,rgba(10,24,14,0))",
+    floor: "linear-gradient(0deg,rgba(10,24,14,.82),rgba(10,24,14,.5) 50%,rgba(10,24,14,0))",
     chap: ["春", "四月 — 五月", "故事从一脚油门，和一锅牛腩开始"] },
   { key: "summer", plate: "assets/summer.jpg",
     cam: { from: [2.6, 20, 74], to: [1, 45, 45], t: [.4, 4.6] }, blur: [4, .3, 3.2],
@@ -162,18 +188,18 @@ const SEASONS = [
     sun: [.07, .04], sunT: [1.2, 4.4], beam: .95, beamT: [2.2, 5], fx: "summer",
     // 全程停在波斯菊花心上（foot 是脚落的位置，原图比例），翅膀开合一会儿、歇一会儿；镜头怎么动它都跟着花
     perch: { foot: [.226, .732], z: .33, fps: 10, rest: [.6, .9], w: 638, h: 427, sheet: [3840, 1287], anchor: [319.1, 414.0], rects: [[0,0],[640,0],[1280,0],[1920,0],[2560,0],[3200,0],[0,429],[640,429],[1280,429],[1920,429],[2560,429],[3200,429],[0,858],[640,858],[1280,858]] },
-    ink: "#0f2c47", glow: "rgba(240,248,255,.82)",
-    scrim: "linear-gradient(180deg,rgba(240,247,255,.5),rgba(240,247,255,.26) 60%,rgba(240,247,255,0))",
-    floor: "linear-gradient(0deg,rgba(244,249,255,.86),rgba(244,249,255,.5) 50%,rgba(244,249,255,0))",
+    ink: "#fffaf2", accent: "#ffd66b", glow: "rgba(6,22,44,.7)",
+    scrim: "linear-gradient(180deg,rgba(6,22,44,.78),rgba(6,22,44,.5) 55%,rgba(6,22,44,0))",
+    floor: "linear-gradient(0deg,rgba(6,22,44,.82),rgba(6,22,44,.5) 50%,rgba(6,22,44,0))",
     chap: ["夏", "六月 — 八月", "一年里见面最密的一季"] },
   { key: "autumn", plate: "assets/autumn.jpg",
     cam: { from: [2.2, 62, 6], to: [1, 50, 58], t: [.5, 5.2] }, blur: [1.5, .5, 3],
     bright: [.82, 1.02], sat: [.8, 1.06], light: [.3, 4.8],
     night: "linear-gradient(180deg,#6b5a7a,#4a3a52)", warm: "radial-gradient(70% 45% at 92% 18%,rgba(255,200,110,.95),rgba(255,170,80,0) 70%)", haze: 0,
     sun: [.92, .17], sunT: [1, 4.6], beam: 2.2, beamT: [2.4, 5.4], fx: "autumn", beamA: .07,
-    ink: "#fff6e4", glow: "rgba(30,14,2,.6)",
-    scrim: "linear-gradient(180deg,rgba(40,20,4,.7),rgba(40,20,4,.4) 60%,rgba(40,20,4,0))",
-    floor: "linear-gradient(0deg,rgba(34,17,4,.84),rgba(34,17,4,.5) 50%,rgba(34,17,4,0))",
+    ink: "#fffaf2", accent: "#ffb347", glow: "rgba(40,20,4,.7)",
+    scrim: "linear-gradient(180deg,rgba(40,20,4,.78),rgba(40,20,4,.5) 55%,rgba(40,20,4,0))",
+    floor: "linear-gradient(0deg,rgba(40,20,4,.82),rgba(40,20,4,.5) 50%,rgba(40,20,4,0))",
     chap: ["秋", "九月 — 十一月", "说走就走，说好的局都兑现了"] },
   { key: "winter", plate: "assets/winter-window.jpg",
     cam: { from: [1, 51.7, 44.8], to: [1.6, 51.7, 44.8], t: [1, 5.8] }, blur: [0, 0, .1],
@@ -181,53 +207,53 @@ const SEASONS = [
     night: "none", warm: "none", haze: 0, sun: null, fx: "winter",
     // 从屋里看窗：玻璃的位置（占画面的比例），霜结在这块玻璃上
     win: { glass: [.166, .122, .868, .775], candle: [.22, .86] },
-    ink: "#f4f7ff", glow: "rgba(8,16,38,.6)",
-    scrim: "linear-gradient(180deg,rgba(6,12,28,.66),rgba(6,12,28,.36) 60%,rgba(6,12,28,0))",
-    floor: "linear-gradient(0deg,rgba(6,12,28,.84),rgba(6,12,28,.5) 50%,rgba(6,12,28,0))",
+    ink: "#fffaf2", accent: "#a8c8ff", glow: "rgba(6,12,28,.7)",
+    scrim: "linear-gradient(180deg,rgba(6,12,28,.78),rgba(6,12,28,.5) 55%,rgba(6,12,28,0))",
+    floor: "linear-gradient(0deg,rgba(6,12,28,.82),rgba(6,12,28,.5) 50%,rgba(6,12,28,0))",
     chap: ["冬", "十二月", "把一年收回来"] },
 ];
 
 // 每一屏。big 用 | 断行；look 是这一屏的天色（数字，或 [从, 到, 开始秒, 结束秒]，秒数从文字出现算起）
 const SCREENS = [
   { open: true },
-  { s: 0, first: true, kick: "春 · 1 / 3", big: "4 月 7 日，|群聊记录从这一天开始。",
+  { s: 0, first: true, date: "4.07", kick: "春 · 1 / 3", big: "4 月 7 日，|群聊记录从这一天开始。",
     small: "4.25 从迪士尼回来饿着肚子，V 酱被派去先占座点单。那家烧烤，记住它。" },
-  { s: 0, cam: [1.7, 30, 47], kick: "春 · 2 / 3 · 五一", big: "五一前夜，|一脚油门出了城。",
+  { s: 0, cam: [1.7, 30, 47], date: "4.30", kick: "春 · 2 / 3 · 五一", big: "五一前夜，|一脚油门出了城。",
     small: "三水落脚，荔波小七孔，再拐去广西看龙脊梯田，最后从佛山一路吃回深圳。Ariana 挑的酒店，被 V 酱评为住过最好的一家。", fx: "route" },
-  { s: 0, cam: [1.9, 40, 80], kick: "春 · 3 / 3", big: "一锅牛腩边上，|定下了创业方案：|梅州腌面，加驻唱。",
+  { s: 0, cam: [1.9, 40, 80], date: "5.09", kick: "春 · 3 / 3", big: "一锅牛腩边上，|定下了创业方案：|梅州腌面，加驻唱。",
     small: "5 月麻将桌开张：V 酱水下一整晚，转头请大家喝到凌晨三点；赌看催泪电影谁先哭，散场小龙虾配 K，老板照例是 V 酱。",
     close: "春天就是这样，从饭桌上冒出了芽。", closeAt: 4.2 },
-  { s: 1, first: true, kick: "夏 · 1 / 5", big: "6 月，|换了工作，没换搭子。",
+  { s: 1, first: true, date: "6.01", kick: "夏 · 1 / 5", big: "6 月，|换了工作，没换搭子。",
     small: "6.01 V 酱拿下 offer，七个烧烤，就在春天那家。" },
-  { s: 1, cam: [1.6, 68, 40], kick: "夏 · 2 / 5 · 梅州", big: "春天说的腌面，|夏天就吃上了正宗的。",
+  { s: 1, cam: [1.6, 68, 40], date: "6.05", kick: "夏 · 2 / 5 · 梅州", big: "春天说的腌面，|夏天就吃上了正宗的。",
     small: "6.05 下班连夜奔梅州，德州打到天快亮，V 酱定了闹钟爬起来吃腌面，吃完倒头接着睡。",
     look: { dark: [.88, .1, 1.5, 12] }, fx: "dawn" },
-  { s: 1, cam: [1.5, 38, 70], kick: "夏 · 3 / 5", big: "不再是同事，|还是一桌。",
+  { s: 1, cam: [1.5, 38, 70], date: "7.15", kick: "夏 · 3 / 5", big: "不再是同事，|还是一桌。",
     small: "7.15 i 酱上班的最后一天，Ariana 和 Amber 偷偷准备了好几天：统一穿蓝白灰，午饭、合影、五分钟速剪一条龙。",
     polaroid: "2026 · 7 · 15", shutterAt: 3.6 },
-  { s: 1, cam: [2, 72, 60], kick: "夏 · 4 / 5 · 台风", big: "下班接力开去惠州，|赶在台风前撤回。",
+  { s: 1, cam: [2, 72, 60], date: "7.24", kick: "夏 · 4 / 5 · 台风", big: "下班接力开去惠州，|赶在台风前撤回。",
     small: "7.24 半夜吃上烧烤，第二天两位在酒店开会，V 酱在大堂远程修 bug；7.26 台风后的暴雨里，三个人照样去了棋牌室。",
     look: { dark: .5, desat: .65, rain: 1 } },
-  { s: 1, cam: [1.04, 50, 50], kick: "夏 · 5 / 5", big: "连麻将|都排起了积分榜。",
+  { s: 1, cam: [1.04, 50, 50], date: "8.14", kick: "夏 · 5 / 5", big: "连麻将|都排起了积分榜。",
     small: "8.14 V 酱自建的麻将积分榜开张，Ariana 誓守榜首；8.21 家里多了一只不让抱的布偶猫。",
     close: "这个夏天，我们见了<b class=\"num\" data-n=\"29\">0</b>次面。", closeAt: 3.2 },
-  { s: 2, first: true, kick: "秋 · 1 / 5", big: "秋天，|说走就走。",
+  { s: 2, first: true, date: "9.13", kick: "秋 · 1 / 5", big: "秋天，|说走就走。",
     small: "9.13 两位女士从济州岛回来，没抢到票的 V 酱踩着拖鞋、举着牌子，在机场吹冷风。" },
-  { s: 2, cam: [1.45, 56, 78], kick: "秋 · 2 / 5 · 顺德", big: "麻将打到两点，|一脚油门开到了顺德。",
+  { s: 2, cam: [1.45, 56, 78], date: "9.30", kick: "秋 · 2 / 5 · 顺德", big: "麻将打到两点，|一脚油门开到了顺德。",
     small: "9.30 国庆前夜的热炒局，吃完接着打麻将；10.01 凌晨三个人说走就走，五点才睡下，那时要去看雪山的 Ariana 应该已经醒了。",
     look: { dark: .82, desat: .2 }, fx: "night" },
-  { s: 2, cam: [1.5, 78, 52], kick: "秋 · 3 / 5 · 中山", big: "约了三个月的中山之行，|终于成团。",
+  { s: 2, cam: [1.5, 78, 52], date: "10.24", kick: "秋 · 3 / 5 · 中山", big: "约了三个月的中山之行，|终于成团。",
     small: "10.24 露营局安排上了，野餐垫沦为某人补觉的床垫；晚上只消费得起中山的纯 K。" },
-  { s: 2, cam: [1.8, 50, 90], kick: "秋 · 4 / 5", big: "消费降级了，|见面却升级了。",
+  { s: 2, cam: [1.8, 50, 90], date: "11.08", kick: "秋 · 4 / 5", big: "消费降级了，|见面却升级了。",
     small: "10.16 四人重聚舞台，从纯 K 改成魅KTV；11.08 只能斋唱的纯 K 里，Ariana 骑着单车从麦理浩径赶回来，献唱一曲《巴啦啦小魔仙》。",
     stairs: [["纯 K", "夏天：一首接一首，不够唱"], ["魅KTV", "10.16 四人重聚"], ["中山的纯 K", "10.24 露营之后"], ["只能斋唱的纯 K", "11.08 巴啦啦小魔仙"]] },
-  { s: 2, cam: [1.15, 56, 46], kick: "秋 · 5 / 5", big: "第一次打羽毛球：|天价场地费，|迟到一分钟罚五块。",
+  { s: 2, cam: [1.15, 56, 46], date: "11.15", kick: "秋 · 5 / 5", big: "第一次打羽毛球：|天价场地费，|迟到一分钟罚五块。",
     small: "11.15 打完球吃农耕记，下午去公园露营，晚上唱 K，听过的人只会说：佩服之。11.29 早上球场，下午奔赴佛山，看到最帅的鹿晗和最美的烟火。",
     look: { dark: [.2, .62, 0, 3], desat: .1 }, fx: "fireworks", close: "说好的局，都兑现了。", closeAt: 5.5 },
-  { s: 3, first: true, kick: "冬 · 1 / 2", big: "一个周六，|从球场一直待到凌晨一点。",
+  { s: 3, first: true, date: "12.05", kick: "冬 · 1 / 2", big: "一个周六，从球场|一直待到凌晨一点。",
     small: "12.05 夜里 Amber 加完班骑着电驴直奔老地方，四个人凑齐麻将；12.06 前一晚还没缓过来，又订了三小时的 K 房。",
     timeline: [["上午", "羽毛球"], ["傍晚", "牛腩煲"], ["夜里", "麻将，打到凌晨一点"]] },
-  { s: 3, cam: [2.4, 64, 46], kick: "冬 · 2 / 2", big: "这回，|谁也没让谁等。",
+  { s: 3, cam: [2.4, 64, 46], date: "12.08", kick: "冬 · 2 / 2", big: "这回，|谁也没让谁等。",
     small: "12.08 周二晚上，四个人约在米粉铺，吃到十一点才各自回家。夏天在辣可可干等的四十分钟，到这里补上了。",
     seats: [["Ariana", "#e0a92c"], ["Iris", "#e26a92"], ["Amber", "#2fb3a8"], ["Vision", "#7d6cf0"]],
     close: "其实今年的第一局，是一月的一张麻将桌。", closeAt: 5 },
@@ -288,6 +314,7 @@ let cur = -1, sc = SCREENS[0], S = SEASONS[0], si = -1, t = 0, last = 0, DT = 0;
 let opened = false, chapAt = 1e9, chapOut = 1e9, copyAt = 1e9, copyShown = false, screenAt = 0;
 let glide = null, pose = { s: 1, cx: 50, cy: 50 }, CAM = { s: 1, ox: 50, oy: 50 };
 const L = { dark: 0, desat: 0, rain: 0 };
+let Ltext = 0;
 let sparks = [], fwNext = 0, shutterDone = false, running = false;
 
 // 画面中心（cx, cy）和 transform-origin（ox, oy）互换；中心夹在不露边的范围里
@@ -308,9 +335,9 @@ function toScr(px, py) {
 function load(i, settled) {
   si = i; S = SEASONS[i]; t = settled ? 20 : 0; opened = settled; sparks = [];
   plate.src = S.plate; night.style.background = S.night; warm.style.background = S.warm;
-  for (const k of ["ink", "glow", "scrim", "floor"]) shot.style.setProperty("--" + k, S[k] || "none");
+  for (const k of ["ink", "accent", "glow", "scrim", "floor"]) shot.style.setProperty("--" + k, S[k] || "none");
   bar.style.color = S.ink;
-  const [ch, mon, sub] = S.chap; chap.children[0].textContent = ch; chap.children[1].textContent = mon; chap.children[2].textContent = sub;
+  const [ch, mon, sub] = S.chap; chap.dataset.s = S.key; chap.children[0].textContent = ch; chap.children[0].dataset.t = ch; chap.children[1].textContent = mon; chap.children[2].textContent = sub;
   stage.classList.toggle("open", settled);
   seedFx(S.fx);
 }
@@ -332,7 +359,7 @@ function go(i, settledJump = false) {
     setTimeout(() => {
       if (cur !== i) return;
       load(sc.s, !replay);
-      if (replay) { glide = null; chapAt = (S.show ?? 5.5) - .3; chapOut = chapAt + 2.7; copyAt = chapOut + .35; }
+      if (replay) { glide = null; chapAt = (S.show ?? 5.5) - .3; chapOut = chapAt + 3.4; copyAt = chapOut + .35; }
       else { pose = poseOf(sc); glide = { a: pose, b: pose, t0: t, d: .001 }; copyAt = t + .5; }
       screenAt = t; shot.style.opacity = "1"; running = true;
     }, fromOpen ? 900 : 700);
@@ -348,7 +375,7 @@ function fillCopy() {
   copy.classList.add("reset"); copy.classList.remove("show", "out");
   if (sc.end) { $("kick").textContent = ""; $("title").innerHTML = ""; $("small").textContent = ""; }
   else {
-    $("kick").textContent = sc.kick;
+    $("kick").innerHTML = `<b class="date">${esc(sc.date)}</b><span>${esc(sc.kick)}</span>`;
     $("title").innerHTML = sc.big.split("|").map((l) => `<span class="ln"><span>${esc(l)}</span></span>`).join("");
     $("small").textContent = sc.small;
   }
@@ -400,8 +427,9 @@ function draw(T) {
   const uc = T - copyAt, tgt = { dark: 0, desat: 0, rain: 0 };
   for (const key in tgt) { const v = sc.look?.[key]; if (v != null) tgt[key] = Array.isArray(v) ? mix(v[0], v[1], ioSine(prog(uc, v[2], v[3]))) : v; }
   for (const key in L) L[key] += (tgt[key] - L[key]) * (1 - Math.exp(-DT * 1.4));
+  Ltext += ((copyShown && !sc.end ? 1 : 0) - Ltext) * (1 - Math.exp(-DT * 1.1));
   const light = ioSine(prog(T, S.light[0], S.light[1]));
-  const grade = `brightness(${(mix(S.bright[0], S.bright[1], light) * (1 - .3 * L.dark)).toFixed(3)}) saturate(${(mix(S.sat[0], S.sat[1], out(light)) * (1 - .55 * L.desat) * (1 - .25 * L.dark)).toFixed(3)})`;
+  const grade = `brightness(${(mix(S.bright[0], S.bright[1], light) * (1 - .3 * L.dark) * (1 - .2 * Ltext)).toFixed(3)}) saturate(${(mix(S.sat[0], S.sat[1], out(light)) * (1 - .55 * L.desat) * (1 - .25 * L.dark)).toFixed(3)})`;
   const pb = mix(S.blur[0], 0, out(prog(T, S.blur[1], S.blur[2])));
   plate.style.filter = `blur(${pb.toFixed(2)}px) ${grade}`;
   if (S.perch) drawPerch(T, grade, pb); else perch.style.display = "none";
@@ -566,7 +594,7 @@ function drawRoute(uc) {
     if (lit) { g.strokeStyle = "rgba(200,120,30,.7)"; g.lineWidth = 1; g.stroke(); }
     g.font = `700 ${lit ? 14 : 12}px ${getComputedStyle(document.body).getPropertyValue("--serif")}`;
     g.textAlign = side < 0 ? "right" : "left"; g.textBaseline = "middle";
-    g.shadowColor = "rgba(255,250,236,.95)"; g.shadowBlur = 8; g.fillStyle = S.ink; g.globalAlpha = lit ? 1 : .5;
+    g.shadowColor = "rgba(0,0,0,.75)"; g.shadowBlur = 6; g.fillStyle = S.ink; g.globalAlpha = lit ? 1 : .5;
     g.fillText(name, sx + side * 9, sy - (i === ROUTE.length - 1 ? -2 : 0)); g.shadowBlur = 0;
   });
   // 车灯
