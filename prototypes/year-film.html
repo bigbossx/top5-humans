@@ -44,8 +44,7 @@ h1{margin:14px 0 0;font-family:var(--serif);font-weight:800;font-size:27px;line-
 .show .ln:nth-child(3)>span{transition-delay:.32s}
 .reset,.reset *,.reset::before{transition:none!important}
 
-/* 换季的季节字：毛笔字画在画布上，一笔一笔写出来；这里只管旁边的月份和一句话，位置由脚本每帧算 */
-@font-face{font-family:SeasonBrush;src:url(assets/season-brush.woff2) format("woff2")}
+/* 换季的季节字：毛笔字画在画布上，按笔顺一笔一笔写出来；这里只管旁边的月份和一句话，位置由脚本每帧算 */
 #chap{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity 1s;will-change:transform}
 #chap.on{opacity:1}
 #chap .ch{display:none}
@@ -165,7 +164,7 @@ const SEASONS = [
     ink: "#fffaf2", accent: "#ffc9d6", glow: "rgba(10,24,14,.7)",
     scrim: "linear-gradient(180deg,rgba(10,24,14,.78),rgba(10,24,14,.5) 55%,rgba(10,24,14,0))",
     floor: "linear-gradient(0deg,rgba(10,24,14,.82),rgba(10,24,14,.5) 50%,rgba(10,24,14,0))",
-    chap: ["春", "四月 — 五月", "故事从一脚油门，和一锅牛腩开始"], title: { t: 2, mode: "ink", at: [.27, .2], size: .36, sub: [-.5, .64], align: "left", ink: "#24401f" } },
+    chap: ["春", "四月 — 五月", "故事从一脚油门，和一锅牛腩开始"], title: { t: 2, mode: "ink", at: [.27, .2], size: .36, sub: [-.5, .64], align: "left", ink: [36, 64, 31] } },
   { key: "summer", plate: "assets/summer.jpg",
     cam: { from: [2.6, 20, 74], to: [1, 45, 45], t: [.4, 4.6] }, blur: [4, .3, 3.2],
     bright: [1.12, 1.03], sat: [.3, 1.14], light: [.6, 3.8],
@@ -345,7 +344,7 @@ function go(i, settledJump = false) {
     setTimeout(() => {
       if (cur !== i) return;
       load(sc.s, !replay);
-      if (replay) { glide = null; chapAt = S.title.t; chapOut = (S.show ?? 5.5) + 1.3; copyAt = chapOut + .3; chapDomOut = S.title.mode === "cut" ? chapAt + 3.9 : chapOut; }
+      if (replay) { glide = null; chapAt = S.title.t; chapOut = (S.show ?? 5.5) + 1.3; copyAt = chapOut + .3; chapDomOut = S.title.mode === "cut" ? chapAt + 4.3 : chapOut; }
       else { pose = poseOf(sc); glide = { a: pose, b: pose, t0: t, d: .001 }; copyAt = t + .5; }
       screenAt = t; shot.style.opacity = "1"; running = true;
     }, fromOpen ? 900 : 700);
@@ -674,46 +673,33 @@ function drawFrost(T, winA, gx0, gy0, gw, gh) {
   const cg = g.createRadialGradient(px, py, 0, px, py, r); cg.addColorStop(0, `rgba(255,190,110,${.28 * fl})`); cg.addColorStop(1, "rgba(255,190,110,0)");
   g.fillStyle = cg; g.fillRect(px - r, py - r, r * 2, r * 2); g.restore();
 }
-// ---- 季节字：马善政毛笔楷书（Google Fonts，SIL OFL，只留「春夏秋冬」四个字），按笔顺一笔一笔写出来 ----
-// 笔顺用 hanzi-writer-data 里每一笔的中线（Arphic Public License，见 assets/LICENSES.md），翻成 y 向下；box 是整字的外框
-const STROKES = {"春":{"box":[93,47,993,970],"med":[[[317,210],[326,215],[392,217],[632,169],[687,168]],[[302,328],[343,335],[397,332],[491,318],[625,285],[668,288]],[[119,471],[143,482],[195,483],[368,449],[773,394],[809,396],[868,415]],[[455,70],[481,91],[495,113],[494,123],[460,311],[432,403],[410,452],[340,563],[284,622],[246,656],[195,689],[112,729]],[[566,448],[593,456],[725,574],[796,622],[867,637],[984,649]],[[337,610],[357,623],[371,650],[374,729],[360,868],[363,920]],[[382,609],[393,618],[414,620],[585,581],[611,593],[623,607],[629,616],[626,675],[635,835],[635,858],[621,894],[624,954]],[[397,762],[412,750],[477,738],[515,736],[538,742]],[[390,889],[408,874],[517,858],[574,861]]]},"夏":{"box":[60,49,920,952],"med":[[[226,131],[277,141],[499,109],[750,89],[826,111]],[[444,142],[461,163],[458,173],[429,219],[401,235]],[[316,246],[338,267],[347,287],[369,521]],[[369,254],[385,262],[401,260],[618,217],[653,225],[669,238],[679,250],[678,261],[647,456],[635,486],[612,490]],[[384,351],[393,343],[520,319],[556,322]],[[389,428],[420,415],[518,399],[564,402]],[[388,506],[401,497],[602,469]],[[447,554],[417,559],[355,643],[253,739],[167,803],[90,844]],[[412,614],[507,608],[592,588],[623,593],[644,606],[618,674],[589,728],[538,795],[510,820],[453,856],[393,882],[304,905],[263,907]],[[391,671],[421,680],[457,703],[612,839],[708,897],[754,910],[911,916]]]},"秋":{"box":[61,90,985,903],"med":[[[459,155],[393,147],[313,202],[208,252],[170,260],[161,269]],[[85,429],[119,436],[158,433],[379,371],[409,366],[449,369]],[[291,236],[311,251],[322,270],[322,641],[311,807],[326,889]],[[297,422],[276,493],[240,546],[134,670],[74,722]],[[348,486],[365,510],[418,550],[429,573],[428,586]],[[487,402],[523,463],[532,493]],[[803,276],[821,297],[828,318],[718,418]],[[602,110],[636,128],[657,153],[658,164],[638,465],[615,588],[580,674],[545,724],[518,751],[444,804],[397,823]],[[661,514],[667,555],[676,561],[736,659],[804,744],[851,786],[978,820]]]},"冬":{"box":[81,33,990,953],"med":[[[442,49],[469,91],[407,212],[322,311],[232,377]],[[420,240],[480,232],[584,200],[629,206],[639,218],[604,286],[541,375],[469,455],[400,515],[340,557],[263,599],[182,631],[90,650]],[[318,340],[349,344],[381,359],[599,525],[677,572],[735,599],[761,608],[790,609],[979,600]],[[416,610],[538,665],[571,703]],[[398,777],[535,866],[561,892],[586,933]]]}};
-const glyphs = new Map();
-// 整字先画在一张画布上，量出墨迹的外框，好把笔顺中线对上去
-function glyph(ch, size, color) {
-  const key = ch + size + color; if (glyphs.has(key)) return glyphs.get(key);
-  const pad = Math.round(size * .2), n = size + pad * 2, c = document.createElement("canvas"); c.width = c.height = Math.round(n * D);
-  const x = c.getContext("2d"); x.setTransform(D, 0, 0, D, 0, 0);
-  x.font = `${size}px SeasonBrush`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = color; x.fillText(ch, n / 2, n / 2);
-  const px = x.getImageData(0, 0, c.width, c.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-  for (let yy = 0; yy < c.height; yy++) for (let xx = 0; xx < c.width; xx++) if (px[(yy * c.width + xx) * 4 + 3] > 60) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
-  const r = { c, n, box: [x0 / D, y0 / D, x1 / D, y1 / D] };
-  if (glyphs.size > 24) glyphs.clear(); glyphs.set(key, r); return r;
-}
-const wm = document.createElement("canvas"), wmx = wm.getContext("2d");
-// 写到 p（0–1）为止的字：沿着笔画中线拖一支粗笔当遮罩，只露出写过的部分；每笔之间停一下，像提笔再落笔
-function written(ch, size, p, color) {
-  const G = glyph(ch, size, color); if (p >= 1) return G;
-  if (wm.width !== G.c.width) { wm.width = wm.height = G.c.width; }
-  wmx.setTransform(D, 0, 0, D, 0, 0); wmx.globalCompositeOperation = "source-over"; wmx.clearRect(0, 0, G.n, G.n);
-  if (p > 0) {
-    const st = STROKES[ch], sb = st.box, gb = G.box, sx = (gb[2] - gb[0]) / (sb[2] - sb[0]), sy = (gb[3] - gb[1]) / (sb[3] - sb[1]);
-    const pts = st.med.map((m) => m.map(([x, y]) => [gb[0] + (x - sb[0]) * sx, gb[1] + (y - sb[1]) * sy]));
-    const lens = pts.map((m) => m.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - m[i][0], q[1] - m[i][1]), 0));
-    const pause = lens.reduce((a, b) => a + b, 0) / lens.length * .35, total = lens.reduce((a, b) => a + b + pause, 0);
-    let left = p * total;
-    wmx.strokeStyle = "#000"; wmx.lineWidth = size * .19; wmx.lineCap = wmx.lineJoin = "round";
-    for (let i = 0; i < pts.length && left > 0; i++) {
-      let run = Math.min(lens[i], left); left -= lens[i] + pause;
-      const m = pts[i]; wmx.beginPath(); wmx.moveTo(...m[0]);
-      for (let j = 1; j < m.length && run > 0; j++) {
-        const d = Math.hypot(m[j][0] - m[j - 1][0], m[j][1] - m[j - 1][1]), f = Math.min(1, run / d);
-        wmx.lineTo(mix(m[j - 1][0], m[j][0], f), mix(m[j - 1][1], m[j][1], f)); run -= d;
-      }
-      wmx.stroke();
-    }
-    wmx.globalCompositeOperation = "source-in"; wmx.drawImage(G.c, 0, 0, G.n, G.n);
+// ---- 季节字：马善政毛笔楷书（Google Fonts，SIL OFL）写的「春夏秋冬」，事先算好每一点墨被笔尖写到的时刻 ----
+// assets/season-brush.png 横排四个字，每字 400×400：R 是墨迹浓淡，G 是这一点被写到的时刻（0–250）
+// 时刻按笔顺算：每个墨点归到离它最近的那一笔（笔顺取自 hanzi-writer-data，Arphic Public License，见 assets/LICENSES.md），
+// 起笔、收笔慢，中间快，笔与笔之间稍停；所以播放时墨是沿着笔画连续流出来的
+const BQ = 400, brushImg = new Image(); brushImg.src = "assets/season-brush.png";
+let brushA = null, brushT = null;
+const wcv = document.createElement("canvas"); wcv.width = wcv.height = BQ;
+const wctx = wcv.getContext("2d"), wimg = wctx.createImageData(BQ, BQ);
+let wKey = "";
+// 写到 p（0–1）为止的字，返回一张 400×400 的画布；字的字身占画布的 0.8
+function written(ch, p, rgb) {
+  if (!brushA) {
+    const c = document.createElement("canvas"); c.width = BQ * 4; c.height = BQ; const x = c.getContext("2d"); x.drawImage(brushImg, 0, 0);
+    const d = x.getImageData(0, 0, BQ * 4, BQ).data; brushA = new Uint8Array(BQ * BQ * 4); brushT = new Uint8Array(BQ * BQ * 4);
+    for (let i = 0; i < brushA.length; i++) { brushA[i] = d[i * 4]; brushT[i] = d[i * 4 + 1]; }
   }
-  return { c: wm, n: G.n };
+  const pp = clamp(p) * 258, key = ch + rgb + Math.round(pp * 4); if (key === wKey) return wcv; wKey = key;
+  const ci = "春夏秋冬".indexOf(ch), o = wimg.data, soft = 8; // 笔尖前面一小段是半透明的，墨像是洇开的
+  for (let y = 0; y < BQ; y++) {
+    const row = y * BQ * 4 + ci * BQ;
+    for (let x = 0; x < BQ; x++) {
+      const i = row + x, j = (y * BQ + x) * 4, a = brushA[i];
+      let v = 0; if (a) { const tt = brushT[i]; v = tt <= pp ? 1 : tt >= pp + soft ? 0 : 1 - (tt - pp) / soft; }
+      o[j] = rgb[0]; o[j + 1] = rgb[1]; o[j + 2] = rgb[2]; o[j + 3] = a * v;
+    }
+  }
+  wctx.putImageData(wimg, 0, 0); return wcv;
 }
 // 季节字在屏幕上的中心
 function titlePos() {
@@ -729,16 +715,16 @@ function drawTitle(T) {
   if (TI.mode === "ink") {
     // 春：深绿墨色，写在晨光天空里，带一圈亮光托着
     const a = 1 - prog(T, chapOut - .5, chapOut + .7); if (a <= 0) return;
-    const w = written(ch, size, prog(k, .2, 2.8), TI.ink);
-    g.save(); g.globalAlpha = a; g.shadowColor = "rgba(255,248,230,.95)"; g.shadowBlur = 22; g.drawImage(w.c, cx - w.n / 2, cy - w.n / 2, w.n, w.n); g.restore();
+    const w = written(ch, prog(k, .2, 3.4), TI.ink), q = size * 1.25;
+    g.save(); g.globalAlpha = a; g.shadowColor = "rgba(255,248,230,.95)"; g.shadowBlur = 22; g.drawImage(w, cx - q / 2, cy - q / 2, q, q); g.restore();
   } else {
     // 夏、秋：整屏盖一层纱，字一笔一笔把纱挖空，透出后面的景；写完停一会儿，纱连同字一起退掉
-    const [r, gg, b, va] = TI.veil, a = va * out(prog(k, 0, .7)) * (1 - ioSine(prog(k, 3.4, 4.6))); if (a <= 0) return;
+    const [r, gg, b, va] = TI.veil, a = va * out(prog(k, 0, .7)) * (1 - ioSine(prog(k, 3.9, 5))); if (a <= 0) return;
     if (vc.width !== Math.round(W * D) || vc.height !== Math.round(H * D)) { vc.width = Math.round(W * D); vc.height = Math.round(H * D); }
     vx.setTransform(D, 0, 0, D, 0, 0); vx.globalCompositeOperation = "source-over"; vx.clearRect(0, 0, W, H);
     vx.fillStyle = `rgb(${r},${gg},${b})`; vx.fillRect(0, 0, W, H);
-    const w = written(ch, size, prog(k, .3, 2.8), "#000");
-    vx.globalCompositeOperation = "destination-out"; vx.drawImage(w.c, cx - w.n / 2, cy - w.n / 2, w.n, w.n);
+    const w = written(ch, prog(k, .3, 3.4), [0, 0, 0]), q = size * 1.25;
+    vx.globalCompositeOperation = "destination-out"; vx.drawImage(w, cx - q / 2, cy - q / 2, q, q);
     g.save(); g.globalAlpha = a; g.drawImage(vc, 0, 0, W, H); g.restore();
   }
 }
@@ -753,12 +739,12 @@ function drawWrite(T) {
   const fg = wx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   fg.addColorStop(0, "rgba(236,242,252,1)"); fg.addColorStop(.55, "rgba(236,242,252,.75)"); fg.addColorStop(1, "rgba(236,242,252,0)");
   wx.fillStyle = fg; wx.fillRect(0, 0, size, size);
-  const rv = prog(k, .8, 2.6);
+  const rv = prog(k, .8, 3.4);
   if (rv > 0) {
     // 手指划过的地方边缘带一点水汽的虚
-    const w = written("冬", Math.round(size * .5), rv, "#000");
+    const w = written("冬", rv, [0, 0, 0]), q = size * .5 * 1.25;
     wx.save(); wx.globalCompositeOperation = "destination-out"; wx.filter = `blur(${(size * .005).toFixed(1)}px)`;
-    wx.drawImage(w.c, (size - w.n) / 2, (size - w.n) / 2, w.n, w.n); wx.restore();
+    wx.drawImage(w, (size - q) / 2, (size - q) / 2, q, q); wx.restore();
   }
   const [cx, cy] = toScrLin(...S.write);
   g.save(); g.globalAlpha = fogA; g.drawImage(wc, cx - size / 2, cy - size / 2, size, size); g.restore();
@@ -786,8 +772,8 @@ stage.addEventListener("wheel", (e) => { e.preventDefault(); wsum += e.deltaY; c
 addEventListener("keydown", (e) => { if (["ArrowDown", "PageDown", " "].includes(e.key)) step(1); if (["ArrowUp", "PageUp"].includes(e.key)) step(-1); });
 
 // 图都下载好再开机；地址后面加 #i=5 直接打开第 6 屏（不放转场）
-Promise.all([...[...SEASONS.map((x) => x.plate), "assets/frost.jpg", "assets/monarch-perch.webp"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }),
-  document.fonts.load("100px SeasonBrush", "春夏秋冬").catch(() => {})])
+Promise.all([...SEASONS.map((x) => x.plate), "assets/frost.jpg", "assets/monarch-perch.webp"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); })
+  .concat(brushImg.decode ? brushImg.decode().catch(() => {}) : []))
   .then(() => {
     $("load").remove(); requestAnimationFrame(frame);
     const m = location.hash.match(/i=(\d+)/);
