@@ -22,7 +22,7 @@ export default defineConfig({
     target: "es2020",
     assetsInlineLimit: 0,
     // 两个入口：正式的翻页版，和「穿越这一年」原型
-    rollupOptions: { input: { main: resolve(__dirname, "web/index.html"), tunnel: resolve(__dirname, "web/tunnel.html") } },
+    rollupOptions: { input: { main: resolve(__dirname, "web/index.html"), tunnel: resolve(__dirname, "web/tunnel.html"), play: resolve(__dirname, "web/play.html") } },
   },
   server: { host: "127.0.0.1", port: 5173 },
 });
