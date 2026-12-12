@@ -60,10 +60,28 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
 #open::after{content:"";position:absolute;inset:-50%;opacity:.09;pointer-events:none;animation:grain .6s steps(4) infinite;
   background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+/* 片头：这一年的几个镜头压暗、慢慢叠化着往里推，上面一道暖色漏光扫过；片名逐字从模糊里浮出来 */
+#open .reel{position:absolute;inset:0;z-index:0}
+#open .reel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:brightness(.58) saturate(.8) blur(1px);animation:reel 30s linear infinite}
+@keyframes reel{0%{opacity:0;transform:scale(1.12)}5%{opacity:1}17%{opacity:1}23%{opacity:0;transform:scale(1.02)}100%{opacity:0;transform:scale(1.02)}}
+#open::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(80% 60% at 50% 46%,rgba(3,3,3,.3),rgba(3,3,3,.8) 82%),linear-gradient(180deg,rgba(3,3,3,.6),rgba(3,3,3,0) 25%,rgba(3,3,3,0) 70%,rgba(3,3,3,.75))}
+#open .leak{position:absolute;z-index:1;width:140%;height:70%;left:-20%;top:5%;background:radial-gradient(50% 50% at 50% 50%,rgba(255,170,90,.22),rgba(255,120,60,0) 70%);mix-blend-mode:screen;animation:leak 14s ease-in-out infinite;pointer-events:none}
+@keyframes leak{0%,100%{transform:translate(-35%,10%) rotate(-12deg);opacity:.4}50%{transform:translate(30%,-8%) rotate(8deg);opacity:1}}
+#open>*:not(.reel):not(.leak):not(.hint){position:relative;z-index:2}
+#open .hint{z-index:2}
+#open .rule{width:0;height:1px;margin-top:22px;background:linear-gradient(90deg,rgba(245,239,228,0),rgba(245,239,228,.7),rgba(245,239,228,0));animation:rule 1.6s cubic-bezier(.4,0,.2,1) .7s forwards}
+#open .rule.r2{margin-top:20px;animation-delay:2.4s}
+@keyframes rule{to{width:180px}}
+#open .ttl{margin:20px 0 0;font-size:32px;font-weight:600;letter-spacing:.3em;padding-left:.3em;text-shadow:0 2px 24px rgba(0,0,0,.6)}
+#open .ttl span{display:inline-block;opacity:0;filter:blur(8px);transform:translateY(6px);animation:ink 1.6s cubic-bezier(.2,.6,.2,1) forwards}
+@keyframes ink{to{opacity:1;filter:none;transform:none}}
+#open .line{line-height:2}
+#open .credit{margin-top:34px;font-size:11px;letter-spacing:.32em;padding-left:.32em;transition-delay:3.4s}
+#open .credit.on{opacity:.5}
+@media (prefers-reduced-motion:reduce){#open .reel img,#open .leak{animation:none}#open .reel img:first-child{opacity:1}#open .ttl span,#open .rule{animation-duration:.01s}}
 #open .pre{font-size:11px;letter-spacing:.5em;padding-left:.5em;transition-delay:.3s}
 #open .pre.on{opacity:.62}
-#open h2{margin:24px 0 0;font-size:30px;font-weight:600;letter-spacing:.34em;padding-left:.34em;transition-duration:2s;transition-delay:1s}
-#open .line{margin-top:26px;font-size:13px;letter-spacing:.14em;transition-delay:2.4s}
+#open .line{margin-top:24px;font-size:13px;letter-spacing:.14em;transition-delay:2.9s}
 #open .line.on{opacity:.66}
 #open .hint{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));left:0;right:0;font-size:11px;letter-spacing:.35em}
 #open .hint.on{opacity:.5}
@@ -110,7 +128,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
     <div id="hint">上滑</div>
   </div>
   <div class="bar top"></div><div class="bar bot"></div>
-  <div id="open"><div class="pre fade">闺闺拯救世界！　出品</div><h2 class="fade">我们的二〇二六</h2><div class="line fade">这一年，我们见了 64 次面</div><div class="hint fade">上滑，从春天开始</div></div>
+  <div id="open"><div class="reel"><img src="assets/shots/s08.jpg" alt="" style="animation-delay:-1s"><img src="assets/shots/t46.jpg" alt="" style="animation-delay:4s"><img src="assets/shots/s02.jpg" alt="" style="animation-delay:9s"><img src="assets/shots/t36.jpg" alt="" style="animation-delay:14s"><img src="assets/shots/s12.jpg" alt="" style="animation-delay:19s"><img src="assets/shots/s15.jpg" alt="" style="animation-delay:24s"></div><div class="leak"></div><div class="pre fade">闺闺拯救世界！　出品</div><div class="rule"></div><h2 class="ttl" aria-label="我们的二〇二六"><span style="animation-delay:1.10s">我</span><span style="animation-delay:1.26s">们</span><span style="animation-delay:1.42s">的</span><span style="animation-delay:1.58s">二</span><span style="animation-delay:1.74s">〇</span><span style="animation-delay:1.90s">二</span><span style="animation-delay:2.06s">六</span></h2><div class="rule r2"></div><div class="line fade">这一年，我们见了 64 次面<br>记下了 55 个故事</div><div class="credit fade">Ariana　Iris　Amber　Vision</div><div class="hint fade">上滑，从春天开始</div></div>
   <div id="bar"></div>
 </div>
 <script>
@@ -368,12 +386,12 @@ function go(i, settledJump = false) {
   if (fromOpen || sc.s !== si) {
     const replay = fwd && sc.chap && !settledJump && !reduced;
     if (fromOpen) openEl.classList.remove("on");
-    shot.style.opacity = "0"; stage.classList.remove("open"); setTimeout(hideStills, 650);
+    shot.style.opacity = "0"; stage.classList.remove("open"); setTimeout(() => { hideStills(true); shot.querySelectorAll(".fade, #shade, #copy").forEach((e) => snap(e, () => {})); }, 650); // 黑场里把上一屏还没淡完的图和字一次收干净，免得透到新一季的画面上
     setTimeout(() => {
       if (cur !== i) return;
       load(sc.s, !replay);
       if (replay) { glide = null; chapAt = S.title.t; chapDomOut = 1e9; }
-      else { pose = poseOf(sc); glide = { a: pose, b: pose, t0: t, d: .001 }; if (sc.chap) { chapAt = t + .4; chapDomOut = 1e9; } else copyAt = t + .5; }
+      else { pose = poseOf(sc); glide = { a: pose, b: pose, t0: t, d: .001 }; if (sc.chap) { chapAt = t + .4; chapDomOut = 1e9; } else { showStill(sc.shot, !!sc.end, true); copyAt = t + .5; } }
       screenAt = t; shot.style.opacity = "1"; running = true;
     }, fromOpen ? 900 : 700);
     return;
@@ -382,20 +400,35 @@ function go(i, settledJump = false) {
   glide = { a: { ...pose }, b: poseOf(sc), t0: t, d: reduced ? .001 : 2.6 };
   screenAt = t;
   // 从这一季的第一个故事退回章节屏：收起镜头，露出风景，章节字幕重新出来
-  if (sc.chap) { hideStills(); chapAt = t + .5; chapDomOut = 1e9; } else copyAt = t + .55;
+  // 换故事：镜头马上开始交叉淡入；旧字幕先淡完（约 1 秒）新字幕再出来，免得半透明的时候直接换字
+  if (sc.chap) { hideStills(); chapAt = t + .5; chapDomOut = 1e9; } else { showStill(sc.shot, !!sc.end); copyAt = t + 1.1; }
 }
 
-// 两张图轮流用：新镜头下载好就淡入，旧的淡出；出来以后由 frame() 慢慢往里推
+// 两张图轮流用；出来以后由 frame() 慢慢往里推
 const stillEls = [...document.querySelectorAll("#stills .st")];
-let stillIdx = 0, stillName = "", stillStart = 0;
-function showStill(name, dim = false) {
-  if (name === stillName) { stillEls[stillIdx].classList.toggle("dim", dim); return; }
-  stillName = name; const next = stillEls[1 - stillIdx], prev = stillEls[stillIdx];
-  next.classList.remove("on", "dim"); next.style.transform = "scale(1)";
-  next.onload = () => { if (stillName !== name) return; next.classList.add("on"); prev.classList.remove("on"); stillIdx = 1 - stillIdx; stillStart = performance.now(); if (dim) setTimeout(() => next.classList.add("dim"), 600); };
-  next.src = `assets/shots/${name}.jpg`; if (next.complete && next.naturalWidth) next.onload();
+let stillIdx = 0, stillName = "", stillStart = 0, stillTok = 0;
+// 不带过渡地立刻改透明度（黑场里换图、或者要接着复用一张还在淡出的图时用）
+function snap(el, fn) { el.style.transition = "none"; fn(); void el.offsetWidth; el.style.transition = ""; }
+// 新镜头解码好才淡入，旧的同时淡出。总是把新图放进「没在显示」的那一张，所以不会把正在看的那张直接换掉（之前会硬切）
+function showStill(name, dim = false, instant = false) {
+  const cur = stillEls.find((e) => e.classList.contains("on"));
+  if (name === stillName) { cur?.classList.toggle("dim", dim); return; }
+  stillName = name; const tok = ++stillTok, next = stillEls.find((e) => e !== cur);
+  snap(next, () => { next.classList.remove("on", "dim"); next.style.transform = "scale(1)"; });
+  next.src = `assets/shots/${name}.jpg`;
+  const done = () => {
+    if (tok !== stillTok) return;
+    const go = () => { next.classList.add("on"); cur?.classList.remove("on"); };
+    if (instant) { snap(next, go); if (cur) snap(cur, () => {}); } else go();
+    stillIdx = stillEls.indexOf(next); stillStart = performance.now();
+    if (dim) setTimeout(() => { if (tok === stillTok) next.classList.add("dim"); }, 600);
+  };
+  (next.decode ? next.decode() : Promise.resolve()).then(done, () => { next.onload = () => { next.onload = null; done(); }; });
 }
-function hideStills() { stillName = ""; stillEls.forEach((e) => e.classList.remove("on", "dim")); }
+function hideStills(instant = false) {
+  stillName = ""; stillTok++;
+  stillEls.forEach((e) => (instant ? snap(e, () => e.classList.remove("on", "dim")) : e.classList.remove("on", "dim")));
+}
 
 // 收尾句换上来之前，给足读完主字幕和小字的时间（中文大约每秒 7 个字）
 const readTime = (x) => Math.max(9, 4 + ((x.big || "") + (x.small || "")).length / 7);
@@ -674,11 +707,11 @@ stage.addEventListener("wheel", (e) => {
 }, { passive: false });
 addEventListener("keydown", (e) => { if (["ArrowDown", "PageDown", " "].includes(e.key)) step(1); if (["ArrowUp", "PageUp"].includes(e.key)) step(-1); });
 
-// ---- 开场：黑场片头。素材下载好、片名也出完了（至少 3.4 秒），才出「上滑」，才能往下翻 ----
+// ---- 开场：黑场片头。素材下载好、片名也出完了（至少 4.2 秒），才出「上滑」，才能往下翻 ----
 let loaded = false, openReady = false;
 const openStart = performance.now();
 function checkOpen() {
-  if (!openReady && loaded && performance.now() - openStart > 3400) { openReady = true; openEl.querySelector(".hint").classList.add("on"); }
+  if (!openReady && loaded && performance.now() - openStart > 4200) { openReady = true; openEl.querySelector(".hint").classList.add("on"); }
   if (!openReady) setTimeout(checkOpen, 200);
 }
 // 地址后面加 #i=5 直接打开第 6 屏（不放转场，也跳过开场）
