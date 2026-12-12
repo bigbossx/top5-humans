@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>闺闺拯救世界！2026 · 四季完整版</title>
-<meta name="claude:search" content="A complete vertical year-in-review film for a friend group, told in four seasons: an opening title, then each season opens with one continuous cinematic camera move over a photoreal scene (spring meadow at dawn, a summer flower field with a perched monarch butterfly, a glowing autumn ginkgo path, a candlelit frosted window onto a snowy street), followed by that season's story screens, each a new camera framing of the same scene with narrative lines, small moments like a road-trip route, a farewell photo flash, a typhoon, fireworks and four seats filling up, and a closing line. Swipe up to move on.">
+<meta name="claude:search" content="A complete vertical year-in-review film for a friend group, told in four seasons: an opening title, then each season opens with one continuous cinematic camera move over a photoreal scene (spring meadow at dawn, a summer flower field with a perched monarch butterfly, a glowing autumn ginkgo path, a candlelit frosted window onto a snowy street), followed by that season's story screens, each a new camera framing of the same scene with narrative lines, small moments like a road-trip route, a farewell photo flash, a typhoon and four seats filling up, and a closing line. Swipe up to move on.">
 <style>
 :root{--serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif}
 *{box-sizing:border-box}
@@ -253,7 +253,7 @@ const SCREENS = [
     stairs: [["纯 K", "夏天：一首接一首，不够唱"], ["魅KTV", "10.16 四人重聚"], ["中山的纯 K", "10.24 露营之后"], ["只能斋唱的纯 K", "11.08 巴啦啦小魔仙"]] },
   { s: 2, cam: [1.15, 56, 46], date: "11.15", kick: "秋 · 5 / 5", big: "第一次打羽毛球：|天价场地费，|迟到一分钟罚五块。",
     small: "11.15 打完球吃农耕记，下午去公园露营，晚上唱 K，听过的人只会说：佩服之。11.29 早上球场，下午奔赴佛山，看到最帅的鹿晗和最美的烟火。",
-    look: { dark: [.2, .62, 0, 3], desat: .1 }, fx: "fireworks", close: "说好的局，都兑现了。", closeAt: 5.5 },
+    close: "说好的局，都兑现了。", closeAt: 5 },
   { s: 3, first: true, date: "12.05", kick: "冬 · 1 / 2", big: "一个周六，从球场|一直待到凌晨一点。",
     small: "12.05 夜里 Amber 加完班骑着电驴直奔老地方，四个人凑齐麻将；12.06 前一晚还没缓过来，又订了三小时的 K 房。",
     timeline: [["上午", "羽毛球"], ["傍晚", "牛腩煲"], ["夜里", "麻将，打到凌晨一点"]] },
@@ -320,7 +320,7 @@ let opened = false, chapAt = 1e9, chapOut = 1e9, copyAt = 1e9, copyShown = false
 let glide = null, pose = { s: 1, cx: 50, cy: 50 }, CAM = { s: 1, ox: 50, oy: 50 };
 const L = { dark: 0, desat: 0, rain: 0 };
 let Ltext = 0;
-let sparks = [], fwNext = 0, shutterDone = false, running = false;
+let shutterDone = false, running = false;
 
 // 画面中心（cx, cy）和 transform-origin（ox, oy）互换；中心夹在不露边的范围里
 function toOrigin(p) {
@@ -338,7 +338,7 @@ function toScr(px, py) {
 }
 
 function load(i, settled) {
-  si = i; S = SEASONS[i]; t = settled ? 20 : 0; opened = settled; sparks = [];
+  si = i; S = SEASONS[i]; t = settled ? 20 : 0; opened = settled;
   plate.src = S.plate; night.style.background = S.night; warm.style.background = S.warm;
   for (const k of ["ink", "accent", "glow", "scrim", "floor"]) shot.style.setProperty("--" + k, S[k] || "none");
   bar.style.color = S.ink;
@@ -354,7 +354,7 @@ function go(i, settledJump = false) {
   [...bar.children].forEach((b, k) => b.classList.toggle("on", k <= i));
   copy.classList.add("out"); extra.classList.add("out"); closeEl.classList.remove("on"); floorEl.classList.remove("on");
   hint.classList.remove("on"); polaroid.classList.remove("on"); chap.classList.remove("on"); endc.classList.remove("on");
-  copyShown = false; copyAt = chapAt = chapOut = 1e9; shutterDone = false; fwNext = 1.2;
+  copyShown = false; copyAt = chapAt = chapOut = 1e9; shutterDone = false;
   if (sc.open) { openEl.classList.add("on"); bar.style.color = "#f3ead8"; animateCount($("n64"), 64, 1800, 1700); return; }
   const fromOpen = prev < 0 || SCREENS[prev].open;
   if (fromOpen || sc.s !== si) {
@@ -403,11 +403,6 @@ function animateCount(el, n, delay, dur) {
 function shutter() {
   flash.animate([{ opacity: .95 }, { opacity: 0 }], { duration: 700, easing: "ease-out" });
   polaroid.classList.add("on");
-}
-function burst(x, y) {
-  const n = 90, c = [[255, 214, 140], [255, 238, 214], [255, 170, 120], [255, 196, 90]][Math.floor(Math.random() * 4)], sp = R(110, 150);
-  for (let i = 0; i < n; i++) { const a = (i / n) * TAU + R(-.06, .06), v = sp * R(.75, 1.05); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: R(1.4, 2.1), c }); }
-  sparks.push({ x, y, vx: 0, vy: 0, life: 0, max: .25, c, core: true });
 }
 
 function draw(T) {
@@ -538,9 +533,6 @@ function draw(T) {
     if (sc.fx === "route") drawRoute(uc);
     if (sc.fx === "dawn") drawDawn(uc, T);
     if (sc.fx === "night") drawNight(uc, T);
-    if (sc.fx === "fireworks") {
-      if (uc > fwNext) { burst(W * R(.22, .78), H * R(.5, .62)); fwNext = uc + R(1.3, 2.4); }
-    }
     if (sc.polaroid && !shutterDone && uc > sc.shutterAt) { shutterDone = true; shutter(); }
     for (const it of extra.querySelectorAll(".it")) it.classList.toggle("on", uc >= Number(it.dataset.at));
     if (sc.close && uc >= sc.closeAt && !closeEl.classList.contains("on")) {
@@ -550,7 +542,6 @@ function draw(T) {
     if (!sc.end && uc > 3 && cur < SCREENS.length - 1) hint.classList.add("on");
   }
   if (L.rain > .01) drawRain(T, uc);
-  drawSparks();
 
   // 暗角 + 颗粒
   const vig = g.createRadialGradient(W / 2, H * .48, Math.min(W, H) * .3, W / 2, H * .48, Math.max(W, H) * .78);
@@ -657,21 +648,6 @@ function drawRain(T, uc) {
   if (fl > .01) { g.globalAlpha = .38 * fl * L.rain; g.fillStyle = "#eef3ff"; g.fillRect(0, 0, W, H); }
   g.restore();
 }
-// 秋 5：天边的烟火
-function drawSparks() {
-  if (!sparks.length) return;
-  g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
-  sparks = sparks.filter((p) => (p.life += DT) < p.max);
-  for (const p of sparks) {
-    const k = p.life / p.max, [r, gg, b] = p.c;
-    if (p.core) { const rr = 70 * (1 - k), cg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr); cg.addColorStop(0, `rgba(255,245,225,${.8 * (1 - k)})`); cg.addColorStop(1, "rgba(255,245,225,0)"); g.fillStyle = cg; g.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2); continue; }
-    const drag = Math.exp(-1.5 * DT); p.vx *= drag; p.vy = p.vy * drag + 34 * DT; p.x += p.vx * DT; p.y += p.vy * DT;
-    const a = Math.pow(1 - k, 1.6) * (k > .7 ? .6 + .4 * Math.sin(p.life * 40) : 1);
-    g.strokeStyle = `rgba(${r},${gg},${b},${a})`; g.lineWidth = 1.6;
-    g.beginPath(); g.moveTo(p.x - p.vx * .14, p.y - p.vy * .14); g.lineTo(p.x, p.y); g.stroke();
-  }
-  g.restore();
-}
 function drawPerch(T, grade, pb) {
   const PP = S.perch, iw = plate.naturalWidth || 864, ih = plate.naturalHeight || 1536;
   const k = Math.max(W / iw, H / ih), offx = (W - iw * k) / 2, offy = (H - ih * k) / 2, m = PP.z * k;
@@ -752,11 +728,7 @@ stage.addEventListener("pointerup", (e) => {
   if (y0 === null) return;
   const dy = e.clientY - y0, dx = e.clientX - x0; y0 = null;
   if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) return step(dy < 0 ? 1 : -1);
-  if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && copyShown) {
-    const r = stage.getBoundingClientRect();
-    if (sc.fx === "fireworks") burst(e.clientX - r.left, e.clientY - r.top);
-    if (sc.polaroid) shutter();
-  }
+  if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && copyShown && sc.polaroid) shutter();
 });
 let wsum = 0, wt = 0;
 stage.addEventListener("wheel", (e) => { e.preventDefault(); wsum += e.deltaY; clearTimeout(wt); wt = setTimeout(() => (wsum = 0), 250); if (Math.abs(wsum) > 60) { step(wsum > 0 ? 1 : -1); wsum = 0; } }, { passive: false });
