@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>闺闺 Labs · 2026 故事谜题</title>
-<meta name="claude:search" content="A vertical year-in-review puzzle for a friend group, styled as a design studio portfolio wall: 55 locked story cards on a dark canvas that bends like paper while you scroll; open any card, answer a four-choice question about that night, and a right answer lights the card up in its own brand colours.">
+<meta name="claude:search" content="A vertical year-in-review puzzle for a friend group, styled as a design studio portfolio wall: 55 locked story cards wrapped around a dark wireframe globe that spins as you scroll, front cards large and bright, cards near the horizon small and dim; open any card, answer a four-choice question about that night, and a right answer lights the card up in its own brand colours.">
 <style>
 :root{--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif;--mono:"SF Mono",Menlo,"Roboto Mono",monospace;--serif:"Times New Roman",Georgia,serif;--bg:#181616;--fg:#f3efe6;--red:#ff3b2f}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #stage{position:fixed;inset:0;max-width:480px;margin:0 auto;overflow:hidden;background:var(--bg);touch-action:none;font-family:var(--sans)}
-#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl,#grid{position:absolute;inset:0;width:100%;height:100%;display:block}
+#grid{pointer-events:none}
 /* 上下各压一层渐暗，浮在墙上的导航和字条才读得清 */
 #fadeT,#fadeB{position:absolute;left:0;right:0;z-index:2;pointer-events:none}
 #fadeT{top:0;height:calc(72px + env(safe-area-inset-top));background:linear-gradient(#181616 20%,rgba(24,22,22,0))}
@@ -40,12 +41,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .casing #ticker,.casing #globe,.casing #count{opacity:0}
 
 /* 案例页：点开一张卡，整版换成这个案例的卡片组；先答题，答完揭晓 */
-#case{position:absolute;inset:0;z-index:4;background:rgba(24,22,22,.97);opacity:0;pointer-events:none;transition:opacity .35s}
+#case{position:absolute;inset:0;z-index:4;background:rgba(24,22,22,.9);opacity:0;pointer-events:none;transition:opacity .45s}
 #case.on{opacity:1;pointer-events:auto}
-#cards{position:absolute;inset:0}
-.cd{position:absolute;border-radius:12px;overflow:hidden;transform:translateY(26px);opacity:0;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .5s}
+#cards{position:absolute;inset:0;perspective:900px;transform-origin:var(--ox,50%) var(--oy,50%);transform:scale(.55);transition:transform .7s cubic-bezier(.16,1,.3,1)}
+#case.on #cards{transform:none}
+.cd{position:absolute;border-radius:12px;overflow:hidden;transform:translateY(90px) rotateX(-28deg) scale(.9);opacity:0;transition:transform .85s cubic-bezier(.16,1,.3,1),opacity .55s}
 .cd.on{transform:none;opacity:1}
-.cd.leave{transform:translateY(-40px);opacity:0;transition-duration:.35s}
+.cd.leave{transform:translateY(-110px) rotateX(24deg) scale(.92);opacity:0;transition-duration:.4s;transition-timing-function:cubic-bezier(.5,0,.75,0)}
 .cd canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .6s}
 .cd canvas.hide{opacity:0}
 .quiz{display:flex;flex-direction:column;padding:16px;transition:opacity .45s}
@@ -72,12 +74,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #load canvas{width:120px;height:120px}
 #nogl{display:none;position:absolute;inset:0;z-index:9;align-items:center;justify-content:center;padding:40px;text-align:center;font-size:14px;line-height:1.8;background:var(--bg)}
 .still #ticker .run{animation:none}
-.still .cd,.still .cd canvas,.still .quiz,.still #case{transition:none}
+.still .cd,.still .cd canvas,.still .quiz,.still #case,.still #cards{transition:none}
 </style>
 </head>
 <body>
 <div id="stage">
-  <canvas id="gl"></canvas><div id="fadeT"></div><div id="fadeB"></div>
+  <canvas id="grid"></canvas><canvas id="gl"></canvas><div id="fadeT"></div><div id="fadeB"></div>
   <div id="nav">
     <div class="corners"><span>2026</span><span>55 CASES</span></div>
     <div id="pill"><div class="logo">闺闺<i>Labs</i></div><div class="now"><span id="nowT">故事谜题</span><b>▼</b></div><div class="cta" id="cta">0/55</div></div>
@@ -499,52 +501,64 @@ function drawItem(it) {
   return cardStrip(it.w, it.h, { bg: "#ECEBE3", discs: it.discs });
 }
 
-// ---------- WebGL ----------
-const gl = cv.getContext("webgl", { antialias: true, premultipliedAlpha: true, alpha: false });
+// ---------- WebGL：卡片贴在一颗地球的球面上 ----------
+// 墙在平面上照常排版，着色器再把平面「包」到球面：竖直距离换成绕水平轴转过的角度，横向距离换成经度。
+// 滚动 = 转动地球；正对屏幕的卡最大最亮，越往球的边缘越小越暗，转到背面就看不见。
+const gl = cv.getContext("webgl", { antialias: true, premultipliedAlpha: true, alpha: true });
 if (!gl) document.getElementById("nogl").style.display = "flex";
 const VS = `
 attribute vec2 a;
-uniform vec4 uRect; uniform vec2 uRes; uniform float uVel; uniform float uLift;
-varying vec2 vUv;
+uniform vec4 uRect; uniform vec2 uRes; uniform vec4 uSph; uniform float uTilt; uniform float uVel; uniform float uLift; uniform float uPop;
+varying vec2 vUv; varying float vD;
 void main(){
   vUv = a;
   vec2 p = uRect.xy + a * uRect.zw;
-  float xn = p.x / uRes.x * 2.0 - 1.0;
-  float yn = clamp(p.y / uRes.y * 2.0 - 1.0, -1.4, 1.4);
-  // 滚动时整面墙像一张被拖着走的纸：中间跟得慢、两边跟得快，卡片边缘弯成弧
-  p.y += uVel * (1.0 - xn * xn) * 0.9;
-  // 越靠近屏幕上下边，越往里收，像贴在一个圆筒上
-  float k = min(abs(uVel), 60.0) * 0.004;
-  p.x = uRes.x * 0.5 + (p.x - uRes.x * 0.5) * (1.0 - k * yn * yn);
-  // 按住的那张卡微微下沉
   vec2 c = uRect.xy + uRect.zw * 0.5;
-  p = c + (p - c) * (1.0 - uLift * 0.035);
-  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);
+  p = c + (p - c) * (1.0 - uLift * 0.06 + uPop);
+  float R = uSph.x, F = uSph.y;
+  float xn = p.x / uRes.x * 2.0 - 1.0;
+  // 甩得快时，中间那列跟得慢、两边先走，卡片弯成弧
+  p.y += uVel * (1.0 - xn * xn) * 1.6;
+  float b = (p.x - uRes.x * 0.5) / R;
+  // 转过半圈以外的部分夹在背面，不会绕回到正面
+  float al = clamp(p.y / R, -2.3, 2.3);
+  float X = R * sin(b), Y = R * cos(b) * sin(al), Z = R * cos(b) * cos(al);
+  float s = uSph.z * F / (F + R - Z);
+  vec2 q = vec2(X, Y) * s;
+  float ct = cos(uTilt), st = sin(uTilt);
+  q = vec2(q.x * ct - q.y * st, q.x * st + q.y * ct);
+  vec2 scr = vec2(uRes.x * 0.5, uSph.w) + q;
+  vD = cos(b) * cos(al);
+  gl_Position = vec4(scr.x / uRes.x * 2.0 - 1.0, 1.0 - scr.y / uRes.y * 2.0, 0.0, 1.0);
 }`;
 const FS = `
 precision highp float;
-varying vec2 vUv; uniform sampler2D uTex; uniform vec4 uRect; uniform float uRad; uniform float uScroll; uniform float uFlash;
+varying vec2 vUv; varying float vD;
+uniform sampler2D uTex; uniform vec4 uRect; uniform float uRad; uniform float uScroll; uniform float uFlash;
 void main(){
   vec2 sz = uRect.zw; vec2 q = abs(vUv * sz - sz * 0.5) - (sz * 0.5 - uRad);
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRad;
   float al = clamp(0.5 - d, 0.0, 1.0);
   vec4 c = texture2D(uTex, vec2(fract(vUv.x + uScroll), vUv.y));
   // 刚点亮的卡：一道光从左下扫到右上
-  float sweep = smoothstep(0.12, 0.0, abs((vUv.x + (1.0 - vUv.y)) * 0.5 - uFlash * 1.4 + 0.2));
-  vec3 col = c.rgb + sweep * 0.35 * step(0.001, uFlash) * step(uFlash, 0.999);
+  float sweep = smoothstep(0.14, 0.0, abs((vUv.x + (1.0 - vUv.y)) * 0.5 - uFlash * 1.4 + 0.2));
+  vec3 col = c.rgb + sweep * 0.5 * step(0.001, uFlash) * step(uFlash, 0.999);
+  // 球面明暗：正面全亮，往边缘压暗，过了地平线淡出
+  col *= 0.22 + 0.78 * smoothstep(0.05, 0.92, vD);
+  al *= smoothstep(0.0, 0.18, vD);
   gl_FragColor = vec4(col * al, al);
 }`;
 let nIdx, U = {};
 function initGL() {
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
   const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw gl.getProgramInfoLog(prog); gl.useProgram(prog);
-  const N = 20, v = [], idx = [];
+  const N = 22, v = [], idx = [];
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) v.push(i / N, j / N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * (N + 1) + i; idx.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW); nIdx = idx.length;
   const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ["uRect", "uRes", "uVel", "uTex", "uRad", "uScroll", "uLift", "uFlash"]) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["uRect", "uRes", "uSph", "uTilt", "uVel", "uTex", "uRad", "uScroll", "uLift", "uPop", "uFlash"]) U[n] = gl.getUniformLocation(prog, n);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 }
 function toTex(canvas, old) {
@@ -557,13 +571,35 @@ function toTex(canvas, old) {
 // 进度变了，封面 / 章节卡 / 片尾 / 那张案例卡都要重画
 function refresh(pred) { for (const it of items) if (it.tex && pred(it)) it.tex = toTex(drawItem(it), it.tex); }
 
+// ---------- 地球参数 ----------
+// R：球半径；F：镜头到球面的距离；CY：球心在屏幕上的高度；zoom：镜头推拉（甩快了拉远看到整颗球，停下推近）
+let R = 440, F = 750, CY = 330, zoom = 1.08, tilt = 0;
+function sphereSize() { R = Math.max(360, Math.min(560, H * .66)); F = R * 1.7; CY = (TOP + H - 66) / 2 + 4; }
+function project(fx, rel) {
+  const b = (fx - W / 2) / R, al = Math.max(-2.3, Math.min(2.3, rel / R));
+  const X = R * Math.sin(b), Y = R * Math.cos(b) * Math.sin(al), Z = R * Math.cos(b) * Math.cos(al);
+  const s = zoom * F / (F + R - Z), qx = X * s, qy = Y * s, ct = Math.cos(tilt), st = Math.sin(tilt);
+  return [W / 2 + qx * ct - qy * st, CY + qx * st + qy * ct, Math.cos(b) * Math.cos(al)];
+}
+
 // ---------- 滚动：跟手拖，松手带惯性，两头有回弹 ----------
-let y = 0, v = 0, dragging = false, startY = 0, startScroll = 0, lastY = 0, lastT = 0, flick = 0, downAt = 0, moved = 0, pressed = null, smooth = 0, prevY = 0;
-const maxY = () => Math.max(0, wallH - H);
-function hit(px, py) { const wy = py + y; return items.find(it => px >= it.x && px <= it.x + it.w && wy >= it.y && wy <= it.y + it.h); }
+let y = 0, v = 0, dragging = false, startY = 0, startScroll = 0, lastY = 0, lastT = 0, flick = 0, downAt = 0, moved = 0, pressed = null, smooth = 0, prevY = 0, intro = false, lastPX = 0;
+const minY = () => items.length ? items[0].y + items[0].h / 2 - CY + 40 : 0;
+const maxY = () => items.length ? items[items.length - 1].y + items[items.length - 1].h / 2 - CY : 0;
+// 点到哪张卡：从屏幕点发一条射线打到球面上，再换回平面坐标
+function hit(px, py) {
+  const dx0 = px - W / 2, dy0 = py - CY, ct = Math.cos(-tilt), st = Math.sin(-tilt);
+  const qx = dx0 * ct - dy0 * st, qy = dx0 * st + dy0 * ct;
+  const f = zoom * F, dx = qx / f, dy = qy / f, Zc = F + R, A = dx * dx + dy * dy + 1;
+  const disc = Zc * Zc - A * (Zc * Zc - R * R); if (disc < 0) return null;
+  const t = (Zc - Math.sqrt(disc)) / A, X = t * dx, Y = t * dy, Z = Zc - t;
+  const b = Math.asin(Math.max(-1, Math.min(1, X / R))), al = Math.atan2(Y, Z);
+  const fx = W / 2 + b * R, wy = al * R + y + CY;
+  return items.find(it => fx >= it.x && fx <= it.x + it.w && wy >= it.y && wy <= it.y + it.h);
+}
 cv.addEventListener("pointerdown", e => {
   const r = stage.getBoundingClientRect();
-  dragging = true; startY = lastY = e.clientY; startScroll = y; lastT = downAt = performance.now(); flick = 0; moved = 0; v = 0;
+  dragging = true; intro = false; lastPX = e.clientX; startY = lastY = e.clientY; startScroll = y; lastT = downAt = performance.now(); flick = 0; moved = 0; v = 0;
   pressed = hit(e.clientX - r.left, e.clientY - r.top); cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener("pointermove", e => {
@@ -572,22 +608,22 @@ cv.addEventListener("pointermove", e => {
   flick = flick * .5 + (dy / Math.max(1, now - lastT)) * .5; lastY = e.clientY; lastT = now;
   moved = Math.max(moved, Math.abs(e.clientY - startY));
   if (moved > 8) pressed = null;
-  let ny = startScroll - (e.clientY - startY);
-  if (ny < 0) ny *= .35; if (ny > maxY()) ny = maxY() + (ny - maxY()) * .35;
+  let ny = startScroll - (e.clientY - startY) * 1.15;
+  if (ny < minY()) ny = minY() + (ny - minY()) * .35; if (ny > maxY()) ny = maxY() + (ny - maxY()) * .35;
   y = ny;
 });
 const release = () => {
   if (!dragging) return; dragging = false;
-  if (pressed && moved < 8 && performance.now() - downAt < 450 && pressed.kind === "story") openCase(pressed.s);
+  if (pressed && moved < 8 && performance.now() - downAt < 450 && pressed.kind === "story") { const r = stage.getBoundingClientRect(); openCase(pressed.s, lastPX - r.left, lastY - r.top); }
   pressed = null;
-  v = -flick * 16;
+  v = -flick * 18;
 };
 cv.addEventListener("pointerup", release); cv.addEventListener("pointercancel", release);
-addEventListener("wheel", e => { e.preventDefault(); if (caseOn) return; v += e.deltaY * .09; }, { passive: false });
+addEventListener("wheel", e => { e.preventDefault(); if (caseOn) return; intro = false; v += e.deltaY * .1; }, { passive: false });
 addEventListener("keydown", e => {
   if (caseOn) { if (e.key === "Escape") closeCase(); if (e.key === "ArrowDown" || e.key === "ArrowRight") nextCase(1); if (e.key === "ArrowUp" || e.key === "ArrowLeft") nextCase(-1); return; }
-  if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") v += 22;
-  if (e.key === "ArrowUp" || e.key === "PageUp") v -= 22;
+  if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") v += 26;
+  if (e.key === "ArrowUp" || e.key === "PageUp") v -= 26;
 });
 
 // ---------- 顶部胶囊 / 字条 ----------
@@ -686,11 +722,12 @@ function buildCase(s) {
     main.appendChild(qz);
   }
   // 依次浮现
-  boxes.forEach((b, k) => setTimeout(() => b.classList.add("on"), STILL ? 0 : 40 + k * 80));
+  boxes.forEach((b, k) => setTimeout(() => b.classList.add("on"), STILL ? 0 : 60 + k * 120));
   setNow(answered ? s.title : `CASE ${pad(s.n, 3)}`);
   setTicker([...s.tags, `${s.date}`, WEEK_EN[s.wd], `CASE ${pad(s.n, 3)} / 055`].join(" · "));
 }
-function openCase(s) {
+function openCase(s, ox, oy) {
+  cardsEl.style.setProperty("--ox", (ox ?? W / 2) + "px"); cardsEl.style.setProperty("--oy", (oy ?? H / 2) + "px");
   caseOn = s; caseEl.classList.add("on"); stage.classList.add("casing");
   buildCase(s);
 }
@@ -698,7 +735,8 @@ function closeCase() {
   if (!caseOn) return;
   // 回到墙上时把刚看的那张卡滚到屏幕中间附近
   const it = items.find(i => i.s === caseOn);
-  if (it && (it.y - y < TOP || it.y + it.h - y > H - 70)) { y = Math.max(0, Math.min(maxY(), it.y - H / 2 + it.h / 2)); v = 0; }
+  // 回到墙上时把刚看的那张卡转到正面
+  if (it) { y = Math.max(minY(), Math.min(maxY(), it.y + it.h / 2 - CY)); v = 0; }
   caseOn = null; caseEl.classList.remove("on"); stage.classList.remove("casing");
   setTicker(WALL_TICK); nowLabel = "";
 }
@@ -707,7 +745,7 @@ function nextCase(dir) {
   const n = caseOn.n + dir; if (n < 1 || n > 55) { if (n > 55) closeCase(); return; }
   caseBusy = true;
   [...cardsEl.children].forEach(c => c.classList.add("leave"));
-  setTimeout(() => { caseBusy = false; caseOn = stories[n - 1]; buildCase(caseOn); }, STILL ? 0 : 300);
+  setTimeout(() => { caseBusy = false; caseOn = stories[n - 1]; buildCase(caseOn); }, STILL ? 0 : 380);
 }
 document.getElementById("back").addEventListener("click", closeCase);
 document.getElementById("next").addEventListener("click", () => nextCase(1));
@@ -717,66 +755,124 @@ caseEl.addEventListener("pointerdown", e => { if (e.target.closest("button")) re
 caseEl.addEventListener("pointerup", e => { if (cy0 === null) return; const d = e.clientY - cy0; cy0 = null; if (d < -50) nextCase(1); else if (d > 50) nextCase(-1); });
 caseEl.addEventListener("wheel", e => { e.preventDefault(); const now = performance.now(); if (now < (caseEl._lock || 0) || Math.abs(e.deltaY) < 14) return; caseEl._lock = now + 700; nextCase(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 
-// ---------- 线框地球 ----------
+// ---------- 线框地球：左下角小的，开场大的 ----------
 function drawGlobe(c, t, rgb) {
-  const x = c.getContext("2d"), s = c.width, R = s * .44, cx = s / 2, cy = s / 2;
+  const x = c.getContext("2d"), s = c.width, Rr = s * .44, cx = s / 2, cy = s / 2;
   x.clearRect(0, 0, s, s); x.lineWidth = s / 120;
   const col = (yy, a) => rgb ? `hsla(${yy < 0 ? 255 : yy < .45 ? 140 : 0},85%,58%,${a})` : `rgba(243,239,230,${a})`;
   for (let k = 0; k < 12; k++) {
     const lon = k / 12 * Math.PI + t; x.beginPath();
-    for (let j = 0; j <= 40; j++) { const lat = -Math.PI / 2 + j / 40 * Math.PI, px = Math.cos(lat) * Math.sin(lon), py = Math.sin(lat); j ? x.lineTo(cx + px * R, cy + py * R) : x.moveTo(cx + px * R, cy + py * R); }
+    for (let j = 0; j <= 40; j++) { const lat = -Math.PI / 2 + j / 40 * Math.PI, px = Math.cos(lat) * Math.sin(lon), py = Math.sin(lat); j ? x.lineTo(cx + px * Rr, cy + py * Rr) : x.moveTo(cx + px * Rr, cy + py * Rr); }
     x.strokeStyle = col(.3, Math.cos(lon) > 0 ? .55 : .18); x.stroke();
   }
-  for (let j = 1; j < 12; j++) { const lat = -Math.PI / 2 + j / 12 * Math.PI, yy = Math.sin(lat), r2 = Math.cos(lat) * R; x.beginPath(); x.moveTo(cx - r2, cy + yy * R); x.lineTo(cx + r2, cy + yy * R); x.strokeStyle = col(yy, .45); x.stroke(); }
-  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.strokeStyle = col(.3, .5); x.stroke();
+  for (let j = 1; j < 12; j++) { const lat = -Math.PI / 2 + j / 12 * Math.PI, yy = Math.sin(lat), r2 = Math.cos(lat) * Rr; x.beginPath(); x.moveTo(cx - r2, cy + yy * Rr); x.lineTo(cx + r2, cy + yy * Rr); x.strokeStyle = col(yy, .45); x.stroke(); }
+  x.beginPath(); x.arc(cx, cy, Rr, 0, 7); x.strokeStyle = col(.3, .5); x.stroke();
   if (!rgb) { x.fillStyle = "#f3efe6"; x.font = `700 ${s * .26}px ${LATIN}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("26", cx, cy + 1); }
 }
 const gSmall = document.getElementById("globe"), gLoad = document.getElementById("lglobe"), load = document.getElementById("load");
 
+// 大地球：卡片底下的球体、经纬线和地平线的光晕，和卡片用同一套投影，一起转
+const gridC = document.getElementById("grid"), gx = gridC.getContext("2d");
+function drawSphere() {
+  const w = gridC.width / DPR, h = gridC.height / DPR;
+  gx.setTransform(DPR, 0, 0, DPR, 0, 0); gx.clearRect(0, 0, w, h);
+  // 球的轮廓（透视下仍是圆）
+  const Zc = F + R, rad = zoom * F * R / Math.sqrt(Zc * Zc - R * R);
+  const body = gx.createRadialGradient(W / 2, CY - rad * .35, rad * .1, W / 2, CY, rad);
+  body.addColorStop(0, "#2a2626"); body.addColorStop(.75, "#1c1a1a"); body.addColorStop(1, "#141212");
+  gx.fillStyle = body; gx.beginPath(); gx.arc(W / 2, CY, rad, 0, 7); gx.fill();
+  // 地平线一圈大气光：上紫下红，呼应开场的彩色线框球
+  const ring = gx.createLinearGradient(0, CY - rad, 0, CY + rad);
+  ring.addColorStop(0, "rgba(110,80,255,.75)"); ring.addColorStop(.5, "rgba(60,200,130,.35)"); ring.addColorStop(1, "rgba(255,70,50,.7)");
+  gx.save(); gx.strokeStyle = ring; gx.lineWidth = 2; gx.shadowColor = "rgba(120,90,255,.6)"; gx.shadowBlur = 24;
+  gx.beginPath(); gx.arc(W / 2, CY, rad, 0, 7); gx.stroke(); gx.restore();
+  // 经纬线：横线跟着滚动转过去，竖线是经线
+  const step = Math.PI / 12, off = ((y / R) % step + step) % step;
+  gx.lineWidth = 1;
+  const line = (fn, n, hue) => {
+    gx.beginPath(); let pen = false;
+    for (let k = 0; k <= n; k++) {
+      const [sx, sy, d] = fn(k / n);
+      if (d < 0.02) { pen = false; continue; }
+      pen ? gx.lineTo(sx, sy) : gx.moveTo(sx, sy); pen = true;
+    }
+    gx.strokeStyle = hue; gx.stroke();
+  };
+  for (let j = -7; j <= 7; j++) {
+    const al = j * step - off; if (Math.abs(al) > Math.PI / 2) continue;
+    const band = Math.round((y / R - off) / step) + j;
+    const hue = band % 3 === 0 ? "rgba(140,120,255,.22)" : "rgba(243,239,230,.09)";
+    line(t => project(W / 2 + (t - .5) * Math.PI * R, al * R), 48, hue);
+  }
+  for (let k = -6; k <= 6; k++) {
+    const fx = W / 2 + k * step * R;
+    line(t => project(fx, (t - .5) * Math.PI * R), 48, k === 0 ? "rgba(243,239,230,.16)" : "rgba(243,239,230,.08)");
+  }
+}
+
 // ---------- 主循环 ----------
 const flashAt = new Map();
+let zoomPrev = 0;
 function frame(now) {
-  if (!dragging) {
-    y += v; v *= .94; if (Math.abs(v) < .05) v = 0;
-    if (y < 0) { v *= .5; y += (0 - y) * .16; } else if (y > maxY()) { v *= .5; y += (maxY() - y) * .16; }
+  if (intro) {
+    // 开场：地球从远处转进来，最后停在封面
+    y += (minY() - y) * .045; if (Math.abs(minY() - y) < .5) { y = minY(); intro = false; }
+  } else if (!dragging) {
+    y += v; v *= .945; if (Math.abs(v) < .05) v = 0;
+    if (y < minY()) { v *= .5; y += (minY() - y) * .14; } else if (y > maxY()) { v *= .5; y += (maxY() - y) * .14; }
   }
-  smooth += (Math.max(-60, Math.min(60, y - prevY)) - smooth) * .3; prevY = y;
-  const bend = REDUCE || STILL ? 0 : smooth;
-  // 胶囊里显示现在滚到哪一章
+  smooth += (Math.max(-70, Math.min(70, y - prevY)) - smooth) * .25; prevY = y;
+  const calm = REDUCE || STILL;
+  const sp = calm ? 0 : Math.min(1, Math.abs(smooth) / 55);
+  // 甩得越快镜头拉得越远，能看到整颗地球在转；打开案例时地球退到后面
+  const zt = (caseOn ? .62 : 1.08) - sp * .42 - (intro ? .5 : 0);
+  zoom += (zt - zoom) * (calm ? 1 : .09);
+  tilt += ((calm ? 0 : smooth * .0045) - tilt) * .15;
+  const bend = calm ? 0 : smooth;
   if (!caseOn) {
-    const mid = y + H * .4; let label = "故事谜题";
+    const mid = y + CY; let label = "故事谜题";
     for (const it of items) if (it.kind === "chapter" && it.y < mid) label = chName(it.ch.ci);
     if (items.length && items[items.length - 1].y < mid) label = "片尾";
     setNow(label);
-    countEl.textContent = `${pad(Math.min(100, Math.round(y / Math.max(1, maxY()) * 100)))}%`;
+    countEl.textContent = `${pad(Math.max(0, Math.min(100, Math.round((y - minY()) / Math.max(1, maxY() - minY()) * 100))))}%`;
   }
+  drawSphere();
   if (gl) {
-    gl.clearColor(.094, .086, .086, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uVel, -bend); gl.uniform1f(U.uRad, 12);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(U.uRes, W, H); gl.uniform4f(U.uSph, R, F, zoom, CY); gl.uniform1f(U.uTilt, tilt);
+    gl.uniform1f(U.uVel, -bend); gl.uniform1f(U.uRad, 12);
+    // 背面的先画、正面的后画，叠在一起时近的盖住远的
+    const vis = [];
     for (const it of items) {
-      const sy = it.y - y;
-      const near = sy + it.h > -H * 1.5 && sy < H * 2.5;
-      if (!near) { if (it.tex) { gl.deleteTexture(it.tex); it.tex = null; } continue; }
+      const rel = it.y + it.h / 2 - y - CY;
+      if (Math.abs(rel) - it.h / 2 > R * 3.2) { if (it.tex) { gl.deleteTexture(it.tex); it.tex = null; } continue; }
+      if (Math.abs(rel) - it.h / 2 > R * 1.65) continue;
+      vis.push([Math.abs(rel), it]);
+    }
+    vis.sort((a, b) => b[0] - a[0]);
+    for (const [, it] of vis) {
       if (!it.tex) it.tex = toTex(drawItem(it));
-      if (sy + it.h < -80 || sy > H + 80) continue;
-      gl.uniform4f(U.uRect, it.x, sy, it.w, it.h);
-      gl.uniform1f(U.uScroll, it.scroll && !STILL && !REDUCE ? (now / 1000 * it.scroll) % 1 : 0);
+      gl.uniform4f(U.uRect, it.x, it.y - y - CY, it.w, it.h);
+      gl.uniform1f(U.uScroll, it.scroll && !calm ? (now / 1000 * it.scroll) % 1 : 0);
       gl.uniform1f(U.uLift, pressed === it ? 1 : 0);
       const fa = it.s && flashAt.get(it.s.n);
-      gl.uniform1f(U.uFlash, fa && !caseOn ? Math.min(1, Math.max(0, (now - fa) / 900)) : 0);
-      if (fa && !caseOn && now - fa > 900) flashAt.delete(it.s.n);
-      if (fa && caseOn) flashAt.set(it.s.n, now + 400);
+      const ft = fa && !caseOn ? Math.min(1, Math.max(0, (now - fa) / 1000)) : 0;
+      gl.uniform1f(U.uFlash, ft);
+      // 刚点亮的卡在墙上弹一下
+      gl.uniform1f(U.uPop, ft > 0 && ft < 1 ? Math.sin(ft * Math.PI) * .22 : 0);
+      if (fa && !caseOn && now - fa > 1000) flashAt.delete(it.s.n);
+      if (fa && caseOn) flashAt.set(it.s.n, now + 500);
       gl.bindTexture(gl.TEXTURE_2D, it.tex);
       gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
     }
   }
-  if (!STILL) drawGlobe(gSmall, now / 2600, false);
+  if (!STILL) drawGlobe(gSmall, now / 2600 + y / R, false);
   if (!load.classList.contains("off")) drawGlobe(gLoad, now / 1500, true);
   requestAnimationFrame(frame);
 }
 function resize() {
-  layoutWall();
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  layoutWall(); sphereSize();
+  cv.width = gridC.width = Math.round(W * DPR); cv.height = gridC.height = Math.round(H * DPR);
   if (gl) { gl.viewport(0, 0, cv.width, cv.height); for (const it of items) it.tex = null; }
   if (caseOn) buildCase(caseOn);
 }
@@ -784,12 +880,14 @@ addEventListener("resize", resize);
 
 if (gl) {
   initGL(); resize();
-  y = prevY = Math.max(0, Math.min(maxY(), +(hashArgs.get("y") || 0)));
+  const y0 = hashArgs.get("y");
+  y = prevY = y0 !== null ? Math.max(minY(), Math.min(maxY(), minY() + +y0)) : minY();
+  if (!STILL && y0 === null) { y = prevY = minY() - R * 2.6; intro = true; zoom = .3; }
   setProgress(false); setTicker(WALL_TICK); drawGlobe(gSmall, .4, false);
   const c0 = +(hashArgs.get("case") || 0);
   if (c0 >= 1 && c0 <= 55) openCase(stories[c0 - 1]);
   if (STILL) load.style.transition = "none";
-  setTimeout(() => load.classList.add("off"), STILL ? 0 : 1100);
+  setTimeout(() => load.classList.add("off"), STILL ? 0 : 900);
   requestAnimationFrame(frame);
 }
 </script>
