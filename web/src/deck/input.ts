@@ -75,6 +75,8 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
       swipeTarget.dispatchEvent(new CustomEvent("swipe", { detail: dx < 0 ? 1 : -1 }));
       return;
     }
+    // 这一下一开始就是横着拖的（比如故事带到头了还在拖），带了点上下也不算翻页
+    if (axis === "x") return;
     if (dy < -SWIPE) move(1);
     else if (dy > SWIPE) move(-1);
   };
@@ -127,8 +129,12 @@ export function bindInput(deck: Deck, onFirstSwipe: () => void): void {
     // 横向滚轮（触控板左右滑）只给页面横着挪，停手一会儿后停稳在最近的一张；不翻页
     if (horizontal) {
       if (d && deck.pan(d)) {
+        // 停稳只对发起横移的那一页有效：这期间已经翻走了就不管（回来时页面自己会对齐）
+        const page = deck.current;
         clearTimeout(panEndTimer);
-        panEndTimer = window.setTimeout(() => deck.panEnd(0, true), 140);
+        panEndTimer = window.setTimeout(() => {
+          if (deck.current === page) deck.panEnd(0, true);
+        }, 140);
       }
       return;
     }

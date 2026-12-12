@@ -173,7 +173,8 @@ const storyPage: PageFactory = (ctx) => {
       // 卡片的初始位置在 enter 里摆：mount 时翻页器还没建好
     },
     enter(el) {
-      // 回到这一屏时停在上次看到的地方；进场时卡片从竖排转成横排
+      // 回到这一屏时停在上次看到的地方（上次拖到一半就翻走了，对齐到最近的一张）；进场时卡片从竖排转成横排
+      pos = burst = clamp(Math.round(pos));
       const rail = $(".srail", el);
       rail.classList.remove("drag");
       rail.classList.add("vert");
