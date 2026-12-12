@@ -675,8 +675,8 @@ function drawFrost(T, winA, gx0, gy0, gw, gh) {
 }
 // ---- 季节字：马善政毛笔楷书（Google Fonts，SIL OFL）写的「春夏秋冬」，事先算好每一点墨被笔尖写到的时刻 ----
 // assets/season-brush.png 横排四个字，每字 400×400：R 是墨迹浓淡，G 是这一点被写到的时刻（0–250）
-// 时刻按笔顺算：每个墨点归到离它最近的那一笔（笔顺取自 hanzi-writer-data，Arphic Public License，见 assets/LICENSES.md），
-// 起笔、收笔慢，中间快，笔与笔之间稍停；所以播放时墨是沿着笔画连续流出来的
+// 时刻按标准笔顺算：照着这套毛笔字逐笔描了中线，每个墨点归到离它最近的那一笔，笔画交叉处归先写的那一笔；
+// 起笔、收笔慢，中间快，笔与笔之间稍停，所以播放时墨是沿着笔画连续流出来的
 const BQ = 400, brushImg = new Image(); brushImg.src = "assets/season-brush.png";
 let brushA = null, brushT = null;
 const wcv = document.createElement("canvas"); wcv.width = wcv.height = BQ;
