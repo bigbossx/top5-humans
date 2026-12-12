@@ -27,9 +27,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
 
 /* ---- 全片只有一种字：暖白宋体，像电影字幕；不加色块底，只在底部压一层很淡的暗部 ---- */
 #shot{--ink:#f5efe4}
+/* 故事镜头：每个故事一张自己的画面（图库 / 你们的照片，统一调过色），交叉淡入，出来以后慢慢往里推 */
+#stills{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#stills .st{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.4s cubic-bezier(.4,0,.2,1),filter 6s ease;will-change:transform,opacity}
+#stills .st.on{opacity:1}
+#stills .st.dim{filter:brightness(.38) saturate(.85)}
+#stills::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(120% 85% at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5))}
+#stills::after{content:"";position:absolute;inset:-50%;z-index:1;opacity:.08;animation:grain .6s steps(4) infinite;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .fade{opacity:0;filter:blur(6px);transition:opacity 1.2s cubic-bezier(.4,0,.2,1),filter 1.2s cubic-bezier(.4,0,.2,1)}
 .fade.on{opacity:1;filter:none}
-#shade{position:absolute;left:0;right:0;bottom:0;height:48%;z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(0,0,0,.6),rgba(0,0,0,.32) 45%,rgba(0,0,0,0));opacity:0;transition:opacity 1.4s cubic-bezier(.4,0,.2,1)}
+#shade{position:absolute;left:0;right:0;bottom:0;height:58%;z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(0,0,0,.78),rgba(0,0,0,.6) 30%,rgba(0,0,0,.28) 62%,rgba(0,0,0,0));opacity:0;transition:opacity 1.4s cubic-bezier(.4,0,.2,1)}
 #shade.on{opacity:1}
 .sub-t{position:absolute;left:28px;right:28px;bottom:calc(9vh + 36px + env(safe-area-inset-bottom));z-index:2;font-family:var(--serif);color:var(--ink);text-shadow:0 1px 14px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.35)}
 /* 场记：主字幕上面一行小字（日期 · 第几场），所有字都在画面下方同一块 */
@@ -78,7 +86,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
 #hint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;text-align:center;font-family:var(--serif);font-size:11px;letter-spacing:.35em;padding-left:.35em;color:var(--ink);opacity:0;transition:opacity 1s}
 #hint.on{opacity:.55}
 @keyframes bob{50%{transform:translateY(-4px) rotate(45deg)}}
-@media (prefers-reduced-motion:reduce){.fade,.bar,#shot,#shade{transition:none}#open::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.fade,.bar,#shot,#shade,#stills .st{transition:none}#open::after,#stills::after{animation:none}}
 </style>
 </head>
 <body>
@@ -93,6 +101,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
     </div>
     <div class="tint" id="mood"></div>
     <canvas id="fx"></canvas>
+    <div id="stills"><img class="st" alt=""><img class="st" alt=""></div>
     <div id="shade"></div>
     <div id="chap" class="sub-t"><div class="ch fade"></div><div class="sub fade"></div></div>
     <div class="copy sub-t" id="copy"><div class="slate fade" id="slate"></div><h1 id="title" class="fade"></h1><p class="small fade" id="small"></p></div>
@@ -142,47 +151,44 @@ const SEASONS = [
     chap: ["第四章　冬　十二月", "把一年收回来"], title: { t: 1 } },
 ];
 
-// 每一屏。big 是主字幕（| 是换行），small 是小字，date + kick 是左上角的场记；look 是这一屏的天色（数字，或 [从, 到, 开始秒, 结束秒]，秒数从文字出现算起）
+// 每一屏。shot 是这个故事的镜头（assets/shots/），big 是主字幕（| 是换行），small 是小字，date + kick 是字幕上面的场记；look 是这一屏的天色（数字，或 [从, 到, 开始秒, 结束秒]，秒数从文字出现算起）
 const SCREENS = [
   { open: true },
-  { s: 0, first: true, date: "4.07", kick: "春 · 1 / 3", big: "4 月 7 日，|群聊记录从这一天开始。",
+  { s: 0, first: true, shot: "s01", date: "4.07", kick: "春 · 1 / 3", big: "4 月 7 日，|群聊记录从这一天开始。",
     small: "4.25 从迪士尼回来饿着肚子，V 酱被派去先占座点单。那家烧烤，记住它。" },
-  { s: 0, cam: [1.7, 30, 47], date: "4.30", kick: "春 · 2 / 3 · 五一", big: "五一前夜，|一脚油门出了城。",
+  { s: 0, cam: [1.7, 30, 47], shot: "s02", date: "4.30", kick: "春 · 2 / 3 · 五一", big: "五一前夜，|一脚油门出了城。",
     small: "三水落脚，荔波小七孔，再拐去广西看龙脊梯田，最后从佛山一路吃回深圳。Ariana 挑的酒店，被 V 酱评为住过最好的一家。" },
-  { s: 0, cam: [1.9, 40, 80], date: "5.09", kick: "春 · 3 / 3", big: "一锅牛腩边上，|定下了创业方案：|梅州腌面，加驻唱。",
+  { s: 0, cam: [1.9, 40, 80], shot: "s03", date: "5.09", kick: "春 · 3 / 3", big: "一锅牛腩边上，|定下了创业方案：|梅州腌面，加驻唱。",
     small: "5 月麻将桌开张：V 酱水下一整晚，转头请大家喝到凌晨三点；赌看催泪电影谁先哭，散场小龙虾配 K，老板照例是 V 酱。",
     close: "春天就是这样，从饭桌上冒出了芽。", closeAt: 9 },
-  { s: 1, first: true, date: "6.01", kick: "夏 · 1 / 5", big: "6 月，|换了工作，没换搭子。",
+  { s: 1, first: true, shot: "s04", date: "6.01", kick: "夏 · 1 / 5", big: "6 月，|换了工作，没换搭子。",
     small: "6.01 V 酱拿下 offer，七个烧烤，就在春天那家。" },
-  { s: 1, cam: [1.6, 68, 40], date: "6.05", kick: "夏 · 2 / 5 · 梅州", big: "春天说的腌面，|夏天就吃上了正宗的。",
-    small: "6.05 下班连夜奔梅州，德州打到天快亮，V 酱定了闹钟爬起来吃腌面，吃完倒头接着睡。",
-    look: { dark: [.88, .1, 1.5, 12] }, fx: "dawn" },
-  { s: 1, cam: [1.5, 38, 70], date: "7.15", kick: "夏 · 3 / 5", big: "不再是同事，|还是一桌。",
+  { s: 1, cam: [1.6, 68, 40], shot: "s05", date: "6.05", kick: "夏 · 2 / 5 · 梅州", big: "春天说的腌面，|夏天就吃上了正宗的。",
+    small: "6.05 下班连夜奔梅州，德州打到天快亮，V 酱定了闹钟爬起来吃腌面，吃完倒头接着睡。" },
+  { s: 1, cam: [1.5, 38, 70], shot: "s06", date: "7.15", kick: "夏 · 3 / 5", big: "不再是同事，|还是一桌。",
     small: "7.15 i 酱上班的最后一天，Ariana 和 Amber 偷偷准备了好几天：统一穿蓝白灰，午饭、合影、五分钟速剪一条龙。" },
-  { s: 1, cam: [2, 72, 60], date: "7.24", kick: "夏 · 4 / 5 · 台风", big: "下班接力开去惠州，|赶在台风前撤回。",
-    small: "7.24 半夜吃上烧烤，第二天两位在酒店开会，V 酱在大堂远程修 bug；7.26 台风后的暴雨里，三个人照样去了棋牌室。",
-    look: { dark: .5, desat: .65, rain: 1 } },
-  { s: 1, cam: [1.04, 50, 50], date: "8.14", kick: "夏 · 5 / 5", big: "连麻将|都排起了积分榜。",
+  { s: 1, cam: [2, 72, 60], shot: "s07", date: "7.24", kick: "夏 · 4 / 5 · 台风", big: "下班接力开去惠州，|赶在台风前撤回。",
+    small: "7.24 半夜吃上烧烤，第二天两位在酒店开会，V 酱在大堂远程修 bug；7.26 台风后的暴雨里，三个人照样去了棋牌室。" },
+  { s: 1, cam: [1.04, 50, 50], shot: "s08", date: "8.14", kick: "夏 · 5 / 5", big: "连麻将|都排起了积分榜。",
     small: "8.14 V 酱自建的麻将积分榜开张，Ariana 誓守榜首；8.21 家里多了一只不让抱的布偶猫。",
     close: "这个夏天，我们见了 29 次面。", closeAt: 9 },
-  { s: 2, first: true, date: "9.13", kick: "秋 · 1 / 5", big: "秋天，|说走就走。",
+  { s: 2, first: true, shot: "s09", date: "9.13", kick: "秋 · 1 / 5", big: "秋天，|说走就走。",
     small: "9.13 两位女士从济州岛回来，没抢到票的 V 酱踩着拖鞋、举着牌子，在机场吹冷风。" },
-  { s: 2, cam: [1.45, 56, 78], date: "9.30", kick: "秋 · 2 / 5 · 顺德", big: "麻将打到两点，|一脚油门开到了顺德。",
-    small: "9.30 国庆前夜的热炒局，吃完接着打麻将；10.01 凌晨三个人说走就走，五点才睡下，那时要去看雪山的 Ariana 应该已经醒了。",
-    look: { dark: .82, desat: .2 }, fx: "night" },
-  { s: 2, cam: [1.5, 78, 52], date: "10.24", kick: "秋 · 3 / 5 · 中山", big: "约了三个月的中山之行，|终于成团。",
+  { s: 2, cam: [1.45, 56, 78], shot: "s10", date: "9.30", kick: "秋 · 2 / 5 · 顺德", big: "麻将打到两点，|一脚油门开到了顺德。",
+    small: "9.30 国庆前夜的热炒局，吃完接着打麻将；10.01 凌晨三个人说走就走，五点才睡下，那时要去看雪山的 Ariana 应该已经醒了。" },
+  { s: 2, cam: [1.5, 78, 52], shot: "s11", date: "10.24", kick: "秋 · 3 / 5 · 中山", big: "约了三个月的中山之行，|终于成团。",
     small: "10.24 露营局安排上了，野餐垫沦为某人补觉的床垫；晚上只消费得起中山的纯 K。" },
-  { s: 2, cam: [1.8, 50, 90], date: "11.08", kick: "秋 · 4 / 5", big: "消费降级了，|见面却升级了。",
+  { s: 2, cam: [1.8, 50, 90], shot: "s12", date: "11.08", kick: "秋 · 4 / 5", big: "消费降级了，|见面却升级了。",
     small: "10.16 四人重聚舞台，从纯 K 改成魅KTV；11.08 只能斋唱的纯 K 里，Ariana 骑着单车从麦理浩径赶回来，献唱一曲《巴啦啦小魔仙》。" },
-  { s: 2, cam: [1.15, 56, 46], date: "11.15", kick: "秋 · 5 / 5", big: "第一次打羽毛球：|天价场地费，|迟到一分钟罚五块。",
+  { s: 2, cam: [1.15, 56, 46], shot: "s13", date: "11.15", kick: "秋 · 5 / 5", big: "第一次打羽毛球：|天价场地费，|迟到一分钟罚五块。",
     small: "11.15 打完球吃农耕记，下午去公园露营，晚上唱 K，听过的人只会说：佩服之。11.29 早上球场，下午奔赴佛山，看到最帅的鹿晗和最美的烟火。",
     close: "说好的局，都兑现了。", closeAt: 9 },
-  { s: 3, first: true, date: "12.05", kick: "冬 · 1 / 2", big: "一个周六，从球场|一直待到凌晨一点。",
+  { s: 3, first: true, shot: "s14", date: "12.05", kick: "冬 · 1 / 2", big: "一个周六，从球场|一直待到凌晨一点。",
     small: "12.05 夜里 Amber 加完班骑着电驴直奔老地方，四个人凑齐麻将；12.06 前一晚还没缓过来，又订了三小时的 K 房。" },
-  { s: 3, cam: [2.4, 64, 46], date: "12.08", kick: "冬 · 2 / 2", big: "这回，|谁也没让谁等。",
+  { s: 3, cam: [2.4, 64, 46], shot: "s15", date: "12.08", kick: "冬 · 2 / 2", big: "这回，|谁也没让谁等。",
     small: "12.08 周二晚上，四个人约在米粉铺，吃到十一点才各自回家。夏天在辣可可干等的四十分钟，到这里补上了。",
     close: "其实今年的第一局，是一月的一张麻将桌。", closeAt: 9 },
-  { s: 3, end: true, cam: [1, 50, 50], look: { dark: .15 } },
+  { s: 3, end: true, cam: [1, 50, 50], shot: "s08" },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -275,12 +281,12 @@ function go(i, settledJump = false) {
   showAll(copy, false); copy.classList.remove("gone"); closeEl.classList.remove("on"); shade.classList.remove("on");
   hint.classList.remove("on"); chap.classList.remove("on"); showAll(chap, false); endc.classList.remove("on"); showAll(endc, false);
   copyShown = false; copyAt = chapAt = chapOut = chapDomOut = 1e9;
-  if (sc.open) { openEl.classList.add("on"); showAll(openEl, true); openEl.querySelector(".hint").classList.toggle("on", openReady); return; }
+  if (sc.open) { hideStills(); openEl.classList.add("on"); showAll(openEl, true); openEl.querySelector(".hint").classList.toggle("on", openReady); return; }
   const fromOpen = prev < 0 || SCREENS[prev].open;
   if (fromOpen || sc.s !== si) {
     const replay = fwd && sc.first && !settledJump && !reduced;
     if (fromOpen) openEl.classList.remove("on");
-    shot.style.opacity = "0"; stage.classList.remove("open");
+    shot.style.opacity = "0"; stage.classList.remove("open"); setTimeout(hideStills, 650);
     setTimeout(() => {
       if (cur !== i) return;
       load(sc.s, !replay);
@@ -295,8 +301,21 @@ function go(i, settledJump = false) {
   copyAt = t + .55; screenAt = t;
 }
 
+// 两张图轮流用：新镜头下载好就淡入，旧的淡出；出来以后由 frame() 慢慢往里推
+const stillEls = [...document.querySelectorAll("#stills .st")];
+let stillIdx = 0, stillName = "", stillStart = 0;
+function showStill(name, dim = false) {
+  if (name === stillName) { stillEls[stillIdx].classList.toggle("dim", dim); return; }
+  stillName = name; const next = stillEls[1 - stillIdx], prev = stillEls[stillIdx];
+  next.classList.remove("on", "dim"); next.style.transform = "scale(1)";
+  next.onload = () => { if (stillName !== name) return; next.classList.add("on"); prev.classList.remove("on"); stillIdx = 1 - stillIdx; stillStart = performance.now(); if (dim) setTimeout(() => next.classList.add("dim"), 600); };
+  next.src = `assets/shots/${name}.jpg`; if (next.complete && next.naturalWidth) next.onload();
+}
+function hideStills() { stillName = ""; stillEls.forEach((e) => e.classList.remove("on", "dim")); }
+
 function fillCopy() {
   copyShown = true;
+  if (sc.shot) showStill(sc.shot, !!sc.end);
   if (sc.end) { endc.classList.add("on"); endFade(); return; }
   slate.textContent = `${sc.date}　${sc.kick}`;
   $("title").innerHTML = sc.big.split("|").map(esc).join("<br>");
@@ -543,6 +562,7 @@ function drawFrost(T, winA, gx0, gy0, gw, gh) {
 }
 function frame(now) {
   DT = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+  if (stillName && !reduced) stillEls[stillIdx].style.transform = `scale(${(1 + .08 * ioSine(clamp((now - stillStart) / 16000))).toFixed(4)})`;
   if (running) { t += DT; draw(t); }
   requestAnimationFrame(frame);
 }
@@ -577,6 +597,8 @@ if (!jump) { go(0); checkOpen(); }
 Promise.all([...SEASONS.map((x) => x.plate), "assets/frost.jpg", "assets/monarch-perch.webp"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }))
   .then(() => {
     loaded = true;
+    // 故事镜头在后台陆续下载，翻到的时候基本都已经好了
+    SCREENS.filter((x) => x.shot).forEach((x) => { const im = new Image(); im.src = `assets/shots/${x.shot}.jpg`; });
     if (jump) { openReady = true; go(Math.min(SCREENS.length - 1, Number(jump[1])), true); }
   });
 window.__go = go;
