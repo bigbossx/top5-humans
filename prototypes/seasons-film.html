@@ -20,9 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
 #frost{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;mix-blend-mode:screen;opacity:0;pointer-events:none}
 #wincam{position:absolute;inset:0;opacity:0;will-change:transform,opacity}
 /* 夏天的蝴蝶：放在镜头里，跟着镜头一起缩放；左右翅膀各一半，绕身体转，翅膀才是真的在扇 */
-/* 夏天的蝴蝶：绿幕素材里飞行的帝王斑蝶（Pixabay 视频 130536，Pixabay Content License），去绿后拼成图集按帧切换；放在镜头里，跟着镜头一起缩放 */
-#bfly{position:absolute;left:0;top:0;display:none;background:url(assets/monarch-fly.webp) no-repeat;will-change:transform,filter,background-position,opacity}
-/* 起飞前停在花上的那只：同样是绿幕帝王斑蝶（Pixabay 视频 119339），翅膀慢慢开合 */
+/* 夏天的蝴蝶：绿幕素材里停着的帝王斑蝶（Pixabay 视频 119339，Pixabay Content License），去绿后拼成图集按帧切换；放在镜头里，跟着镜头一起拉远 */
 #perch{position:absolute;left:0;top:0;display:none;background:url(assets/monarch-perch.webp) no-repeat;will-change:transform,filter,background-position,opacity}
 #winimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -54,7 +52,6 @@ h1{margin:14px 0 0;font-family:var(--serif);font-weight:700;font-size:31px;line-
     <div id="cam">
       <img id="plate" alt="">
       <div id="perch"></div>
-      <div id="bfly"></div>
       <div class="tint" id="night"></div>
       <div class="tint" id="warm"></div>
       <div class="tint" id="haze"></div>
@@ -93,12 +90,8 @@ const SEASONS = [
     // 蝴蝶：停的位置和飞行路线都按原图的比例写；t 是起飞到飞出画面的时间
     // 蝴蝶：绿幕素材里一只飞行的帝王斑蝶，抠好拼成图集；从花丛里飞起来，沿 path（原图比例）往右上越飞越远
     // frames 每帧是 [图集 x, y, 宽, 高, 蝴蝶中心在这帧里的 x, y, 抖动 dx, dy]（原片像素）
-    // perch：先停在波斯菊花心上（foot 是脚落的位置，原图比例），翅膀开合到完全展开时起飞
-    perch: { foot: [.226, .732], z: .33, fps: 10, hold: .5, w: 638, h: 427, sheet: [3840, 1287], anchor: [319.1, 414.0], rects: [[0,0],[640,0],[1280,0],[1920,0],[2560,0],[3200,0],[0,429],[640,429],[1280,429],[1920,429],[2560,429],[3200,429],[0,858],[640,858],[1280,858]] },
-    // 素材里这只蝴蝶本来就是往右下方飞的（头朝右下），路线顺着它的方向走才自然：起飞先往上一跃，再往右下方飞出画面
-    fly: { t: [2, 6.4], span: .26, fps: 30, seq: [0, 1, 1], loop: [13, 23], fade: .15,
-      path: [[.226, .683], [.27, .6], [.36, .57], [.48, .6], [.62, .66], [.78, .74], [.94, .83], [1.15, .95]],
-      sheet: [3000, 536], frames: [[0,0,234,176,117.8,90.3,-94.1,-62.7],[236,0,234,176,117.8,90.3,-114.7,-76.6],[472,0,234,158,114.0,86.6,-37.2,-50.2],[708,0,212,130,103.0,74.3,15.8,-4.2],[922,0,212,130,103.0,74.3,-12.6,-21.5],[1136,0,216,184,98.7,72.1,-21.3,-1.0],[1354,0,216,184,98.8,72.2,-51.0,-17.7],[1572,0,194,208,111.3,93.4,-4.3,20.8],[1768,0,190,214,112.6,96.6,33.0,45.3],[1960,0,190,214,112.5,96.6,1.5,27.0],[2152,0,198,202,109.5,84.6,23.1,36.7],[2352,0,198,202,109.5,84.6,-8.8,16.7],[2552,0,256,190,127.4,77.5,30.8,29.9],[0,216,300,153,150.9,76.6,90.0,45.4],[302,216,300,153,150.8,76.6,68.4,26.3],[604,216,270,140,127.2,77.8,76.2,-2.7],[876,216,270,140,127.2,77.8,56.1,-22.4],[1148,216,270,140,127.1,77.8,40.1,-39.2],[1420,216,234,154,103.6,84.2,58.1,-23.5],[1656,216,234,154,103.6,84.2,45.7,-38.1],[1892,216,218,160,92.9,86.3,43.3,-19.3],[2112,216,252,148,114.0,78.4,26.7,3.6],[2366,216,252,150,114.1,80.4,20.5,-7.8],[2620,216,300,128,152.7,63.5,5.2,31.6],[0,378,300,128,152.7,63.5,3.2,21.8],[302,378,266,158,153.5,69.2,-6.3,61.1]] },
+    // perch：全程停在波斯菊花心上（foot 是脚落的位置，原图比例），翅膀开合一会儿、歇一会儿；镜头拉远时跟着花一起变小
+    perch: { foot: [.226, .732], z: .33, fps: 10, rest: [.6, .9], w: 638, h: 427, sheet: [3840, 1287], anchor: [319.1, 414.0], rects: [[0,0],[640,0],[1280,0],[1920,0],[2560,0],[3200,0],[0,429],[640,429],[1280,429],[1920,429],[2560,429],[3200,429],[0,858],[640,858],[1280,858]] },
     ink: "#0f2c47", glow: "rgba(235,246,255,.8)", kick: "夏 · 6 – 8 月", title: ["六月，", "换了工作，没换搭子"], small: "6.01 V 酱拿下 offer，七个烧烤，就在春天那家。" },
   { key: "autumn", name: "秋", plate: "assets/autumn.jpg",
     cam: { from: [2.2, 62, 6], to: [1, 50, 58], t: [.5, 5.2] }, blur: [1.5, .5, 3],
@@ -121,7 +114,7 @@ const HOLD = 9.5; // 每季停多久再进下一季（连播时）
 const stage = document.getElementById("stage"), shot = document.getElementById("shot"), cam = document.getElementById("cam"), plate = document.getElementById("plate");
 const night = document.getElementById("night"), warm = document.getElementById("warm"), haze = document.getElementById("haze"), frost = document.getElementById("frost");
 const win = document.getElementById("wincam");
-const bfly = document.getElementById("bfly"), perch = document.getElementById("perch");
+const perch = document.getElementById("perch");
 // 冬天开场的霜画在一张离屏画布上：先长满再擦开，再叠到主画面
 const frostImg = new Image(); frostImg.src = "assets/frost.jpg";
 const fc = document.createElement("canvas"), fx2 = fc.getContext("2d");
@@ -186,7 +179,6 @@ function draw(T) {
   const grade = `brightness(${mix(S.bright[0], S.bright[1], light).toFixed(3)}) saturate(${mix(S.sat[0], S.sat[1], out(light)).toFixed(3)})`;
   const pb = mix(S.blur[0], 0, out(prog(T, S.blur[1], S.blur[2])));
   plate.style.filter = `blur(${pb.toFixed(2)}px) ${grade}`;
-  if (S.fly) drawFly(T, grade, pb); else bfly.style.display = "none";
   if (S.perch) drawPerch(T, grade, pb); else perch.style.display = "none";
   night.style.opacity = (1 - light).toFixed(3);
   warm.style.opacity = (Math.sin(prog(T, S.light[0] + 1.5, S.light[1] + 2) * Math.PI) * .9).toFixed(3);
@@ -300,49 +292,19 @@ function draw(T) {
   // 连播：停一会儿，黑场接下一季
   if (auto && !leaving && T >= HOLD && cur < SEASONS.length - 1) { leaving = true; shot.style.opacity = "0"; stage.classList.remove("open"); setTimeout(() => load(cur + 1), 750); }
 }
-// 过 path 上的点的平滑曲线（Catmull-Rom），p 从 0 到 1
-function along(pts, p) {
-  const n = pts.length - 1, f = clamp(p) * n - 1e-6, i = Math.max(0, Math.floor(f)), u = f - i;
-  const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
-  return [0, 1].map((k) => .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u));
-}
-function drawFly(T, grade, pb) {
-  const F = S.fly, iw = plate.naturalWidth || 864, ih = plate.naturalHeight || 1536;
-  const u = prog(T, F.t[0], F.t[1]);
-  if (T < F.t[0] || u >= 1) { bfly.style.display = "none"; return; }
-  bfly.style.opacity = prog(T, F.t[0], F.t[0] + F.fade).toFixed(3);
-  // 原图按 cover 铺满：原图像素 → 屏幕像素是 k；原片像素 → 原图像素是 vz（按翅展 250 原片像素算）
-  const k = Math.max(W / iw, H / ih), offx = (W - iw * k) / 2, offy = (H - ih * k) / 2, vz = F.span * iw / 250;
-  // 先把拍到的这段完整播一遍，之后在扇翅的那几帧之间来回播
-  const n = F.frames.length, i = Math.floor((T - F.t[0]) * F.fps);
-  let idx;
-  if (i < n) idx = i < F.seq.length ? F.seq[i] : i;
-  // 循环一组首尾能接上的完整扇翅，只往前放，不倒放
-  else { const [a0, a1] = F.loop; idx = a0 + (i - n) % (a1 - a0); }
-  const fr = F.frames[idx];
-  const [x, y] = along(F.path, 1 - Math.pow(1 - u, 1.4));
-  // 越飞越远：越来越小，最后带一点景深的虚
-  const depth = mix(1, .7, ioSine(u)), m = vz * k * depth;
-  // 原片里扇一下翅膀身体会颠一下，这个起伏保留下来
-  const cx = offx + (x * iw + fr[6] * vz * .5 * depth) * k, cy = offy + (y * ih + fr[7] * vz * .5 * depth) * k;
-  const [sw, sh] = F.sheet;
-  bfly.style.display = "block";
-  bfly.style.width = `${(fr[2] * m).toFixed(1)}px`; bfly.style.height = `${(fr[3] * m).toFixed(1)}px`;
-  bfly.style.backgroundSize = `${(sw * m).toFixed(1)}px ${(sh * m).toFixed(1)}px`;
-  bfly.style.backgroundPosition = `${(-fr[0] * m).toFixed(1)}px ${(-fr[1] * m).toFixed(1)}px`;
-  bfly.style.transform = `translate(${(cx - fr[4] * m).toFixed(1)}px,${(cy - fr[5] * m).toFixed(1)}px)`;
-  // 和花田一起从虚焦对上焦；飞远了再虚一点
-  bfly.style.filter = `${grade} blur(${(pb * .9).toFixed(2)}px)`;
-}
 function drawPerch(T, grade, pb) {
-  const P = S.perch, F = S.fly, iw = plate.naturalWidth || 864, ih = plate.naturalHeight || 1536;
-  if (T >= F.t[0] + F.fade) { perch.style.display = "none"; return; }
+  const P = S.perch, iw = plate.naturalWidth || 864, ih = plate.naturalHeight || 1536;
   const k = Math.max(W / iw, H / ih), offx = (W - iw * k) / 2, offy = (H - ih * k) / 2, m = P.z * k;
-  // 开头先静静停着，然后按素材原速开合翅膀，最后一帧翅膀完全展开，正好起飞
-  const n = P.rects.length, i = clamp(Math.floor((T - (F.t[0] - n / P.fps)) * P.fps), 0, n - 1), [rx, ry] = P.rects[i];
+  // 按素材原速把翅膀打开，歇一下，再原样合上，再歇一下；开合本身是可逆的动作，倒着放也自然
+  const n = P.rects.length, d = n / P.fps, cyc = 2 * d + P.rest[0] + P.rest[1], q = T % cyc;
+  let i;
+  if (q < d) i = Math.floor(q * P.fps);
+  else if (q < d + P.rest[0]) i = n - 1;
+  else if (q < 2 * d + P.rest[0]) i = n - 1 - Math.floor((q - d - P.rest[0]) * P.fps);
+  else i = 0;
+  const [rx, ry] = P.rects[clamp(i, 0, n - 1)];
   const [sw, sh] = P.sheet;
   perch.style.display = "block";
-  perch.style.opacity = (1 - prog(T, F.t[0], F.t[0] + F.fade)).toFixed(3);
   perch.style.width = `${(P.w * m).toFixed(1)}px`; perch.style.height = `${(P.h * m).toFixed(1)}px`;
   perch.style.backgroundSize = `${(sw * m).toFixed(1)}px ${(sh * m).toFixed(1)}px`;
   perch.style.backgroundPosition = `${(-rx * m).toFixed(1)}px ${(-ry * m).toFixed(1)}px`;
@@ -386,7 +348,7 @@ ctrl.addEventListener("click", (e) => {
   if (b.id === "slow") { speed = speed === 1 ? .4 : 1; b.setAttribute("aria-pressed", String(speed !== 1)); }
 });
 // 五张图都下载好再开机
-Promise.all([...SEASONS.map((s) => s.plate), "assets/frost.jpg", "assets/winter-window.jpg", "assets/monarch-fly.webp", "assets/monarch-perch.webp"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }))
+Promise.all([...SEASONS.map((s) => s.plate), "assets/frost.jpg", "assets/winter-window.jpg", "assets/monarch-perch.webp"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }))
   .then(() => { document.getElementById("load").remove(); load(0); requestAnimationFrame(frame); });
 }
 </script>
