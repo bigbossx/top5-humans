@@ -327,7 +327,9 @@ function drawFly(T, grade, pb) {
   bfly.style.width = `${(fr[2] * m).toFixed(1)}px`; bfly.style.height = `${(fr[3] * m).toFixed(1)}px`;
   bfly.style.backgroundSize = `${(sw * m).toFixed(1)}px ${(sh * m).toFixed(1)}px`;
   bfly.style.backgroundPosition = `${(-fr[0] * m).toFixed(1)}px ${(-fr[1] * m).toFixed(1)}px`;
-  bfly.style.transform = `translate(${(cx - fr[4] * m).toFixed(1)}px,${(cy - fr[5] * m).toFixed(1)}px)`;
+  // 原片里它是往右下方飞的（头朝下），我们让它往右上方飞，所以上下翻过来，头才朝着飞的方向
+  bfly.style.transformOrigin = "0 0";
+  bfly.style.transform = `translate(${(cx - fr[4] * m).toFixed(1)}px,${(cy - (fr[3] - fr[5]) * m + fr[3] * m).toFixed(1)}px) scale(1,-1)`;
   // 和花田一起从虚焦对上焦；飞远了再虚一点
   bfly.style.filter = `${grade} blur(${Math.max(.9 * prog(u, .55, 1), pb * .9).toFixed(2)}px)`;
 }
