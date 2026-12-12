@@ -28,6 +28,7 @@ npm run demo        # 重新生成虚构的示例数据 examples/demo/recap.json
 data/                数据源：profile.json（手填）+ recap.json（生成）+ assets/bgm/（音乐）
 examples/demo/       虚构的示例数据源，结构相同
 tools/               生成 recap.json 的 Python 工具（build_data.py + recap/）
+prototypes/          2.0 的两套新风格原型（单个 HTML，不参与构建），说明见 prototypes/README.md
 web/src/
   main.ts            启动：组装风格、音乐、翻页和各页
   config.ts          站点文案默认值（可被 profile.site 覆盖）

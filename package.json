@@ -1,6 +1,7 @@
 {
   "name": "group-recap",
   "private": true,
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,11 +13,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
-    "@types/three": "^0.170.0",
     "typescript": "^5.9.3",
     "vite": "^6.4.6"
-  },
-  "dependencies": {
-    "three": "^0.170.0"
   }
 }

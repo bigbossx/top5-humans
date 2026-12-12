@@ -114,6 +114,7 @@ npm run build  # → dist/
 data/                  数据源（见上文）
 examples/              虚构的示例数据源和生成脚本
 tools/                 生成数据的工具（只在更新 recap.json 时用到，网页构建不依赖它）
+prototypes/            2.0 的两套新风格原型（电影版、地球谜题），还没接进网站，见 prototypes/README.md
   build_data.py        入口：数据源里的聊天导出 + profile.json → recap.json
   recap/               lark / wechat 解析群聊导出，group 做统计和颁奖
 web/                   网页
