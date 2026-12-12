@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>闺闺拯救世界！2026 · 四季完整版</title>
-<meta name="claude:search" content="A complete vertical year-in-review film for a friend group, told in four seasons: an opening title, then each season opens with one continuous cinematic camera move over a photoreal scene (spring meadow at dawn, a summer flower field with a perched monarch butterfly, a glowing autumn ginkgo path, a candlelit frosted window onto a snowy street), followed by that season's story screens, each a new camera framing of the same scene with narrative lines, small moments like a road-trip route, a farewell photo flash, a typhoon and four seats filling up, and a closing line. Swipe up to move on.">
+<meta name="claude:search" content="A vertical year-in-review short film for a friend group in four seasons, shot like a film with subtitles: a black title card with film grain, then each season opens with one continuous camera move over a photoreal scene (spring meadow at dawn, a summer flower field with a perched monarch butterfly, a golden ginkgo path, a candlelit frosted window onto a snowy street), a chapter subtitle, and story screens told as warm-white serif subtitles while the camera reframes the same scene and the light and weather change, ending with closing credits. Swipe up to move on.">
 <style>
 :root{--serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif}
 *{box-sizing:border-box}
@@ -25,103 +25,60 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
 .bar.top{top:0}.bar.bot{bottom:0}
 .open .bar.top{transform:translateY(-100%)}.open .bar.bot{transform:translateY(100%)}
 
-/* 上面的故事文字：一句大字 + 一两句小字 */
-.copy{position:absolute;left:26px;right:26px;top:calc(46px + env(safe-area-inset-top));z-index:2;transition:opacity .4s}
-.copy.out{opacity:0}
-.copy::before{content:"";position:absolute;z-index:-1;left:-26px;right:-26px;top:calc(-46px - env(safe-area-inset-top));height:min(430px,64vh);background:var(--scrim,none);opacity:0;transition:opacity 1.4s}
-.copy.show::before{opacity:1}
-.kick{display:flex;align-items:baseline;gap:12px;opacity:0;transform:translateY(6px);transition:opacity 1.2s .1s,transform 1.2s .1s}
-.kick .date{font-family:var(--serif);font-size:32px;line-height:1;font-weight:700;color:var(--accent);letter-spacing:.02em;text-shadow:0 1px 14px var(--glow)}
-.kick span{font-size:11px;letter-spacing:.3em;opacity:.78}
-h1{margin:14px 0 0;font-family:var(--serif);font-weight:800;font-size:27px;line-height:1.42;letter-spacing:.02em;text-shadow:0 2px 18px var(--glow),0 1px 2px rgba(0,0,0,.35)}
-.ln{display:block;overflow:hidden;padding-bottom:2px}
-.ln>span{display:block;transform:translateY(105%);filter:blur(8px);opacity:0;transition:transform 1.3s cubic-bezier(.16,.84,.24,1),filter 1.3s ease,opacity 1s ease}
-.small{margin:14px 0 0;font-size:15px;line-height:1.8;opacity:0;transform:translateY(8px);transition:opacity 1.2s .9s,transform 1.2s .9s;text-shadow:0 1px 10px var(--glow)}
-.show .kick{opacity:1;transform:none}
-.show .small{opacity:.92;transform:none}
-.show .ln>span{transform:none;filter:none;opacity:1}
-.show .ln:nth-child(2)>span{transition-delay:.16s}
-.show .ln:nth-child(3)>span{transition-delay:.32s}
-.reset,.reset *,.reset::before{transition:none!important}
+/* ---- 全片只有一种字：暖白宋体，像电影字幕；不加色块底，只在底部压一层很淡的暗部 ---- */
+#shot{--ink:#f5efe4}
+.fade{opacity:0;filter:blur(6px);transition:opacity 1.2s cubic-bezier(.4,0,.2,1),filter 1.2s cubic-bezier(.4,0,.2,1)}
+.fade.on{opacity:1;filter:none}
+#shade{position:absolute;left:0;right:0;bottom:0;height:48%;z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(0,0,0,.6),rgba(0,0,0,.32) 45%,rgba(0,0,0,0));opacity:0;transition:opacity 1.4s cubic-bezier(.4,0,.2,1)}
+#shade.on{opacity:1}
+.sub-t{position:absolute;left:28px;right:28px;bottom:calc(9vh + 36px + env(safe-area-inset-bottom));z-index:2;font-family:var(--serif);color:var(--ink);text-shadow:0 1px 14px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.35)}
+/* 场记：主字幕上面一行小字（日期 · 第几场），所有字都在画面下方同一块 */
+.copy .slate{margin:0 0 10px;font-size:12px;letter-spacing:.26em}
+.copy .slate.on{opacity:.78}
+/* 故事：底部字幕，一句主字幕 + 一两句小字 */
+.copy h1{text-wrap:balance;margin:0;transition-delay:.25s;font-weight:600;font-size:21px;line-height:1.62;letter-spacing:.04em}
+.copy .small{margin:12px 0 0;font-size:14px;line-height:1.85;letter-spacing:.02em;transition-delay:.6s}
+.copy .small.on{opacity:.88}
+.copy.gone{opacity:0;transition:opacity .9s}
+/* 收尾一句：主字幕淡出以后，同一个位置换成这一句 */
+#close{font-size:19px;line-height:1.62;letter-spacing:.06em}
+/* 换季：同一个位置的章节字幕 */
+#chap .ch{font-size:12px;letter-spacing:.42em}
+#chap .sub{margin-top:10px;font-size:20px;text-wrap:balance;font-weight:600;letter-spacing:.06em;transition-delay:.4s}
 
-/* 换季的季节字：画在画布上，按笔顺一笔一笔写出来；这里只管旁边的月份和一句话，位置由脚本每帧算 */
-#chap{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity 1s;will-change:transform}
-#chap.on{opacity:1}
-#chap .ch{display:none}
-#chap .mon,#chap .sub{opacity:0;white-space:nowrap}
-#chap .mon{font-size:12px;letter-spacing:.45em;color:var(--accent);text-shadow:0 1px 10px var(--glow)}
-#chap .sub{margin-block-start:10px;font-family:var(--serif);font-size:16px;letter-spacing:.06em;color:#fffaf2;text-shadow:0 1px 12px var(--glow)}
-#chap.on .mon{animation:chapLine 1.2s 1.6s both}
-#chap.on .sub{animation:chapLine 1.2s 1.9s both}
-@keyframes chapLine{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-#chap[data-s=spring] .mon{color:#5b7a3f;text-shadow:0 0 10px rgba(255,248,230,.95)}
-#chap[data-s=spring] .sub{color:#24401f;text-shadow:0 0 12px rgba(255,248,230,.95),0 0 3px rgba(255,248,230,.9)}
-#chap[data-s=summer]{text-align:right}
-#chap[data-s=summer] .mon{color:#ffd66b}
-#chap[data-s=autumn]{writing-mode:vertical-rl}
-#chap[data-s=autumn] .mon{color:#ffe2b0}
-/* 下半屏：每屏自己的小场面（路线、台阶、时间线、座位、收尾一句） */
-#floor{position:absolute;left:0;right:0;bottom:0;height:50%;z-index:1;background:var(--floor,none);opacity:0;transition:opacity 1.4s;pointer-events:none}
-#floor.on{opacity:1}
-#extra{position:absolute;left:28px;right:28px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:2;transition:opacity .4s}
-#extra.out{opacity:0}
-#extra.up{bottom:calc(150px + env(safe-area-inset-bottom))}
-#extra .it{opacity:0;transform:translateY(10px);transition:opacity .9s,transform .9s cubic-bezier(.2,.8,.2,1);text-shadow:0 1px 10px var(--glow)}
-#extra .it.on{opacity:1;transform:none}
-.stairs .it{display:flex;align-items:baseline;gap:10px;padding:7px 0 7px 2px;border-bottom:1px solid color-mix(in srgb,currentColor 30%,transparent)}
-.stairs .it b{font-family:var(--serif);font-size:17px;font-weight:700}
-.stairs .it i{font-style:normal;font-size:12px;opacity:.75}
-.tl .it{display:flex;gap:14px;align-items:baseline;padding:6px 0}
-.tl .it span{font-size:11px;letter-spacing:.3em;opacity:.7;flex:none;width:3.6em}
-.tl .it b{font-family:var(--serif);font-size:18px;font-weight:700}
-.seats{display:flex;justify-content:space-between}
-.seats .it{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;letter-spacing:.06em;transform:translateY(14px) scale(.9)}
-.seats .it i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent),0 0 18px var(--c)}
-#close{position:absolute;left:24px;right:24px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:2;text-align:center;font-family:var(--serif);font-size:18px;text-wrap:balance;line-height:1.5;opacity:0;transform:translateY(8px);transition:opacity 1.4s,transform 1.4s;text-shadow:0 1px 14px var(--glow)}
-#close.on{opacity:1;transform:none}
-#close .num{font-size:34px;padding:0 4px;font-weight:700}
-
-/* 夏 3 的合影：闪一下，定格成一张相片 */
-#flash{position:absolute;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none}
-#polaroid{position:absolute;inset:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));z-index:3;border:9px solid #f6f3ec;border-bottom-width:58px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 0 40px rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .2s}
-#polaroid.on{opacity:1}
-#polaroid p{position:absolute;left:4px;right:4px;bottom:-44px;margin:0;display:flex;align-items:center;gap:7px;font-family:var(--serif);font-size:15px;color:#3a3a3a;letter-spacing:.08em}
-#polaroid p i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-#polaroid p span{margin-left:auto;font-size:12px;color:#888}
-
-/* 开场就是加载屏：宣纸上竖着写「我们的 / 二〇二六」，写完落款、盖印；素材也下载好了才能往上滑 */
-#open{position:absolute;inset:0;z-index:7;pointer-events:none;color:#2a241c;transition:opacity .9s;
-  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),radial-gradient(120% 90% at 55% 40%,#f4eee1,#dcd1bb)}
+/* 开场：黑场片头；素材下载的时候就停在这里，好了才出「上滑」 */
+#open{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;pointer-events:none;background:#030303;color:#f5efe4;font-family:var(--serif);overflow:hidden;transition:opacity .9s}
 #open:not(.on){opacity:0}
-#opencv{position:absolute;inset:0;width:100%;height:100%}
-#open .sign{position:absolute;top:20%;left:11%;writing-mode:vertical-rl;font-family:var(--serif);font-size:17px;letter-spacing:.3em;opacity:0;transition:opacity 1.4s}
-#open .seal{display:inline-block;writing-mode:horizontal-tb;width:30px;height:30px;margin-block-start:14px;padding-top:2px;border-radius:3px;background:#b3261e;color:#f6efe2;font-size:11px;line-height:13px;letter-spacing:0;text-align:center;box-shadow:inset 0 0 0 2px rgba(246,239,226,.35);opacity:0;transform:scale(1.7) rotate(-9deg);transition:transform .32s cubic-bezier(.3,1.6,.5,1) 1.2s,opacity .15s 1.2s}
-#open .foot{position:absolute;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));text-align:center;font-size:14px;letter-spacing:.06em;opacity:0;transition:opacity 1.2s .7s}
-#open .foot b{font-family:var(--serif);font-size:26px;padding:0 4px;color:#b3261e}
-#open .hint{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11px;letter-spacing:.35em;opacity:0;transition:opacity 1s 1.8s}
-#open .hint::before{content:"";display:block;width:9px;height:9px;margin:0 auto 6px;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
-#open.ready .sign{opacity:.9}
-#open.ready .seal{opacity:.92;transform:rotate(-3deg)}
-#open.ready .foot{opacity:.85}
-#open.ready .hint{opacity:.55}
-/* 收尾 */
-#endc{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 30px;color:#f3ead8;pointer-events:none;background:radial-gradient(90% 60% at 50% 42%,rgba(8,12,24,.62),rgba(8,12,24,0));transition:opacity 1.2s}
-#endc .k{font-size:12px;letter-spacing:.5em;padding-left:.5em;opacity:0;transition:opacity 1.4s .2s}
-#endc h2{margin:18px 0 0;font-family:var(--serif);font-size:28px;line-height:1.4;font-weight:700;opacity:0;filter:blur(10px);transition:opacity 1.6s .5s,filter 1.6s .5s}
-#endc p{margin:20px 0 0;font-size:13px;line-height:1.8;opacity:0;transition:opacity 1.4s 1.4s}
-#endc.on .k{opacity:.7}
-#endc.on h2{opacity:1;filter:none}
-#endc.on p{opacity:.85}
-#endc:not(.on){opacity:0}
+#open::after{content:"";position:absolute;inset:-50%;opacity:.09;pointer-events:none;animation:grain .6s steps(4) infinite;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+#open .pre{font-size:11px;letter-spacing:.5em;padding-left:.5em;transition-delay:.3s}
+#open .pre.on{opacity:.62}
+#open h2{margin:24px 0 0;font-size:30px;font-weight:600;letter-spacing:.34em;padding-left:.34em;transition-duration:2s;transition-delay:1s}
+#open .line{margin-top:26px;font-size:13px;letter-spacing:.14em;transition-delay:2.4s}
+#open .line.on{opacity:.66}
+#open .hint{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));left:0;right:0;font-size:11px;letter-spacing:.35em}
+#open .hint.on{opacity:.5}
+#open .hint::before,#hint::before{content:"";display:block;width:9px;height:9px;margin:0 auto 6px;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
 
-#bar{position:absolute;z-index:8;top:calc(8px + env(safe-area-inset-top));left:14px;right:14px;display:flex;gap:3px;color:#f3ead8;transition:color .8s}
+/* 收尾：片尾字幕 */
+#endc{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 30px;color:var(--ink);font-family:var(--serif);pointer-events:none;background:radial-gradient(90% 60% at 50% 45%,rgba(0,0,0,.55),rgba(0,0,0,0));opacity:0;transition:opacity 1.2s}
+#endc.on{opacity:1}
+#endc h2{margin:0;font-size:24px;line-height:1.7;font-weight:600;letter-spacing:.1em}
+#endc .credits{margin-top:44px;font-size:12px;letter-spacing:.32em;line-height:2.4}
+#endc .credits p{margin:0}
+#endc .credits .role.on{opacity:.55}
+#endc .credits .names{font-size:15px;letter-spacing:.24em}
+#endc .credits .note{margin-top:28px;font-size:11px;letter-spacing:.2em}
+#endc .credits .note.on{opacity:.4}
+
+#bar{position:absolute;z-index:8;top:calc(8px + env(safe-area-inset-top));left:14px;right:14px;display:flex;gap:3px;color:#f5efe4}
 #bar i{flex:1;height:2px;border-radius:2px;background:currentColor;opacity:.22;transition:opacity .4s}
 #bar i.on{opacity:.8}
-#hint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;text-align:center;font-size:11px;letter-spacing:.35em;padding-left:.35em;opacity:0;transition:opacity 1s;text-shadow:0 1px 8px var(--glow)}
-#hint.on{opacity:.62}
-#hint::before{content:"";display:block;width:9px;height:9px;margin:0 auto 6px;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
+#hint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;text-align:center;font-family:var(--serif);font-size:11px;letter-spacing:.35em;padding-left:.35em;color:var(--ink);opacity:0;transition:opacity 1s}
+#hint.on{opacity:.55}
 @keyframes bob{50%{transform:translateY(-4px) rotate(45deg)}}
-@media (prefers-reduced-motion:reduce){.kick,.small,.ln>span,.bar,#shot,#chap,#extra .it,#close{transition:none}#chap *,#chap .ch::after{animation:none!important;opacity:1}}
+@media (prefers-reduced-motion:reduce){.fade,.bar,#shot,#shade{transition:none}#open::after{animation:none}}
 </style>
 </head>
 <body>
@@ -136,18 +93,15 @@ h1{margin:14px 0 0;font-family:var(--serif);font-weight:800;font-size:27px;line-
     </div>
     <div class="tint" id="mood"></div>
     <canvas id="fx"></canvas>
-    <div id="floor"></div>
-    <div id="chap"><div class="ch"></div><div class="mon"></div><div class="sub"></div></div>
-    <div class="copy" id="copy"><div class="kick" id="kick"></div><h1 id="title"></h1><p class="small" id="small"></p></div>
-    <div id="extra"></div>
-    <div id="close"></div>
-    <div id="endc"><div class="k">2026</div><h2>上班是为了生活，<br>下班是为了我们。</h2><p>闺闺拯救世界！· 后面接年度颁奖和每个人的称号</p></div>
+    <div id="shade"></div>
+    <div id="chap" class="sub-t"><div class="ch fade"></div><div class="sub fade"></div></div>
+    <div class="copy sub-t" id="copy"><div class="slate fade" id="slate"></div><h1 id="title" class="fade"></h1><p class="small fade" id="small"></p></div>
+    <div id="close" class="sub-t fade"></div>
+    <div id="endc"><h2 class="fade">上班是为了生活，<br>下班是为了我们。</h2><div class="credits"><p class="role fade">主演</p><p class="names fade">Ariana　Iris　Amber　Vision</p><p class="role fade">出品</p><p class="names fade">闺闺拯救世界！</p><p class="note fade">后面接年度颁奖</p></div></div>
     <div id="hint">上滑</div>
-    <div id="polaroid"><p></p></div>
-    <div id="flash"></div>
   </div>
   <div class="bar top"></div><div class="bar bot"></div>
-  <div id="open"><canvas id="opencv"></canvas><div class="sign">闺闺拯救世界！<i class="seal">闺<br>闺</i></div><div class="foot">这一年，我们见了<b id="n64">0</b>次面</div><div class="hint">上滑，从春天开始</div></div>
+  <div id="open"><div class="pre fade">闺闺拯救世界！　出品</div><h2 class="fade">我们的二〇二六</h2><div class="line fade">这一年，我们见了 64 次面</div><div class="hint fade">上滑，从春天开始</div></div>
   <div id="bar"></div>
 </div>
 <script>
@@ -164,10 +118,7 @@ const SEASONS = [
     bright: [.78, 1.02], sat: [.7, 1.05], light: [.4, 5],
     night: "linear-gradient(180deg,#2b3d78,#33478a 55%,#1f2d5c)", warm: "radial-gradient(70% 45% at 88% 26%,rgba(255,196,120,.9),rgba(255,170,90,0) 70%)", haze: 0,
     sun: [.91, .27], sunT: [1.4, 5.2], beam: 2.05, beamT: [2.8, 5.6], fx: "spring",
-    ink: "#fffaf2", accent: "#ffc9d6", glow: "rgba(10,24,14,.7)",
-    scrim: "linear-gradient(180deg,rgba(10,24,14,.78),rgba(10,24,14,.5) 55%,rgba(10,24,14,0))",
-    floor: "linear-gradient(0deg,rgba(10,24,14,.82),rgba(10,24,14,.5) 50%,rgba(10,24,14,0))",
-    chap: ["春", "四月 — 五月", "故事从一脚油门，和一锅牛腩开始"], title: { t: 2, mode: "ink", at: [.27, .2], size: .36, sub: [-.5, .64], align: "left", ink: [36, 64, 31] } },
+    chap: ["第一章　春　四月至五月", "故事从一脚油门，和一锅牛腩开始"], title: { t: 2 } },
   { key: "summer", plate: "assets/summer.jpg",
     cam: { from: [2.6, 20, 74], to: [1, 45, 45], t: [.4, 4.6] }, blur: [4, .3, 3.2],
     bright: [1.12, 1.03], sat: [.3, 1.14], light: [.6, 3.8],
@@ -175,55 +126,45 @@ const SEASONS = [
     sun: [.07, .04], sunT: [1.2, 4.4], beam: .95, beamT: [2.2, 5], fx: "summer",
     // 全程停在波斯菊花心上（foot 是脚落的位置，原图比例），翅膀开合一会儿、歇一会儿；镜头怎么动它都跟着花
     perch: { foot: [.226, .732], z: .33, fps: 10, rest: [.6, .9], w: 638, h: 427, sheet: [3840, 1287], anchor: [319.1, 414.0], rects: [[0,0],[640,0],[1280,0],[1920,0],[2560,0],[3200,0],[0,429],[640,429],[1280,429],[1920,429],[2560,429],[3200,429],[0,858],[640,858],[1280,858]] },
-    ink: "#fffaf2", accent: "#ffd66b", glow: "rgba(6,22,44,.7)",
-    scrim: "linear-gradient(180deg,rgba(6,22,44,.78),rgba(6,22,44,.5) 55%,rgba(6,22,44,0))",
-    floor: "linear-gradient(0deg,rgba(6,22,44,.82),rgba(6,22,44,.5) 50%,rgba(6,22,44,0))",
-    chap: ["夏", "六月 — 八月", "一年里见面最密的一季"], title: { t: 1.5, mode: "cut", scr: [.6, .32], size: .62, sub: [.5, .62], align: "right", veil: [8, 26, 52, .74] } },
+    chap: ["第二章　夏　六月至八月", "一年里见面最密的一季"], title: { t: 1.5 } },
   { key: "autumn", plate: "assets/autumn.jpg",
     cam: { from: [2.2, 62, 6], to: [1, 50, 58], t: [.5, 5.2] }, blur: [1.5, .5, 3],
     bright: [.82, 1.02], sat: [.8, 1.06], light: [.3, 4.8],
     night: "linear-gradient(180deg,#6b5a7a,#4a3a52)", warm: "radial-gradient(70% 45% at 92% 18%,rgba(255,200,110,.95),rgba(255,170,80,0) 70%)", haze: 0,
     sun: [.92, .17], sunT: [1, 4.6], beam: 2.2, beamT: [2.4, 5.4], fx: "autumn", beamA: .07,
-    ink: "#fffaf2", accent: "#ffb347", glow: "rgba(40,20,4,.7)",
-    scrim: "linear-gradient(180deg,rgba(40,20,4,.78),rgba(40,20,4,.5) 55%,rgba(40,20,4,0))",
-    floor: "linear-gradient(0deg,rgba(40,20,4,.82),rgba(40,20,4,.5) 50%,rgba(40,20,4,0))",
-    chap: ["秋", "九月 — 十一月", "说走就走，说好的局都兑现了"], title: { t: .9, mode: "cut", scr: [.56, .34], size: .6, sub: [-.56, -.46], align: "vertical", veil: [38, 20, 6, .68] } },
+    chap: ["第三章　秋　九月至十一月", "说走就走，说好的局都兑现了"], title: { t: .9 } },
   { key: "winter", plate: "assets/winter-window.jpg",
     cam: { from: [1, 51.7, 44.8], to: [1.6, 51.7, 44.8], t: [1, 5.8] }, blur: [0, 0, .1],
     bright: [1, 1.02], sat: [1, 1.03], light: [0, .1], open: 5.2, show: 5.6,
     night: "none", warm: "none", haze: 0, sun: null, fx: "winter",
     // 从屋里看窗：玻璃的位置（占画面的比例），霜结在这块玻璃上
     win: { glass: [.166, .122, .868, .775], candle: [.22, .86] },
-    ink: "#fffaf2", accent: "#a8c8ff", glow: "rgba(6,12,28,.7)",
-    scrim: "linear-gradient(180deg,rgba(6,12,28,.78),rgba(6,12,28,.5) 55%,rgba(6,12,28,0))",
-    floor: "linear-gradient(0deg,rgba(6,12,28,.82),rgba(6,12,28,.5) 50%,rgba(6,12,28,0))",
-    chap: ["冬", "十二月", "把一年收回来"], title: { t: 1, mode: "fog", at: [.25, .625], align: "left" }, write: [.335, .555] },
+    chap: ["第四章　冬　十二月", "把一年收回来"], title: { t: 1 } },
 ];
 
-// 每一屏。big 用 | 断行；look 是这一屏的天色（数字，或 [从, 到, 开始秒, 结束秒]，秒数从文字出现算起）
+// 每一屏。big 是主字幕（| 是换行），small 是小字，date + kick 是左上角的场记；look 是这一屏的天色（数字，或 [从, 到, 开始秒, 结束秒]，秒数从文字出现算起）
 const SCREENS = [
   { open: true },
   { s: 0, first: true, date: "4.07", kick: "春 · 1 / 3", big: "4 月 7 日，|群聊记录从这一天开始。",
     small: "4.25 从迪士尼回来饿着肚子，V 酱被派去先占座点单。那家烧烤，记住它。" },
   { s: 0, cam: [1.7, 30, 47], date: "4.30", kick: "春 · 2 / 3 · 五一", big: "五一前夜，|一脚油门出了城。",
-    small: "三水落脚，荔波小七孔，再拐去广西看龙脊梯田，最后从佛山一路吃回深圳。Ariana 挑的酒店，被 V 酱评为住过最好的一家。", fx: "route" },
+    small: "三水落脚，荔波小七孔，再拐去广西看龙脊梯田，最后从佛山一路吃回深圳。Ariana 挑的酒店，被 V 酱评为住过最好的一家。" },
   { s: 0, cam: [1.9, 40, 80], date: "5.09", kick: "春 · 3 / 3", big: "一锅牛腩边上，|定下了创业方案：|梅州腌面，加驻唱。",
     small: "5 月麻将桌开张：V 酱水下一整晚，转头请大家喝到凌晨三点；赌看催泪电影谁先哭，散场小龙虾配 K，老板照例是 V 酱。",
-    close: "春天就是这样，从饭桌上冒出了芽。", closeAt: 4.2 },
+    close: "春天就是这样，从饭桌上冒出了芽。", closeAt: 9 },
   { s: 1, first: true, date: "6.01", kick: "夏 · 1 / 5", big: "6 月，|换了工作，没换搭子。",
     small: "6.01 V 酱拿下 offer，七个烧烤，就在春天那家。" },
   { s: 1, cam: [1.6, 68, 40], date: "6.05", kick: "夏 · 2 / 5 · 梅州", big: "春天说的腌面，|夏天就吃上了正宗的。",
     small: "6.05 下班连夜奔梅州，德州打到天快亮，V 酱定了闹钟爬起来吃腌面，吃完倒头接着睡。",
     look: { dark: [.88, .1, 1.5, 12] }, fx: "dawn" },
   { s: 1, cam: [1.5, 38, 70], date: "7.15", kick: "夏 · 3 / 5", big: "不再是同事，|还是一桌。",
-    small: "7.15 i 酱上班的最后一天，Ariana 和 Amber 偷偷准备了好几天：统一穿蓝白灰，午饭、合影、五分钟速剪一条龙。",
-    polaroid: "2026 · 7 · 15", shutterAt: 3.6 },
+    small: "7.15 i 酱上班的最后一天，Ariana 和 Amber 偷偷准备了好几天：统一穿蓝白灰，午饭、合影、五分钟速剪一条龙。" },
   { s: 1, cam: [2, 72, 60], date: "7.24", kick: "夏 · 4 / 5 · 台风", big: "下班接力开去惠州，|赶在台风前撤回。",
     small: "7.24 半夜吃上烧烤，第二天两位在酒店开会，V 酱在大堂远程修 bug；7.26 台风后的暴雨里，三个人照样去了棋牌室。",
     look: { dark: .5, desat: .65, rain: 1 } },
   { s: 1, cam: [1.04, 50, 50], date: "8.14", kick: "夏 · 5 / 5", big: "连麻将|都排起了积分榜。",
     small: "8.14 V 酱自建的麻将积分榜开张，Ariana 誓守榜首；8.21 家里多了一只不让抱的布偶猫。",
-    close: "这个夏天，我们见了<b class=\"num\" data-n=\"29\">0</b>次面。", closeAt: 3.2 },
+    close: "这个夏天，我们见了 29 次面。", closeAt: 9 },
   { s: 2, first: true, date: "9.13", kick: "秋 · 1 / 5", big: "秋天，|说走就走。",
     small: "9.13 两位女士从济州岛回来，没抢到票的 V 酱踩着拖鞋、举着牌子，在机场吹冷风。" },
   { s: 2, cam: [1.45, 56, 78], date: "9.30", kick: "秋 · 2 / 5 · 顺德", big: "麻将打到两点，|一脚油门开到了顺德。",
@@ -232,28 +173,26 @@ const SCREENS = [
   { s: 2, cam: [1.5, 78, 52], date: "10.24", kick: "秋 · 3 / 5 · 中山", big: "约了三个月的中山之行，|终于成团。",
     small: "10.24 露营局安排上了，野餐垫沦为某人补觉的床垫；晚上只消费得起中山的纯 K。" },
   { s: 2, cam: [1.8, 50, 90], date: "11.08", kick: "秋 · 4 / 5", big: "消费降级了，|见面却升级了。",
-    small: "10.16 四人重聚舞台，从纯 K 改成魅KTV；11.08 只能斋唱的纯 K 里，Ariana 骑着单车从麦理浩径赶回来，献唱一曲《巴啦啦小魔仙》。",
-    stairs: [["纯 K", "夏天：一首接一首，不够唱"], ["魅KTV", "10.16 四人重聚"], ["中山的纯 K", "10.24 露营之后"], ["只能斋唱的纯 K", "11.08 巴啦啦小魔仙"]] },
+    small: "10.16 四人重聚舞台，从纯 K 改成魅KTV；11.08 只能斋唱的纯 K 里，Ariana 骑着单车从麦理浩径赶回来，献唱一曲《巴啦啦小魔仙》。" },
   { s: 2, cam: [1.15, 56, 46], date: "11.15", kick: "秋 · 5 / 5", big: "第一次打羽毛球：|天价场地费，|迟到一分钟罚五块。",
     small: "11.15 打完球吃农耕记，下午去公园露营，晚上唱 K，听过的人只会说：佩服之。11.29 早上球场，下午奔赴佛山，看到最帅的鹿晗和最美的烟火。",
-    close: "说好的局，都兑现了。", closeAt: 5 },
+    close: "说好的局，都兑现了。", closeAt: 9 },
   { s: 3, first: true, date: "12.05", kick: "冬 · 1 / 2", big: "一个周六，从球场|一直待到凌晨一点。",
-    small: "12.05 夜里 Amber 加完班骑着电驴直奔老地方，四个人凑齐麻将；12.06 前一晚还没缓过来，又订了三小时的 K 房。",
-    timeline: [["上午", "羽毛球"], ["傍晚", "牛腩煲"], ["夜里", "麻将，打到凌晨一点"]] },
+    small: "12.05 夜里 Amber 加完班骑着电驴直奔老地方，四个人凑齐麻将；12.06 前一晚还没缓过来，又订了三小时的 K 房。" },
   { s: 3, cam: [2.4, 64, 46], date: "12.08", kick: "冬 · 2 / 2", big: "这回，|谁也没让谁等。",
     small: "12.08 周二晚上，四个人约在米粉铺，吃到十一点才各自回家。夏天在辣可可干等的四十分钟，到这里补上了。",
-    seats: [["Ariana", "#e0a92c"], ["Iris", "#e26a92"], ["Amber", "#2fb3a8"], ["Vision", "#7d6cf0"]],
-    close: "其实今年的第一局，是一月的一张麻将桌。", closeAt: 5 },
+    close: "其实今年的第一局，是一月的一张麻将桌。", closeAt: 9 },
   { s: 3, end: true, cam: [1, 50, 50], look: { dark: .15 } },
 ];
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), shot = $("shot"), cam = $("cam"), plate = $("plate"), perch = $("perch");
 const night = $("night"), warm = $("warm"), haze = $("haze"), moodEl = $("mood");
-const copy = $("copy"), chap = $("chap"), floorEl = $("floor"), extra = $("extra"), closeEl = $("close"), hint = $("hint");
-const polaroid = $("polaroid"), flash = $("flash"), openEl = $("open"), endc = $("endc"), bar = $("bar");
+const copy = $("copy"), chap = $("chap"), closeEl = $("close"), hint = $("hint"), slate = $("slate"), shade = $("shade");
+const openEl = $("open"), endc = $("endc"), bar = $("bar");
+// 让一组带 .fade 的字一起淡入 / 淡出（各自的先后由 CSS 的延迟决定）
+const showAll = (root, on) => root.querySelectorAll(".fade").forEach((e) => e.classList.toggle("on", on));
 const cv = $("fx"), g = cv.getContext("2d");
-const SERIF = getComputedStyle(document.documentElement).getPropertyValue("--serif");
 // 冬天的霜画在一张离屏画布上，再叠到窗玻璃的位置
 const frostImg = new Image(); frostImg.src = "assets/frost.jpg";
 const fc = document.createElement("canvas"), fx2 = fc.getContext("2d");
@@ -303,7 +242,7 @@ let opened = false, chapAt = 1e9, chapOut = 1e9, chapDomOut = 1e9, copyAt = 1e9,
 let glide = null, pose = { s: 1, cx: 50, cy: 50 }, CAM = { s: 1, ox: 50, oy: 50 };
 const L = { dark: 0, desat: 0, rain: 0 };
 let Ltext = 0;
-let shutterDone = false, running = false;
+let running = false;
 
 // 画面中心（cx, cy）和 transform-origin（ox, oy）互换；中心夹在不露边的范围里
 function toOrigin(p) {
@@ -323,9 +262,7 @@ function toScr(px, py) {
 function load(i, settled) {
   si = i; S = SEASONS[i]; t = settled ? 20 : 0; opened = settled;
   plate.src = S.plate; night.style.background = S.night; warm.style.background = S.warm;
-  for (const k of ["ink", "accent", "glow", "scrim", "floor"]) shot.style.setProperty("--" + k, S[k] || "none");
-  bar.style.color = S.ink;
-  const [ch, mon, sub] = S.chap; chap.dataset.s = S.key; chap.children[0].textContent = ch; chap.children[1].textContent = mon; chap.children[2].textContent = sub;
+  chap.children[0].textContent = S.chap[0]; chap.children[1].textContent = S.chap[1];
   stage.classList.toggle("open", settled);
   seedFx(S.fx);
 }
@@ -335,10 +272,10 @@ function go(i, settledJump = false) {
   if (i < 0 || i >= SCREENS.length || i === cur) return;
   const prev = cur, fwd = i > prev; cur = i; sc = SCREENS[i];
   [...bar.children].forEach((b, k) => b.classList.toggle("on", k <= i));
-  copy.classList.add("out"); extra.classList.add("out"); closeEl.classList.remove("on"); floorEl.classList.remove("on");
-  hint.classList.remove("on"); polaroid.classList.remove("on"); chap.classList.remove("on"); endc.classList.remove("on");
-  copyShown = false; copyAt = chapAt = chapOut = chapDomOut = 1e9; shutterDone = false;
-  if (sc.open) { openEl.classList.add("on"); bar.style.color = "#2a241c"; return; }
+  showAll(copy, false); copy.classList.remove("gone"); closeEl.classList.remove("on"); shade.classList.remove("on");
+  hint.classList.remove("on"); chap.classList.remove("on"); showAll(chap, false); endc.classList.remove("on"); showAll(endc, false);
+  copyShown = false; copyAt = chapAt = chapOut = chapDomOut = 1e9;
+  if (sc.open) { openEl.classList.add("on"); showAll(openEl, true); openEl.querySelector(".hint").classList.toggle("on", openReady); return; }
   const fromOpen = prev < 0 || SCREENS[prev].open;
   if (fromOpen || sc.s !== si) {
     const replay = fwd && sc.first && !settledJump && !reduced;
@@ -347,7 +284,7 @@ function go(i, settledJump = false) {
     setTimeout(() => {
       if (cur !== i) return;
       load(sc.s, !replay);
-      if (replay) { glide = null; chapAt = S.title.t; chapOut = (S.show ?? 5.5) + 1.3; copyAt = chapOut + .3; chapDomOut = S.title.mode === "cut" ? chapAt + 4.3 : chapOut; }
+      if (replay) { glide = null; chapAt = S.title.t; chapOut = (S.show ?? 5.5) + 1.3; copyAt = chapOut + 1.1; chapDomOut = chapOut; }
       else { pose = poseOf(sc); glide = { a: pose, b: pose, t0: t, d: .001 }; copyAt = t + .5; }
       screenAt = t; shot.style.opacity = "1"; running = true;
     }, fromOpen ? 900 : 700);
@@ -360,32 +297,17 @@ function go(i, settledJump = false) {
 
 function fillCopy() {
   copyShown = true;
-  copy.classList.add("reset"); copy.classList.remove("show", "out");
-  if (sc.end) { $("kick").textContent = ""; $("title").innerHTML = ""; $("small").textContent = ""; }
-  else {
-    $("kick").innerHTML = `<b class="date">${esc(sc.date)}</b><span>${esc(sc.kick)}</span>`;
-    $("title").innerHTML = sc.big.split("|").map((l) => `<span class="ln"><span>${esc(l)}</span></span>`).join("");
-    $("small").textContent = sc.small;
-  }
-  void copy.offsetWidth; copy.classList.remove("reset");
-  if (!sc.end) copy.classList.add("show"); else endc.classList.add("on");
-  let h = "";
-  if (sc.stairs) h = `<div class="stairs">${sc.stairs.map(([a, b], k) => `<div class="it" data-at="${1.4 + k * .9}" style="margin-left:${k * 16}px"><b>${esc(a)}</b><i>${esc(b)}</i></div>`).join("")}</div>`;
-  if (sc.timeline) h = `<div class="tl">${sc.timeline.map(([a, b], k) => `<div class="it" data-at="${1.6 + k * .9}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("")}</div>`;
-  if (sc.seats) h = `<div class="seats">${sc.seats.map(([n, c], k) => `<div class="it" data-at="${1.8 + k * .7}" style="--c:${c}"><i></i>${esc(n)}</div>`).join("")}</div>`;
-  extra.innerHTML = h; extra.classList.remove("out"); extra.classList.toggle("up", !!sc.close);
-  closeEl.innerHTML = sc.close || "";
-  floorEl.classList.toggle("on", !!(h || sc.close || sc.fx === "route"));
-  if (sc.polaroid) polaroid.querySelector("p").innerHTML = `<i style="--c:#4b6f9e"></i><i style="--c:#f4f4f1"></i><i style="--c:#9a9ca0"></i>&nbsp;蓝 白 灰<span>${esc(sc.polaroid)}</span>`;
+  if (sc.end) { endc.classList.add("on"); endFade(); return; }
+  slate.textContent = `${sc.date}　${sc.kick}`;
+  $("title").innerHTML = sc.big.split("|").map(esc).join("<br>");
+  $("small").textContent = sc.small;
+  closeEl.textContent = sc.close || "";
+  shade.classList.add("on"); void copy.offsetWidth; showAll(copy, true);
 }
-function animateCount(el, n, delay, dur) {
-  el.textContent = "0"; const t0 = performance.now() + delay;
-  const step = (now) => { const k = out(prog(now, t0, t0 + dur)); el.textContent = String(Math.round(n * k)); if (k < 1 && document.contains(el)) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
-function shutter() {
-  flash.animate([{ opacity: .95 }, { opacity: 0 }], { duration: 700, easing: "ease-out" });
-  polaroid.classList.add("on");
+// 片尾字幕一行一行出来
+function endFade() {
+  const items = [...endc.querySelectorAll(".fade")];
+  items.forEach((e, k) => setTimeout(() => { if (cur === SCREENS.length - 1) e.classList.add("on"); }, 300 + k * 900));
 }
 
 function draw(T) {
@@ -412,7 +334,7 @@ function draw(T) {
   for (const key in L) L[key] += (tgt[key] - L[key]) * (1 - Math.exp(-DT * 1.4));
   Ltext += ((copyShown && !sc.end ? 1 : 0) - Ltext) * (1 - Math.exp(-DT * 1.1));
   const light = ioSine(prog(T, S.light[0], S.light[1]));
-  const grade = `brightness(${(mix(S.bright[0], S.bright[1], light) * (1 - .3 * L.dark) * (1 - .2 * Ltext)).toFixed(3)}) saturate(${(mix(S.sat[0], S.sat[1], out(light)) * (1 - .55 * L.desat) * (1 - .25 * L.dark)).toFixed(3)})`;
+  const grade = `brightness(${(mix(S.bright[0], S.bright[1], light) * (1 - .3 * L.dark) * (1 - .12 * Ltext)).toFixed(3)}) saturate(${(mix(S.sat[0], S.sat[1], out(light)) * (1 - .55 * L.desat) * (1 - .25 * L.dark)).toFixed(3)})`;
   const pb = mix(S.blur[0], 0, out(prog(T, S.blur[1], S.blur[2])));
   plate.style.filter = `blur(${pb.toFixed(2)}px) ${grade}`;
   if (S.perch) drawPerch(T, grade, pb); else perch.style.display = "none";
@@ -509,20 +431,13 @@ function draw(T) {
   }
   if (inRoom) g.restore();
   if (inRoom) drawFrost(T, winA, gx0, gy0, gw, gh);
-  if (S.write) drawWrite(T);
-  drawTitle(T);
 
   // ---- 每屏自己的小场面 ----
   if (copyShown && uc > 0) {
-    if (sc.fx === "route") drawRoute(uc);
     if (sc.fx === "dawn") drawDawn(uc, T);
     if (sc.fx === "night") drawNight(uc, T);
-    if (sc.polaroid && !shutterDone && uc > sc.shutterAt) { shutterDone = true; shutter(); }
-    for (const it of extra.querySelectorAll(".it")) it.classList.toggle("on", uc >= Number(it.dataset.at));
-    if (sc.close && uc >= sc.closeAt && !closeEl.classList.contains("on")) {
-      closeEl.classList.add("on");
-      const num = closeEl.querySelector(".num"); if (num) animateCount(num, Number(num.dataset.n), 300, 1600);
-    }
+    // 收尾一句：主字幕淡出，同一个位置换成这一句
+    if (sc.close && uc >= sc.closeAt && !closeEl.classList.contains("on")) { copy.classList.add("gone"); closeEl.classList.add("on"); }
     if (!sc.end && uc > 3 && cur < SCREENS.length - 1) hint.classList.add("on");
   }
   if (L.rain > .01) drawRain(T, uc);
@@ -535,63 +450,13 @@ function draw(T) {
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 
   if (!opened && T >= (S.open ?? 5)) { opened = true; stage.classList.add("open"); }
-  if (T >= chapAt && T < chapDomOut) chap.classList.add("on"); else chap.classList.remove("on");
-  if (T > chapAt - .5 && T < chapOut + 1.5) {
-    const TI = S.title, [x, y] = titlePos();
-    let tx = x, ty = y;
-    if (TI.sub) { const sz = W * TI.size; tx = x + TI.sub[0] * sz; ty = y + TI.sub[1] * sz; }
-    chap.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)${TI.align === "left" ? "" : " translateX(-100%)"}`;
-  }
+  const chapOn = T >= chapAt && T < chapDomOut;
+  if (chapOn !== chap.classList.contains("on")) { chap.classList.toggle("on", chapOn); showAll(chap, chapOn); shade.classList.toggle("on", chapOn || copyShown); }
   if (!copyShown && T >= copyAt) fillCopy();
 }
 // 原图比例 → 屏幕（只用镜头的线性变换，冬天窗玻璃用）
 function toScrLin(px, py) { const ox = CAM.ox / 100 * W, oy = CAM.oy / 100 * H; return [(px * W - ox) * CAM.s + ox, (py * H - oy) * CAM.s + oy]; }
 
-// 春 2：五一自驾的路线，从深圳出发绕一圈回到家，车灯沿路走，经过的地方亮起来
-const ROUTE = [["深圳", .80, .93, -1], ["三水", .58, .85, 1], ["荔波", .2, .8, 1], ["龙脊", .36, .67, 1], ["佛山", .66, .73, 1], ["到家", .82, .925, 1]];
-let routePts = null;
-function routePath() {
-  const q = ROUTE.map(([, x, y]) => [x * W, y * H]), outp = [];
-  for (let i = 0; i < q.length - 1; i++) {
-    const p0 = q[Math.max(0, i - 1)], p1 = q[i], p2 = q[i + 1], p3 = q[Math.min(q.length - 1, i + 2)];
-    for (let k = 0; k < 40; k++) { const u = k / 40, u2 = u * u, u3 = u2 * u;
-      outp.push([.5 * (2 * p1[0] + (-p0[0] + p2[0]) * u + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * u2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * u3),
-        .5 * (2 * p1[1] + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3)]); }
-  }
-  outp.push(q[q.length - 1]); return outp;
-}
-function drawRoute(uc) {
-  if (!routePts || routePts.w !== W) { routePts = routePath(); routePts.w = W; }
-  const pts = routePts, n = pts.length - 1, k = io(prog(uc, 1, 7.5)), head = k * n, hi = Math.floor(head);
-  g.save(); g.lineCap = g.lineJoin = "round";
-  // 还没开到的路：淡淡的虚线
-  g.setLineDash([2, 6]); g.strokeStyle = "rgba(255,252,240,.55)"; g.lineWidth = 1.4; g.globalAlpha = prog(uc, 0, 1);
-  g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.setLineDash([]);
-  // 开过的路
-  g.globalAlpha = 1; g.shadowColor = "rgba(255,190,90,.9)"; g.shadowBlur = 10; g.strokeStyle = "#fff3d6"; g.lineWidth = 2.2;
-  g.beginPath(); for (let i = 0; i <= hi; i++) (i ? g.lineTo(...pts[i]) : g.moveTo(...pts[i]));
-  const f = head - hi, a = pts[hi], b = pts[Math.min(n, hi + 1)], hx = mix(a[0], b[0], f), hy = mix(a[1], b[1], f); g.lineTo(hx, hy); g.stroke();
-  // 站点
-  g.shadowBlur = 0;
-  ROUTE.forEach(([name, x, y, side], i) => {
-    const at = (i * 40) / n, lit = head >= at - .5, sx = x * W, sy = y * H;
-    if (i === ROUTE.length - 1 && !lit) return;
-    g.globalAlpha = lit ? 1 : .55; g.fillStyle = lit ? "#fff3d6" : "rgba(255,252,240,.6)";
-    g.beginPath(); g.arc(sx, sy, lit ? 3.6 : 2.6, 0, TAU); g.fill();
-    if (lit) { g.strokeStyle = "rgba(200,120,30,.7)"; g.lineWidth = 1; g.stroke(); }
-    g.font = `700 ${lit ? 14 : 12}px ${SERIF}`;
-    g.textAlign = side < 0 ? "right" : "left"; g.textBaseline = "middle";
-    g.shadowColor = "rgba(0,0,0,.75)"; g.shadowBlur = 6; g.fillStyle = S.ink; g.globalAlpha = lit ? 1 : .5;
-    g.fillText(name, sx + side * 9, sy - (i === ROUTE.length - 1 ? -2 : 0)); g.shadowBlur = 0;
-  });
-  // 车灯
-  if (k > 0 && k < 1) {
-    g.globalCompositeOperation = "lighter"; g.globalAlpha = 1;
-    const cg = g.createRadialGradient(hx, hy, 0, hx, hy, 16); cg.addColorStop(0, "rgba(255,244,214,.95)"); cg.addColorStop(.3, "rgba(255,210,140,.45)"); cg.addColorStop(1, "rgba(255,210,140,0)");
-    g.fillStyle = cg; g.fillRect(hx - 16, hy - 16, 32, 32);
-  }
-  g.restore();
-}
 // 夏 2：天边慢慢发白，远处那扇通宵亮着的酒店窗户
 function drawDawn(uc, T) {
   const [hx, hy] = toScr(.72, .52), a = .55 * ioSine(prog(uc, 1, 9));
@@ -676,127 +541,13 @@ function drawFrost(T, winA, gx0, gy0, gw, gh) {
   const cg = g.createRadialGradient(px, py, 0, px, py, r); cg.addColorStop(0, `rgba(255,190,110,${.28 * fl})`); cg.addColorStop(1, "rgba(255,190,110,0)");
   g.fillStyle = cg; g.fillRect(px - r, py - r, r * 2, r * 2); g.restore();
 }
-// ---- 季节字：用 Hanzi Writer 的笔画数据（npm 包 hanzi-writer-data 2.0，源自 Arphic 字体，Arphic Public License，见 assets/LICENSES.md）----
-// 每一笔是一块单独、完整的形状（s，SVG 路径，1024 见方，y 轴朝上），配一条笔尖走的中线（m）
-// 写的时候只在这一笔自己的形状里，让一支粗笔沿中线走过去；交叉处两笔各自完整，所以写到一半也不会有缺口和锯齿
-const HZ = {"春":{"s":["M 508 681 Q 569 694 634 703 Q 686 713 694 721 Q 703 728 699 736 Q 692 748 664 756 Q 636 763 606 752 Q 563 739 518 727 L 454 714 Q 394 704 326 699 Q 290 695 315 678 Q 351 654 422 667 Q 434 670 449 670 L 508 681 Z","M 480 562 Q 666 596 674 602 Q 681 609 678 617 Q 672 627 646 636 Q 618 643 591 633 Q 540 618 489 605 L 434 594 Q 373 585 310 581 Q 276 577 299 561 Q 329 542 410 551 Q 414 552 422 552 L 480 562 Z","M 435 442 Q 457 446 484 449 Q 521 453 560 457 L 595 461 Q 715 479 851 471 Q 873 470 878 477 Q 885 490 873 500 Q 810 552 759 536 Q 690 518 463 483 Q 457 483 453 481 L 393 473 Q 326 466 286 457 Q 220 444 121 440 Q 109 440 108 429 Q 108 419 125 405 Q 167 378 198 390 Q 253 408 371 430 L 435 442 Z","M 344 303 Q 371 333 430 432 Q 431 436 435 442 L 453 481 Q 469 521 480 562 L 489 605 Q 496 644 508 681 L 518 727 Q 525 755 540 781 Q 550 800 533 811 Q 484 853 453 844 Q 437 840 444 822 Q 459 786 454 714 L 449 670 Q 445 634 434 594 L 422 552 Q 404 495 393 473 L 371 430 Q 284 277 143 202 Q 127 190 108 178 Q 93 168 107 165 Q 156 162 266 235 Q 309 271 330 289 L 344 303 Z","M 560 457 Q 651 351 750 254 Q 775 229 816 228 Q 891 225 969 241 Q 988 244 990 249 Q 993 256 976 262 Q 786 331 772 338 Q 762 345 752 350 Q 691 384 595 461 C 572 480 540 480 560 457 Z","M 372 291 Q 359 298 344 303 C 319 312 319 312 330 289 Q 330 288 333 284 Q 364 205 340 65 Q 316 44 349 -18 Q 350 -21 354 -25 Q 364 -37 373 -24 Q 380 -14 386 5 L 392 42 Q 393 61 394 130 L 395 161 Q 395 236 399 260 C 401 277 399 278 372 291 Z","M 555 18 Q 583 -18 604 -52 Q 614 -70 624 -69 Q 640 -68 656 -34 Q 674 3 671 51 Q 664 112 656 225 Q 655 256 671 278 Q 680 291 671 301 Q 652 320 600 344 Q 582 353 567 343 Q 501 313 372 291 C 342 286 369 256 399 260 Q 415 261 439 268 Q 574 298 587 289 Q 599 271 600 64 Q 599 58 599 53 Q 595 38 581 40 C 554 26 550 24 555 18 Z","M 394 130 Q 395 130 399 130 Q 477 140 533 146 Q 558 150 549 164 Q 539 180 511 184 Q 481 190 395 161 C 367 151 364 130 394 130 Z","M 386 5 Q 393 5 402 6 Q 451 15 555 18 C 585 19 600 19 581 40 Q 574 49 556 61 Q 538 71 506 64 Q 443 51 392 42 C 362 37 356 4 386 5 Z"],"m":[[[317,690],[326,685],[392,683],[632,731],[687,732]],[[302,572],[343,565],[397,568],[491,582],[625,615],[668,612]],[[119,429],[143,418],[195,417],[368,451],[773,506],[809,504],[868,485]],[[455,830],[481,809],[495,787],[494,777],[460,589],[432,497],[410,448],[340,337],[284,278],[246,244],[195,211],[112,171]],[[566,452],[593,444],[725,326],[796,278],[867,263],[984,251]],[[337,290],[357,277],[371,250],[374,171],[360,32],[363,-20]],[[382,291],[393,282],[414,280],[585,319],[611,307],[623,293],[629,284],[626,225],[635,65],[635,42],[621,6],[624,-54]],[[397,138],[412,150],[477,162],[515,164],[538,158]],[[390,11],[408,26],[517,42],[574,39]]]},"夏":{"s":["M 479 766 Q 489 776 678 777 Q 738 780 812 774 Q 833 774 838 783 Q 844 795 827 809 Q 773 851 735 843 Q 593 816 229 779 Q 207 778 223 759 Q 238 744 256 738 Q 278 732 295 737 Q 362 753 437 762 L 479 766 Z","M 440 665 Q 470 704 490 720 Q 503 729 498 739 Q 494 752 479 766 C 458 787 439 792 437 762 Q 437 740 395 655 C 382 628 422 641 440 665 Z","M 362 650 Q 349 657 325 663 Q 313 667 309 662 Q 302 658 309 640 Q 334 564 340 443 Q 340 407 357 381 Q 373 357 379 372 Q 382 379 384 388 L 388 415 Q 388 452 385 467 L 383 487 Q 380 520 379 543 L 378 564 Q 375 601 375 618 C 375 644 375 644 362 650 Z","M 598 409 Q 620 381 637 373 Q 649 366 661 388 Q 676 419 695 585 Q 702 616 723 641 Q 735 654 723 667 Q 707 682 665 705 Q 646 711 565 691 L 442 666 Q 439 666 440 665 L 395 655 Q 379 654 362 650 C 333 644 346 610 375 618 Q 451 640 587 662 Q 618 666 627 657 Q 645 639 643 621 Q 627 450 611 434 C 599 408 597 410 598 409 Z","M 379 543 Q 389 542 400 543 Q 488 559 552 568 Q 571 571 565 582 Q 556 594 535 598 Q 511 601 378 564 C 349 556 349 545 379 543 Z","M 385 467 Q 392 466 404 467 Q 494 480 560 488 Q 579 491 573 502 Q 564 514 543 518 Q 518 524 383 487 C 354 479 355 469 385 467 Z","M 384 388 Q 391 387 402 388 Q 514 401 598 409 C 628 412 636 417 611 434 Q 602 441 588 445 Q 566 449 526 442 Q 453 427 388 415 C 359 410 354 390 384 388 Z","M 427 302 Q 443 321 455 330 Q 465 340 463 349 Q 460 362 437 370 Q 410 380 399 378 Q 392 377 389 365 Q 362 257 81 59 Q 60 46 86 48 Q 194 60 379 249 Q 386 261 407 281 L 427 302 Z","M 581 116 Q 620 164 656 234 Q 672 262 694 278 Q 715 291 703 307 Q 691 320 661 336 Q 637 346 608 336 Q 575 326 532 315 Q 492 308 427 302 C 397 299 379 291 407 281 Q 408 281 411 279 Q 448 263 499 275 Q 572 294 586 293 Q 607 289 599 267 Q 577 197 540 146 L 516 118 Q 435 37 262 0 Q 247 -4 258 -13 Q 265 -17 316 -15 Q 380 -11 455 22 Q 509 46 551 83 L 581 116 Z","M 551 83 Q 686 -52 732 -50 Q 817 -46 884 -31 Q 920 -24 916 -14 Q 915 -10 879 0 Q 693 40 612 94 Q 596 106 581 116 L 540 146 Q 509 173 475 203 Q 438 237 404 236 Q 388 236 385 230 Q 384 224 399 215 Q 441 194 516 118 L 551 83 Z"],"m":[[[226,769],[277,759],[499,791],[750,811],[826,789]],[[444,758],[461,737],[458,727],[429,681],[401,665]],[[316,654],[338,633],[347,613],[369,379]],[[369,646],[385,638],[401,640],[618,683],[653,675],[669,662],[679,650],[678,639],[647,444],[635,414],[612,410]],[[384,549],[393,557],[520,581],[556,578]],[[389,472],[420,485],[518,501],[564,498]],[[388,394],[401,403],[602,431]],[[447,346],[417,341],[355,257],[253,161],[167,97],[90,56]],[[412,286],[507,292],[592,312],[623,307],[644,294],[618,226],[589,172],[538,105],[510,80],[453,44],[393,18],[304,-5],[263,-7]],[[391,229],[421,220],[457,197],[612,61],[708,3],[754,-10],[911,-16]]]},"秋":{"s":["M 313 674 Q 409 720 451 730 Q 467 731 471 740 Q 475 750 462 761 Q 402 800 368 796 Q 361 792 360 781 Q 361 741 156 636 Q 152 627 158 624 Q 177 624 264 657 Q 273 660 283 663 L 313 674 Z","M 344 496 Q 387 508 441 517 Q 459 521 459 528 Q 459 541 440 550 Q 409 562 345 542 L 302 530 Q 152 494 91 485 Q 78 482 75 474 Q 74 464 89 452 Q 131 425 173 441 Q 240 468 289 481 L 344 496 Z","M 343 419 Q 343 458 344 496 L 345 542 Q 346 600 352 631 Q 355 644 347 650 Q 328 666 313 674 C 288 690 273 691 283 663 Q 295 645 301 546 Q 301 539 302 530 L 301 402 Q 301 204 280 119 Q 259 80 314 7 Q 318 1 324 -2 Q 336 -3 341 10 Q 353 43 349 73 Q 345 242 343 386 L 343 419 Z","M 289 481 Q 228 360 67 182 Q 61 172 72 170 Q 93 167 206 278 Q 255 327 301 402 C 362 500 303 508 289 481 Z","M 343 386 Q 421 308 423 307 Q 426 307 430 306 Q 440 306 445 317 Q 451 329 445 355 Q 438 388 355 416 Q 349 419 343 419 C 313 422 322 407 343 386 Z","M 474 486 Q 499 399 524 388 Q 537 382 550 397 Q 557 410 556 433 Q 552 452 533 471 Q 505 502 490 511 Q 481 515 476 505 Q 472 498 474 486 Z","M 781 580 Q 760 544 711 487 Q 701 469 718 473 Q 745 486 824 532 Q 845 548 870 558 Q 892 568 882 587 Q 869 606 841 621 Q 816 637 803 634 Q 790 633 794 618 Q 797 599 781 580 Z","M 658 394 Q 670 472 678 638 Q 679 690 697 750 Q 703 762 693 769 Q 674 785 638 800 Q 616 810 599 804 Q 580 795 595 778 Q 625 748 625 718 Q 628 510 602 374 Q 578 208 423 100 Q 393 85 390 78 Q 386 72 401 71 Q 443 68 540 137 Q 619 194 650 352 L 658 394 Z","M 650 352 Q 794 73 843 69 Q 906 70 960 71 Q 984 72 984 77 Q 985 84 961 99 Q 829 177 797 212 Q 722 291 658 394 C 642 419 636 379 650 352 Z"],"m":[[[459,745],[393,753],[313,698],[208,648],[170,640],[161,631]],[[85,471],[119,464],[158,467],[379,529],[409,534],[449,531]],[[291,664],[311,649],[322,630],[322,259],[311,93],[326,11]],[[297,478],[276,407],[240,354],[134,230],[74,178]],[[348,414],[365,390],[418,350],[429,327],[428,314]],[[487,498],[523,437],[532,407]],[[803,624],[821,603],[828,582],[718,482]],[[602,790],[636,772],[657,747],[658,736],[638,435],[615,312],[580,226],[545,176],[518,149],[444,96],[397,77]],[[661,386],[667,345],[676,339],[736,241],[804,156],[851,114],[978,80]]]},"冬":{"s":["M 430 680 Q 454 723 514 798 Q 526 811 511 828 Q 469 867 441 864 Q 429 863 430 847 Q 433 724 291 586 Q 260 562 222 525 Q 212 509 229 513 Q 256 516 312 559 L 328 571 Q 374 613 413 657 L 430 680 Z","M 520 459 Q 580 525 645 615 Q 664 643 693 661 Q 709 668 711 678 Q 711 691 682 711 Q 646 738 631 739 Q 618 739 606 731 Q 494 688 445 682 Q 436 682 430 680 C 400 676 384 665 413 657 Q 461 632 564 676 Q 583 680 590 674 Q 594 670 573 627 Q 534 552 475 492 L 450 465 Q 306 323 93 257 Q 81 253 82 248 Q 82 244 90 242 Q 117 238 178 251 Q 241 263 309 298 Q 391 337 473 412 Q 482 421 492 430 L 520 459 Z","M 492 430 Q 516 411 543 386 Q 619 322 717 258 Q 739 239 772 244 Q 872 257 950 280 Q 990 292 985 302 Q 984 308 940 314 Q 730 341 668 371 Q 614 395 520 459 L 475 492 Q 444 516 412 541 Q 369 577 332 572 Q 329 572 328 571 C 298 570 296 570 312 559 Q 315 555 327 548 Q 370 530 450 465 L 492 430 Z","M 445 250 Q 493 222 544 188 Q 560 178 575 180 Q 585 181 589 196 Q 590 212 578 240 Q 568 265 524 281 Q 425 305 411 295 Q 407 291 410 278 Q 416 268 445 250 Z","M 419 79 Q 486 25 557 -40 Q 570 -53 588 -53 Q 598 -53 605 -39 Q 609 -24 601 8 Q 594 47 537 80 Q 479 108 415 130 Q 399 134 392 131 Q 386 127 388 114 Q 392 102 419 79 Z"],"m":[[[442,851],[469,809],[407,688],[322,589],[232,523]],[[420,660],[480,668],[584,700],[629,694],[639,682],[604,614],[541,525],[469,445],[400,385],[340,343],[263,301],[182,269],[90,250]],[[318,560],[349,556],[381,541],[599,375],[677,328],[735,301],[761,292],[790,291],[979,300]],[[416,290],[538,235],[571,197]],[[398,123],[535,34],[561,8],[586,-33]]]},"我":{"s":["M 350 571 Q 380 593 449 614 Q 465 615 468 623 Q 471 633 458 643 Q 439 656 396 668 Q 381 674 370 672 Q 363 668 363 657 Q 364 621 200 527 Q 196 518 201 516 Q 213 516 290 546 Q 303 550 316 556 L 350 571 Z","M 584 466 Q 666 485 734 497 Q 746 496 754 511 Q 755 524 729 533 Q 693 554 622 527 Q 598 520 575 511 L 537 499 Q 518 495 500 488 Q 442 472 386 457 L 337 446 Q 327 446 179 416 Q 148 409 173 392 Q 212 365 241 376 Q 287 389 339 404 L 387 416 Q 460 438 545 457 L 584 466 Z","M 386 457 Q 387 493 398 517 Q 405 535 390 548 Q 371 564 350 571 C 323 583 303 583 316 556 Q 315 556 316 555 Q 338 519 337 478 Q 337 462 337 446 L 339 404 Q 340 343 339 289 L 338 241 Q 337 180 334 133 Q 333 115 323 109 Q 317 105 250 119 Q 238 122 239 114 Q 240 108 249 100 Q 309 42 328 6 Q 341 -10 357 3 Q 390 36 390 126 Q 387 169 387 265 L 387 306 Q 387 355 387 416 L 386 457 Z","M 339 289 Q 254 261 161 229 Q 139 222 101 221 Q 86 220 85 207 Q 84 192 94 184 Q 119 166 157 147 Q 169 144 182 154 Q 239 199 338 241 L 387 265 Q 477 314 484 318 Q 499 327 498 337 Q 492 343 479 340 Q 434 324 387 306 L 339 289 Z","M 635 195 Q 690 75 797 -14 Q 876 -62 898 -47 Q 920 -37 914 3 Q 905 34 899 152 Q 900 174 894 178 Q 890 179 884 160 Q 857 75 838 60 Q 823 56 785 88 Q 710 155 670 226 L 644 279 Q 599 381 584 466 L 575 511 Q 547 659 576 752 Q 586 779 543 805 Q 509 827 489 825 Q 470 824 479 795 Q 503 752 507 707 Q 517 601 537 499 L 545 457 Q 573 334 612 245 L 635 195 Z","M 612 245 Q 558 197 452 138 Q 442 132 448 128 Q 455 124 468 126 Q 523 135 574 160 Q 608 175 635 195 L 670 226 Q 706 260 747 317 Q 762 336 778 354 Q 788 361 785 374 Q 781 386 753 410 Q 734 428 723 428 Q 708 427 707 411 Q 701 354 644 279 L 612 245 Z","M 687 669 Q 718 648 754 623 Q 770 613 786 615 Q 798 618 801 632 Q 802 648 789 678 Q 780 697 746 708 Q 665 726 651 715 Q 647 711 651 697 Q 655 687 687 669 Z"],"m":[[[458,627],[392,631],[336,588],[274,552],[258,550],[253,542],[220,530],[212,532],[203,522]],[[174,404],[215,398],[241,402],[672,514],[742,512]],[[323,556],[351,542],[365,522],[361,116],[340,67],[246,113]],[[100,206],[124,195],[163,189],[492,334]],[[492,807],[537,760],[538,627],[569,435],[612,299],[676,170],[717,112],[779,48],[817,22],[859,12],[880,78],[891,140],[886,147],[894,173]],[[723,412],[737,365],[664,259],[594,198],[489,142],[454,132]],[[657,710],[750,668],[781,634]]]},"们":{"s":["M 207 513 Q 259 577 317 669 Q 342 718 367 741 Q 377 751 372 766 Q 368 779 337 803 Q 309 822 290 822 Q 271 821 279 797 Q 292 766 281 739 Q 244 648 188 563 Q 133 481 59 392 Q 49 382 46 375 Q 42 363 57 366 Q 91 370 187 488 L 207 513 Z","M 187 488 L 188 486 Q 192 470 199 458 Q 229 395 206 220 Q 199 169 185 115 Q 170 66 207 18 Q 208 15 212 12 Q 231 -4 243 24 Q 258 66 258 114 Q 261 361 270 417 Q 277 445 267 456 Q 249 478 235 492 Q 223 505 207 513 C 181 529 178 516 187 488 Z","M 448 683 Q 499 613 528 609 Q 541 608 549 627 Q 550 640 542 662 Q 532 680 508 690 Q 469 709 453 712 Q 443 713 442 702 Q 441 693 448 683 Z","M 354 604 Q 376 553 377 491 Q 383 263 346 141 Q 330 84 364 45 Q 376 30 386 45 Q 419 84 419 234 Q 419 495 432 571 Q 433 590 417 600 Q 395 619 366 628 Q 356 631 350 622 Q 346 615 354 604 Z","M 592 673 Q 576 674 580 664 Q 586 651 607 641 Q 620 632 643 636 Q 685 649 735 662 Q 757 663 767 650 Q 780 643 785 580 Q 798 369 786 129 Q 786 95 772 84 Q 756 71 669 91 Q 653 92 654 83 Q 655 76 669 71 Q 745 26 786 -10 Q 808 -29 820 -26 Q 833 -23 843 6 Q 858 52 855 117 Q 839 445 840 567 Q 841 606 853 629 Q 866 650 856 661 Q 846 677 800 701 Q 782 711 711 692 Q 603 674 592 673 Z"],"m":[[[290,807],[307,792],[326,757],[279,662],[165,491],[112,427],[55,375]],[[209,505],[212,483],[241,428],[236,241],[218,74],[224,21]],[[455,699],[510,655],[528,627]],[[361,617],[399,572],[401,523],[396,269],[391,199],[374,104],[375,49]],[[589,664],[644,658],[746,682],[787,674],[816,645],[812,594],[821,127],[815,75],[801,43],[752,51],[662,83]]]},"的":{"s":["M 211 528 Q 337 718 364 741 Q 382 759 365 772 Q 346 785 315 791 Q 287 797 275 789 Q 263 783 272 772 Q 287 739 241 640 Q 217 586 190 527 Q 189 526 189 524 C 177 496 194 503 211 528 Z","M 185 523 Q 163 542 139 550 Q 132 553 127 548 Q 120 544 127 531 Q 169 441 158 244 Q 155 174 192 151 Q 207 145 211 172 L 213 206 Q 203 326 203 357 L 202 383 Q 202 443 204 493 C 205 507 205 507 185 523 Z","M 321 185 Q 333 164 353 130 Q 362 114 371 117 Q 384 120 391 144 Q 421 217 418 314 Q 419 375 420 444 Q 423 486 441 512 Q 454 530 444 541 Q 425 559 384 574 Q 368 583 340 571 Q 306 555 264 541 Q 240 535 211 528 L 189 524 Q 185 524 185 523 C 156 517 175 486 204 493 Q 210 494 215 495 Q 345 534 354 526 Q 387 475 357 239 Q 356 217 348 215 Q 344 214 330 218 C 300 221 306 211 321 185 Z","M 203 357 Q 234 351 318 369 Q 330 372 332 373 Q 339 380 335 387 Q 328 396 305 401 Q 284 404 231 387 Q 216 387 202 383 C 173 375 173 362 203 357 Z","M 211 172 Q 215 172 220 173 Q 254 180 321 185 C 351 187 354 201 330 218 Q 326 221 324 222 Q 323 223 315 225 Q 311 228 311 226 Q 304 229 213 206 C 184 199 181 170 211 172 Z","M 581 551 Q 650 656 680 712 Q 699 755 718 776 Q 727 788 721 803 Q 714 816 681 838 Q 650 856 629 854 Q 608 850 620 827 Q 648 779 565 619 Q 528 546 472 462 Q 462 450 461 443 Q 458 430 473 435 Q 500 441 570 536 L 581 551 Z","M 710 74 Q 694 73 609 110 Q 599 114 599 108 Q 598 104 609 94 Q 661 43 684 6 Q 697 -18 712 -16 Q 733 -17 752 4 Q 822 64 840 212 Q 853 312 859 467 Q 859 501 880 528 Q 893 541 892 550 Q 891 559 871 572 Q 843 591 808 601 Q 786 608 719 585 Q 716 585 714 584 Q 683 575 581 551 C 552 544 548 543 570 536 Q 597 518 654 533 Q 781 549 787 541 Q 791 528 794 487 Q 801 231 746 111 Q 730 77 710 74 Z","M 535 339 Q 560 311 587 277 Q 600 261 618 260 Q 630 259 637 273 Q 644 289 638 322 Q 631 358 536 391 Q 520 398 512 395 Q 506 391 506 377 Q 509 364 535 339 Z"],"m":[[[278,780],[303,766],[314,753],[313,740],[225,565],[216,559],[212,543],[196,533]],[[135,540],[157,518],[174,485],[185,219],[196,166]],[[188,518],[225,512],[356,552],[381,543],[400,520],[391,288],[382,213],[365,182],[369,130]],[[208,364],[225,372],[291,383],[325,382]],[[215,177],[231,194],[292,202],[323,214]],[[630,839],[651,822],[672,790],[648,723],[613,651],[534,518],[470,444]],[[577,537],[775,572],[805,568],[834,541],[827,499],[816,261],[801,171],[772,87],[753,58],[719,32],[621,94],[619,102],[604,107]],[[517,386],[594,325],[619,279]]]},"二":{"s":["M 308 603 Q 260 597 293 574 Q 339 544 436 558 Q 551 576 673 596 Q 731 608 741 615 Q 753 625 747 636 Q 738 652 702 663 Q 669 672 559 641 Q 424 610 308 603 Z","M 517 212 Q 569 213 620 219 Q 756 229 896 214 Q 921 210 929 220 Q 938 235 924 248 Q 891 279 842 302 Q 826 309 797 301 Q 728 286 481 261 Q 172 236 155 234 Q 142 234 128 234 Q 113 234 111 221 Q 110 208 131 191 Q 150 176 185 163 Q 197 159 217 167 Q 233 173 306 183 Q 400 202 517 212 Z"],"m":[[[293,587],[386,581],[688,633],[733,629]],[[126,219],[195,200],[469,236],[823,263],[916,230]]]},"六":{"s":["M 472 702 Q 502 677 534 645 Q 552 629 572 630 Q 585 631 592 649 Q 598 668 585 705 Q 578 727 541 744 Q 447 771 436 764 Q 429 758 432 742 Q 436 729 472 702 Z","M 128 467 Q 103 464 121 443 Q 137 427 159 419 Q 184 412 205 418 Q 427 478 848 478 Q 875 478 901 477 Q 925 477 931 487 Q 938 502 918 519 Q 846 571 778 551 Q 514 509 128 467 Z","M 346 344 Q 342 241 202 138 Q 169 116 152 101 Q 139 86 157 88 Q 220 85 332 184 Q 405 257 428 279 Q 443 291 430 311 Q 391 359 360 361 Q 347 361 346 344 Z","M 611 302 Q 675 223 752 114 Q 767 86 785 79 Q 795 76 806 87 Q 822 100 815 155 Q 811 224 623 335 Q 620 338 618 338 Q 608 347 603 332 Q 600 316 611 302 Z"],"m":[[[441,756],[455,743],[531,705],[568,654]],[[125,455],[184,444],[454,484],[805,517],[851,515],[918,494]],[[360,347],[383,297],[347,242],[292,181],[249,145],[162,97]],[[611,333],[753,186],[774,154],[789,97]]]}};
-const hzc = {};
-function hzPrep(ch) {
-  if (hzc[ch]) return hzc[ch];
-  const d = HZ[ch], lens = d.m.map((m) => m.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - m[i][0], q[1] - m[i][1]), 0));
-  // 每一笔用多少时间：长的笔画久一点，但不按长度等比；笔与笔之间稍停
-  const durs = lens.map((l) => Math.pow(l, .6)), pause = durs.reduce((a, b) => a + b, 0) / durs.length * .25, starts = [];
-  let t = 0; for (const du of durs) { starts.push(t); t += du + pause; }
-  return (hzc[ch] = { paths: d.s.map((x) => new Path2D(x)), meds: d.m, lens, durs, starts, total: t - pause });
-}
-const wcv = document.createElement("canvas"), wctx = wcv.getContext("2d");
-// 写到 p（0–1）为止的字，画在一张 q×q（CSS 像素）的画布上；字身占画布的 0.8
-// 在 c 上按笔顺画字 ch 写到 p（0–1）为止的样子；c 已经变换到字的坐标（1024 见方，y 轴朝上）并设好颜色
-function drawGlyph(c, ch, p) {
-  const Z = hzPrep(ch), now = clamp(p) * Z.total;
-  c.lineCap = c.lineJoin = "round"; c.lineWidth = 160;
-  for (let i = 0; i < Z.paths.length; i++) {
-    const f = (now - Z.starts[i]) / Z.durs[i]; if (f <= 0) break;
-    if (f >= 1) { c.fill(Z.paths[i]); continue; }
-    // 写到一半的这一笔：只在这一笔自己的形状里，笔尖起笔、收笔慢，中间快
-    let run = ioSine(f) * Z.lens[i]; const m = Z.meds[i];
-    c.save(); c.clip(Z.paths[i]); c.beginPath(); c.moveTo(m[0][0], m[0][1]);
-    for (let j = 1; j < m.length && run > 0; j++) {
-      const d = Math.hypot(m[j][0] - m[j - 1][0], m[j][1] - m[j - 1][1]), u = Math.min(1, run / d);
-      c.lineTo(mix(m[j - 1][0], m[j][0], u), mix(m[j - 1][1], m[j][1], u)); run -= d;
-    }
-    c.stroke(); c.restore();
-  }
-}
-// 写到 p（0–1）为止的字，画在一张 q×q（CSS 像素）的画布上；字身占画布的 0.8
-function written(ch, p, rgb, q) {
-  const px = Math.max(8, Math.round(q * D));
-  if (wcv.width !== px) { wcv.width = wcv.height = px; }
-  wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.clearRect(0, 0, px, px);
-  const k = px * .8 / 1024; wctx.setTransform(k, 0, 0, -k, px * .1, px * .1 + 900 * k);
-  wctx.fillStyle = wctx.strokeStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-  drawGlyph(wctx, ch, p);
-  return wcv;
-}
-// ---- 「〇」：笔画数据里没有，按毛笔一笔画圆来写：从左上起笔，逆时针转一圈，收笔略过起笔处；起笔重、收笔细 ----
-let ringc = null;
-function ringPts() {
-  if (ringc) return ringc;
-  const pts = [];
-  // 稍微扁一点、往左倾一点，不是正圆
-  const tilt = -.14;
-  for (let i = 0; i <= 96; i++) {
-    const a = -Math.PI / 2 - .3 - (i / 96) * (Math.PI * 2 + .22), ex = 268 * Math.cos(a), ey = 300 * Math.sin(a);
-    pts.push([512 + ex * Math.cos(tilt) - ey * Math.sin(tilt), 900 - (468 + ex * Math.sin(tilt) + ey * Math.cos(tilt))]);
-  }
-  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  return (ringc = { pts, cum, len: cum[cum.length - 1] });
-}
-// 和 drawGlyph 同一个坐标（1024 见方，y 轴朝上）
-function drawRing(c, p) {
-  const Z = ringPts(), run = ioSine(clamp(p)) * Z.len; c.lineCap = "round";
-  for (let i = 1; i < Z.pts.length && Z.cum[i - 1] < run; i++) {
-    const t = Z.cum[i] / Z.len, a = Z.pts[i - 1], b = Z.pts[i], u = Math.min(1, (run - Z.cum[i - 1]) / Math.max(1e-6, Z.cum[i] - Z.cum[i - 1]));
-    // 粗细跟楷书的笔画差不多：起笔按下去最粗，往后慢慢提笔，收笔细成一根尖
-    c.lineWidth = 74 * (1 - .78 * Math.pow(t, 1.6)) * (.75 + .25 * Math.sin(Math.PI * Math.min(1, t * 4)));
-    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(mix(a[0], b[0], u), mix(a[1], b[1], u)); c.stroke();
-  }
-}
-// 季节字在屏幕上的中心
-function titlePos() {
-  const TI = S.title;
-  if (TI.scr) return [TI.scr[0] * W, TI.scr[1] * H];
-  return toScr(...TI.at);
-}
-const vc = document.createElement("canvas"), vx = vc.getContext("2d");
-function drawTitle(T) {
-  const TI = S.title, k = T - chapAt;
-  if (k < 0 || k > 8 || TI.mode === "fog") return;
-  const size = Math.round(W * TI.size), [cx, cy] = titlePos(), ch = S.chap[0];
-  if (TI.mode === "ink") {
-    // 春：深绿墨色，写在晨光天空里，带一圈亮光托着
-    const a = 1 - prog(T, chapOut - .5, chapOut + .7); if (a <= 0) return;
-    const q = size * 1.25, w = written(ch, prog(k, .2, 3.4), TI.ink, q);
-    g.save(); g.globalAlpha = a; g.shadowColor = "rgba(255,248,230,.95)"; g.shadowBlur = 22; g.drawImage(w, cx - q / 2, cy - q / 2, q, q); g.restore();
-  } else {
-    // 夏、秋：整屏盖一层纱，字一笔一笔把纱挖空，透出后面的景；写完停一会儿，纱连同字一起退掉
-    const [r, gg, b, va] = TI.veil, a = va * out(prog(k, 0, .7)) * (1 - ioSine(prog(k, 3.9, 5))); if (a <= 0) return;
-    if (vc.width !== Math.round(W * D) || vc.height !== Math.round(H * D)) { vc.width = Math.round(W * D); vc.height = Math.round(H * D); }
-    vx.setTransform(D, 0, 0, D, 0, 0); vx.globalCompositeOperation = "source-over"; vx.clearRect(0, 0, W, H);
-    vx.fillStyle = `rgb(${r},${gg},${b})`; vx.fillRect(0, 0, W, H);
-    const q = size * 1.25, w = written(ch, prog(k, .3, 3.4), [0, 0, 0], q);
-    vx.globalCompositeOperation = "destination-out"; vx.drawImage(w, cx - q / 2, cy - q / 2, q, q);
-    g.save(); g.globalAlpha = a; g.drawImage(vc, 0, 0, W, H); g.restore();
-  }
-}
-// 冬：窗上先呵出一团雾，再像用手指一样按笔顺把「冬」写出来，写过的地方露出窗外
-const wc = document.createElement("canvas"), wx = wc.getContext("2d");
-function drawWrite(T) {
-  const k = T - chapAt, fogA = .62 * prog(k, 0, .9) * (1 - prog(T, chapOut - .2, chapOut + 1.4));
-  if (fogA <= 0) return;
-  const size = Math.round(W * .62 * CAM.s / 1.6);
-  if (wc.width !== Math.round(size * D)) { wc.width = wc.height = Math.round(size * D); }
-  wx.setTransform(D, 0, 0, D, 0, 0); wx.globalCompositeOperation = "source-over"; wx.filter = "none"; wx.clearRect(0, 0, size, size);
-  const fg = wx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  fg.addColorStop(0, "rgba(236,242,252,1)"); fg.addColorStop(.55, "rgba(236,242,252,.75)"); fg.addColorStop(1, "rgba(236,242,252,0)");
-  wx.fillStyle = fg; wx.fillRect(0, 0, size, size);
-  const rv = prog(k, .8, 3.4);
-  if (rv > 0) {
-    // 手指划过的地方边缘带一点水汽的虚
-    const q = size * .5 * 1.25, w = written("冬", rv, [0, 0, 0], q);
-    wx.save(); wx.globalCompositeOperation = "destination-out"; wx.filter = `blur(${(size * .005).toFixed(1)}px)`;
-    wx.drawImage(w, (size - q) / 2, (size - q) / 2, q, q); wx.restore();
-  }
-  const [cx, cy] = toScrLin(...S.write);
-  g.save(); g.globalAlpha = fogA; g.drawImage(wc, cx - size / 2, cy - size / 2, size, size); g.restore();
-}
 function frame(now) {
   DT = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
   if (running) { t += DT; draw(t); }
   requestAnimationFrame(frame);
 }
 
-// ---- 翻页：上下滑 / 滚轮 / 方向键；点一下是这一屏的额外小互动 ----
+// ---- 翻页：上下滑 / 滚轮 / 方向键 ----
 bar.innerHTML = SCREENS.map(() => "<i></i>").join("");
 let lock = false;
 const step = (d) => { if (lock || (cur === 0 && d > 0 && !openReady)) return; lock = true; setTimeout(() => (lock = false), 750); go(cur + d); };
@@ -806,60 +557,27 @@ stage.addEventListener("pointerup", (e) => {
   if (y0 === null) return;
   const dy = e.clientY - y0, dx = e.clientX - x0; y0 = null;
   if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) return step(dy < 0 ? 1 : -1);
-  if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && copyShown && sc.polaroid) shutter();
 });
 let wsum = 0, wt = 0;
 stage.addEventListener("wheel", (e) => { e.preventDefault(); wsum += e.deltaY; clearTimeout(wt); wt = setTimeout(() => (wsum = 0), 250); if (Math.abs(wsum) > 60) { step(wsum > 0 ? 1 : -1); wsum = 0; } }, { passive: false });
 addEventListener("keydown", (e) => { if (["ArrowDown", "PageDown", " "].includes(e.key)) step(1); if (["ArrowUp", "PageUp"].includes(e.key)) step(-1); });
 
-// ---- 开场：宣纸上竖着写两行，右边「我们的」，左边「二〇二六」；素材还没下载好就写完停一下、淡掉重写，好了就落款、盖印 ----
-const OPEN_COLS = [["我", "们", "的"], ["二", "〇", "二", "六"]];
-const ocv = $("opencv"), og = ocv.getContext("2d");
-let loaded = false, openT = 0, openLast = 0, openReady = false;
-const openSeq = (() => {
-  let t = .4; const seq = [];
-  OPEN_COLS.forEach((col, ci) => col.forEach((ch, ri) => {
-    const dur = ch === "〇" ? .6 : hzPrep(ch).paths.length * .11 + .14; seq.push({ ch, ci, ri, t0: t, dur }); t += dur + .1;
-  }));
-  return seq;
-})();
-const openTotal = openSeq[openSeq.length - 1].t0 + openSeq[openSeq.length - 1].dur;
-function openFrame(now) {
-  requestAnimationFrame(openFrame);
-  if (!openEl.classList.contains("on")) { openLast = 0; return; }
-  const dt = openLast ? Math.min(.05, (now - openLast) / 1000) : 0; openLast = now; openT += dt;
-  if (!openReady) {
-    if (openT > openTotal + .5 && loaded) { openReady = true; openEl.classList.add("ready"); animateCount($("n64"), 64, 700, 1600); }
-    else if (openT > openTotal + 1.9) openT = 0;
-  }
-  const w = ocv.clientWidth, h = ocv.clientHeight, dd = Math.min(2, devicePixelRatio || 1);
-  if (ocv.width !== Math.round(w * dd)) { ocv.width = Math.round(w * dd); ocv.height = Math.round(h * dd); }
-  og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ocv.width, ocv.height);
-  const fadeA = openReady || reduced ? 1 : 1 - prog(openT, openTotal + 1.2, openTotal + 1.8);
-  // 排版：两列竖排，右列先写；字格 A
-  const A = Math.min(w * .27, h * .145, 120), kc = A * .96 / 1024, top = h * .15, rx = w * .7;
-  for (const pass of [0, 1]) {
-    // 先画一层虚的当墨晕，再画实的
-    og.filter = pass ? "none" : `blur(${(A * .01 * dd).toFixed(1)}px)`;
-    og.fillStyle = og.strokeStyle = `rgba(31,26,20,${((pass ? 1 : .18) * fadeA).toFixed(3)})`;
-    for (const it of openSeq) {
-      const p = openReady || reduced ? 1 : prog(openT, it.t0, it.t0 + it.dur); if (p <= 0) continue;
-      const cx = rx - it.ci * A * 1.14, cy = top + it.ri * A * 1.02 + A / 2;
-      og.setTransform(kc * dd, 0, 0, -kc * dd, (cx - 512 * kc) * dd, (cy - A / 2 + 900 * kc + A * .02) * dd);
-      if (it.ch === "〇") drawRing(og, p); else drawGlyph(og, it.ch, p);
-    }
-  }
-  og.filter = "none";
+// ---- 开场：黑场片头。素材下载好、片名也出完了（至少 3.4 秒），才出「上滑」，才能往下翻 ----
+let loaded = false, openReady = false;
+const openStart = performance.now();
+function checkOpen() {
+  if (!openReady && loaded && performance.now() - openStart > 3400) { openReady = true; openEl.querySelector(".hint").classList.add("on"); }
+  if (!openReady) setTimeout(checkOpen, 200);
 }
 // 地址后面加 #i=5 直接打开第 6 屏（不放转场，也跳过开场）
 const jump = location.hash.match(/i=(\d+)/);
-requestAnimationFrame(frame); requestAnimationFrame(openFrame);
-if (!jump) go(0);
+requestAnimationFrame(frame);
+if (!jump) { go(0); checkOpen(); }
 // 图都下载好才能往下翻
 Promise.all([...SEASONS.map((x) => x.plate), "assets/frost.jpg", "assets/monarch-perch.webp"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }))
   .then(() => {
     loaded = true;
-    if (jump) { openReady = true; openEl.classList.add("ready"); go(Math.min(SCREENS.length - 1, Number(jump[1])), true); }
+    if (jump) { openReady = true; go(Math.min(SCREENS.length - 1, Number(jump[1])), true); }
   });
 window.__go = go;
 }
