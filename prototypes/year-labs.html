@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>闺闺 Labs · 2026 故事谜题</title>
+<meta name="claude:search" content="A vertical year-in-review puzzle for a friend group, styled as a design studio portfolio wall: 55 locked story cards on a dark canvas that bends like paper while you scroll; open any card, answer a four-choice question about that night, and a right answer lights the card up in its own brand colours.">
+<style>
+:root{--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif;--mono:"SF Mono",Menlo,"Roboto Mono",monospace;--serif:"Times New Roman",Georgia,serif;--bg:#181616;--fg:#f3efe6;--red:#ff3b2f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#stage{position:fixed;inset:0;max-width:480px;margin:0 auto;overflow:hidden;background:var(--bg);touch-action:none;font-family:var(--sans)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* 上下各压一层渐暗，浮在墙上的导航和字条才读得清 */
+#fadeT,#fadeB{position:absolute;left:0;right:0;z-index:2;pointer-events:none}
+#fadeT{top:0;height:calc(72px + env(safe-area-inset-top));background:linear-gradient(#181616 20%,rgba(24,22,22,0))}
+#fadeB{bottom:0;height:calc(84px + env(safe-area-inset-bottom));background:linear-gradient(rgba(24,22,22,0),rgba(24,22,22,.92) 80%)}
+
+/* 顶部：两角是等宽小字，中间一颗胶囊：工作室名 | 现在看到哪 | 点亮进度 */
+#nav{position:absolute;left:0;right:0;top:0;z-index:5;padding-top:env(safe-area-inset-top);pointer-events:none}
+#nav .corners{display:flex;justify-content:space-between;padding:10px 14px 0;font:500 10px/1 var(--mono);letter-spacing:.08em;color:rgba(243,239,230,.8)}
+#pill{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 24px);transform:translateX(-50%);display:flex;align-items:stretch;height:34px;max-width:calc(100% - 20px);border:1px solid rgba(243,239,230,.22);border-radius:12px;background:rgba(20,18,18,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#pill .logo{display:flex;align-items:center;gap:3px;padding:0 10px 0 12px;white-space:nowrap;font-weight:700;font-size:15px;letter-spacing:-.02em}
+#pill .logo i{font:italic 400 17px var(--serif);letter-spacing:0}
+#pill .now{position:relative;display:flex;align-items:center;gap:6px;padding:0 10px;border-left:1px solid rgba(243,239,230,.16);width:124px;font-size:12px;overflow:hidden}
+#pill .now span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;transition:transform .45s cubic-bezier(.6,0,.2,1),opacity .45s}
+#pill .now span.out{transform:translateY(-120%);opacity:0}
+#pill .now span.in{transform:translateY(120%);opacity:0;transition:none}
+#pill .now b{font-weight:400;font-size:9px;opacity:.7}
+#pill .cta{display:flex;align-items:center;margin:4px;padding:0 10px;border-radius:8px;background:var(--red);color:#fff;font:400 13px var(--serif);white-space:nowrap}
+#pill .cta.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{40%{transform:scale(1.14)}}
+
+/* 底部：滚动字条 + 左下线框地球 */
+#ticker{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;width:min(236px,58%);height:34px;border:1px solid rgba(243,239,230,.35);border-radius:9px;background:rgba(20,18,18,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);transition:opacity .4s}
+#ticker .run{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;white-space:nowrap;font:500 10px/1 var(--mono);letter-spacing:.1em;color:rgba(243,239,230,.88);animation:tick 16s linear infinite}
+@keyframes tick{to{transform:translateX(-50%)}}
+#globe{position:absolute;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;width:46px;height:46px;pointer-events:none;transition:opacity .4s}
+#count{position:absolute;right:14px;bottom:calc(27px + env(safe-area-inset-bottom));z-index:3;font:500 10px/1 var(--mono);letter-spacing:.08em;color:rgba(243,239,230,.6);pointer-events:none;transition:opacity .4s}
+.casing #ticker,.casing #globe,.casing #count{opacity:0}
+
+/* 案例页：点开一张卡，整版换成这个案例的卡片组；先答题，答完揭晓 */
+#case{position:absolute;inset:0;z-index:4;background:rgba(24,22,22,.97);opacity:0;pointer-events:none;transition:opacity .35s}
+#case.on{opacity:1;pointer-events:auto}
+#cards{position:absolute;inset:0}
+.cd{position:absolute;border-radius:12px;overflow:hidden;transform:translateY(26px);opacity:0;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .5s}
+.cd.on{transform:none;opacity:1}
+.cd.leave{transform:translateY(-40px);opacity:0;transition-duration:.35s}
+.cd canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .6s}
+.cd canvas.hide{opacity:0}
+.quiz{display:flex;flex-direction:column;padding:16px;transition:opacity .45s}
+.quiz.hide{opacity:0;pointer-events:none}
+.quiz .lab{display:flex;justify-content:space-between;font:500 10px var(--mono);letter-spacing:.08em;opacity:.6;padding-bottom:8px;border-bottom:1px solid currentColor;margin-bottom:12px}
+.quiz .lab{border-color:color-mix(in srgb,currentColor 18%,transparent)}
+.quiz h3{margin:0 0 14px;font-size:17px;line-height:1.5;font-weight:600;text-wrap:pretty}
+.quiz button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:42px;margin-top:8px;padding:9px 12px;border:1.5px solid currentColor;border-radius:10px;font-size:14px;line-height:1.35;cursor:pointer;transition:background .25s,color .25s,opacity .25s,transform .15s}
+.quiz button:active{transform:scale(.98)}
+.quiz button i{font:500 11px var(--mono);font-style:normal;opacity:.6;width:12px}
+.quiz button.right{background:var(--ink);color:var(--paper)}
+.quiz button.wrong{text-decoration:line-through;opacity:.45}
+.quiz button.dim{opacity:.35}
+.quiz .res{margin-top:12px;font:500 11px var(--mono);letter-spacing:.06em;min-height:14px}
+#bar{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;height:38px}
+#bar button{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(243,239,230,.3);border-radius:10px;background:rgba(20,18,18,.8);font:500 11px var(--mono);letter-spacing:.08em;color:var(--fg);cursor:pointer}
+#bar button.go{background:var(--red);border-color:var(--red);color:#fff}
+
+/* 开场：线框地球 + 工作室名 */
+#load{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);transition:opacity .9s ease .1s}
+#load.off{opacity:0;pointer-events:none}
+#load .name{font-weight:700;font-size:34px;letter-spacing:-.03em;background:linear-gradient(90deg,#6a4cff,#8d8a86 40%,#8d8a86);-webkit-background-clip:text;background-clip:text;color:transparent}
+#load .name i{font:italic 400 38px var(--serif);letter-spacing:0}
+#load canvas{width:120px;height:120px}
+#nogl{display:none;position:absolute;inset:0;z-index:9;align-items:center;justify-content:center;padding:40px;text-align:center;font-size:14px;line-height:1.8;background:var(--bg)}
+.still #ticker .run{animation:none}
+.still .cd,.still .cd canvas,.still .quiz,.still #case{transition:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas><div id="fadeT"></div><div id="fadeB"></div>
+  <div id="nav">
+    <div class="corners"><span>2026</span><span>55 CASES</span></div>
+    <div id="pill"><div class="logo">闺闺<i>Labs</i></div><div class="now"><span id="nowT">故事谜题</span><b>▼</b></div><div class="cta" id="cta">0/55</div></div>
+  </div>
+  <canvas id="globe" width="92" height="92"></canvas>
+  <div id="count"></div>
+  <div id="ticker"><div class="run" id="run"></div></div>
+  <div id="case"><div id="cards"></div><div id="bar"><button id="back">← 回到墙上</button><button id="next" class="go">下一个 ↑</button></div></div>
+  <div id="load"><canvas id="lglobe" width="240" height="240"></canvas><div class="name">闺闺<i>Labs</i></div></div>
+  <div id="nogl">这台设备打不开 WebGL，换个浏览器再看看。</div>
+</div>
+<script>
+const DATA = {"group": "闺闺拯救世界！", "poem": "上班是为了生活，下班是为了我们。", "storyLines": ["故事从一脚油门\n和一锅牛腩开始", "六月，\n换了工作，没换搭子", "七月，\n不再是同事，还是一桌", "八月，\n连麻将都排起了积分榜", "九月，\n缺一个，就说下次四个人", "十月，\n约了三个月的，终于成团", "十一月，\n消费降级，见面升级", "十二月，\n这回谁也没让谁等"], "members": [{"name": "Ariana", "color": "#ffd36e"}, {"name": "Iris", "color": "#ff8fb1"}, {"name": "Amber", "color": "#5ee0d6"}, {"name": "Vision", "color": "#9d8cff"}], "stories": [{"date": "2026.04.25", "title": "迪士尼回来的宵夜烧烤", "tags": ["干饭"], "text": "Ariana 和 Iris 从香港迪士尼玩完回来，饿着肚子直奔烧烤，V 酱被派去先占座点单，生蚝也上了桌。后来六月庆功，点名要吃的就是这家。", "quiz": ["四月底从香港迪士尼回来那晚，V 酱被派去干嘛？", "先去烧烤店占座点单", "开车去接她们", "排队买生蚝", "回家拿筹码"]}, {"date": "2026.04.29", "title": "五一自驾，一路开到龙脊", "tags": ["出城", "干饭", "德州"], "text": "五一前夜开着 Iris 的车出发：三水落脚，荔波小七孔，再拐去广西看龙脊梯田，最后在佛山一路吃回深圳。Ariana 挑的酒店被 V 酱评为住过最好的一家，晚上就在房间里开筹码计分打德州。回来后 Ariana 剪了支小 vlog，V 酱说出镜要收费。", "quiz": ["五一自驾去龙脊，晚上在酒店房间里玩的是？", "开筹码打德州", "打麻将", "唱 K", "剪 vlog"]}, {"date": "2026.05.09", "title": "牛腩锅创业大会", "tags": ["干饭"], "text": "吃了牛百鲜牛腩锅，定下创业方案：梅州腌面 + 驻唱。", "quiz": ["「牛腩锅创业大会」定下的创业方案是？", "梅州腌面 + 驻唱", "烧烤 + 德州", "牛腩锅加盟", "开一家棋牌室"]}, {"date": "2026.05.15", "title": "水下的 V，请客到三点", "tags": ["麻将", "喝酒"], "text": "打麻将 Vision 全程水下，然后请客喝酒到凌晨三点 🍺", "quiz": ["5 月 15 日那局麻将，全程水下的 Vision 请客喝酒喝到几点？", "凌晨三点", "十二点", "凌晨一点", "天亮"]}, {"date": "2026.05.22", "title": "12 元与 1 元", "tags": ["麻将"], "text": "打麻将，Iris 赢 12 元，Vision 赢 1 元。", "quiz": ["5 月 22 日的麻将，Iris 赢了 12 元，Vision 赢了多少？", "1 元", "12 元", "0 元", "36 元"]}, {"date": "2026.05.23", "title": "小龙虾配 K", "tags": ["干饭", "唱K"], "text": "先看了场催泪电影，赌约是谁先哭谁买单，Ariana 记错开场时间差点没赶上。散场后吃小龙虾 🦞 + 唱 K，Vision 老板请客。", "quiz": ["先看催泪电影再吃小龙虾那天，赌约是什么？", "谁先哭谁买单", "谁迟到谁买单", "输的人唱歌", "谁睡着谁买单"]}, {"date": "2026.06.01", "title": "37k 庆功烧烤", "tags": ["干饭"], "text": "纪念 V 酱成功斩获 37k offer，吃了【七个烧烤】。", "quiz": ["6 月 1 日的庆功烧烤，庆祝的是什么？", "V 酱拿到 37k offer", "i 酱离职", "麻将赢了 37 块", "Ariana 生日"]}, {"date": "2026.06.05", "title": "梅州战役，腌面续命", "tags": ["出城", "德州", "干饭"], "text": "周五下班连夜奔梅州，酒店里德州打到天快亮，Ariana 直呼不活了。V 酱硬是定了闹钟爬起来吃腌面，吃完倒头接着睡——创业方案里的梅州腌面，总算吃到正宗的了。", "quiz": ["连夜奔梅州那次，V 酱定闹钟爬起来干嘛？", "吃正宗腌面", "赶回深圳上班", "接着打德州", "看日出"]}, {"date": "2026.06.13", "title": "德州打到深夜", "tags": ["德州", "喝酒", "唱K"], "text": "I 和 V 从下午 4 点到晚上 11:30 打德州，V 被斩落至水下。A 下午补发根 + 喝酒，半夜三人一拍即合去唱 K 续上今晚的局（编辑于 0:44 魅KTV）。", "quiz": ["6 月 13 日，I 和 V 从下午 4 点打德州打到几点？", "晚上 11:30", "晚上 9 点", "凌晨两点", "下午 6 点"]}, {"date": "2026.06.16", "title": "顾记烙锅，慢了半拍", "tags": ["干饭"], "text": "V 酱中午就喊加班来不了，被大家逼着先把饭钱转了。晚上还是被 i 酱接去顾记老贵阳，赶到时桌上都快收了，回程一路被大家涮。", "quiz": ["顾记烙锅那晚，喊加班来不了的 V 酱，先被大家逼着干嘛？", "把饭钱转了", "请喝奶茶", "发红包道歉", "唱一首歌"]}, {"date": "2026.06.18", "title": "驱车一小时的披萨", "tags": ["干饭", "德州"], "text": "本群两位美女提前点好达美乐披萨 🍕，驱车 1 小时前往 V 楼下等他下班，伟大无需多言。然后跟新朋友们一起德州。", "quiz": ["两位美女驱车 1 小时到 V 楼下等他下班，带的是什么？", "达美乐披萨", "烧烤", "小龙虾", "奶茶"]}, {"date": "2026.06.23", "title": "36 块彩票报销战", "tags": ["干饭"], "text": "i 酱离职前请客，老地方牛百鲜。V 酱先到占座，饿着肚子还追着 i 酱报销自己买的 36 块彩票，讨价还价砍到对半。散场后 Amber 的电脑落在了 Ariana 车上。", "quiz": ["i 酱离职前请客，V 酱追着她报销的是什么？", "36 块彩票", "停车费", "打车费", "一杯奶茶"]}, {"date": "2026.06.28", "title": "差一个人的唱K局", "tags": ["唱K"], "text": "i 酱喊 K 歌，Ariana 嗓子不好想改打麻将，可惜三缺一。最后还是去了纯K，V 酱踩着拖鞋出门；嘴上说选麻将的 Ariana，第一个为 K 房买了单。", "quiz": ["6 月 28 日嘴上说想打麻将的 Ariana，最后干了什么？", "第一个为 K 房买单", "先回家睡了", "拉人去打麻将", "一首没唱"]}, {"date": "2026.07.03", "title": "天价停车费的德麻夜", "tags": ["德州", "麻将"], "text": "四人杀进自助棋牌室打德麻。V 酱先坐过了站，外卖在寿司和麦当劳之间反复横跳；散场已经一点多，四十块停车费成了全场最心痛的一把。", "quiz": ["自助棋牌室的德麻夜，全场最心痛的一把是？", "四十块停车费", "外卖送错了", "输了两百筹码", "坐过站的车费"]}, {"date": "2026.07.05", "title": "K 一次少一次", "tags": ["唱K"], "text": "i 酱快离职了，喊着 K 一次少一次，硬把 V 酱从德州桌上拽下来。挑了最便宜的纯K唱到半夜，散场时 V 酱停车忘挂 P 挡，车溜了一下，新梗当场诞生。", "quiz": ["「K 一次少一次」那晚散场，V 酱出了什么状况？", "停车忘挂 P 挡，车溜了", "钥匙锁在车里", "车没电了", "走错停车场"]}, {"date": "2026.07.15", "title": "蓝白灰的告别会", "tags": ["干饭"], "text": "i 酱上班的最后一天。Ariana 和 Amber 偷偷准备了好几天：统一穿蓝白灰，午饭、合影、五分钟速剪一条龙。V 酱隔空送了礼物，看完录像直呼没见过这么隆重的离职。", "quiz": ["i 酱上班最后一天，大家统一穿了什么颜色？", "蓝白灰", "一身黑", "全红", "粉色"]}, {"date": "2026.07.19", "title": "三缺一，外援上桌", "tags": ["麻将", "干饭"], "text": "i 酱在云南，麻将三缺一，Ariana 请来外援凑桌。姗姗来迟的 V 酱输得最惨，晚饭 Amber 买单；夜里 V 酱晒出麻将排行榜：全员胜率没一个过半。", "quiz": ["i 酱在云南、麻将三缺一那天，晚饭谁买的单？", "Amber", "V 酱", "Ariana", "外援"]}, {"date": "2026.07.24", "title": "夜奔惠州，台风前撤退", "tags": ["出城", "干饭"], "text": "Ariana 在惠州出差，V 酱、i 酱、Amber 下班接力开过去团聚，半夜吃上烧烤。第二天两位在酒店开会，V 酱在大堂远程修 bug；台风将至，五点准时撤回深圳，说好的麻将机没开成。", "quiz": ["夜奔惠州那次，为什么五点就撤回深圳？", "台风要来了", "第二天要上班", "酒店满了", "麻将机坏了"]}, {"date": "2026.07.26", "title": "暴雨里的麻将", "tags": ["麻将"], "text": "Amber 忙着搬家，另外三人冒着台风后的暴雨去棋牌室。V 酱立下迟到扣两百筹码的规矩，结果自己先坐错了地铁站；i 酱淋成落汤鸡，车只能停进隔壁商场。", "quiz": ["暴雨里的麻将，V 酱立下的迟到规矩是？", "迟到扣两百筹码", "迟到请奶茶", "迟到罚唱歌", "迟到 1 分钟 5 块"]}, {"date": "2026.07.29", "title": "时间管理大师的烙锅", "tags": ["干饭"], "text": "又约老贵阳烙锅。自称时间管理大师的 V 酱八点半才出发，被 i 酱催到饿晕；Amber 被加急的活绊住，只能云吃饭。Ariana 回家浑身都是烙锅味。", "quiz": ["自称时间管理大师的 V 酱，几点才出发去吃烙锅？", "八点半", "七点", "九点半", "六点"]}, {"date": "2026.08.02", "title": "输钱的人去 K 房吸药", "tags": ["麻将", "唱K"], "text": "下午麻将 V 酱又输到没脾气，护身符也没保住。晚上转战纯K，嗓子不行的 V 酱管这叫吸药；Ariana 人在机场，开着语音远程听歌。", "quiz": ["8 月 2 日晚上转战纯K，Ariana 人在哪？", "机场，开着语音听歌", "家里睡觉", "公司加班", "中山陪家人"]}, {"date": "2026.08.05", "title": "辣可可，三等一", "tags": ["干饭"], "text": "V 酱和 i 酱在辣可可干坐了四十分钟，等被会议拖住的 Ariana 和 Amber，想点的菜还卖光了。散场 i 酱挨个把人送回家，自己最后一个到——难怪 11 月要回来圆梦。", "quiz": ["辣可可那天，V 酱和 i 酱干坐了多久等另外两位？", "四十分钟", "十分钟", "两小时", "一个半小时"]}, {"date": "2026.08.09", "title": "十三幺没胡，人翻身了", "tags": ["麻将", "唱K"], "text": "连输多日的 V 酱终于翻身，事后才爆料两次听十三幺都点了炮。晚上三人纯K，Ariana 堵在路上没赶上，Amber 准备好的欢迎曲只好删掉。", "quiz": ["连输多日的 V 酱终于翻身，事后爆料两次听什么都点了炮？", "十三幺", "清一色", "七对", "大三元"]}, {"date": "2026.08.13", "title": "雷雨夜的韩式一锅", "tags": ["干饭"], "text": "Ariana 先到店开吃，i 酱接上 Amber 又绕去捞 V 酱，一车人姗姗来迟。散场时电闪雷鸣，V 酱去买葡萄淋成落汤鸡，还惦记 i 酱回去会不会淋湿。", "quiz": ["雷雨夜吃完韩式一锅，V 酱去买什么淋成了落汤鸡？", "葡萄", "雨伞", "奶茶", "烤串"]}, {"date": "2026.08.14", "title": "榜首保卫战", "tags": ["麻将"], "text": "怕有人迟到，Ariana 特意把开局定在 7:45。结果 V 酱换乘被人潮挤住，i 酱堵车还忘了车停在哪。V 酱自建的麻将积分榜开张，Ariana 誓守榜首。", "quiz": ["「榜首保卫战」那天，怕有人迟到，Ariana 把开局定在几点？", "7:45", "7:30", "8:00", "6:45"]}, {"date": "2026.08.16", "title": "厕所里的不在场证明", "tags": ["麻将"], "text": "V 酱嘴上喊着建议散，人到了却躲进厕所，被三人一致判定迟到，罚请下午茶。Ariana 提前到场，在车里先眯了一觉。", "quiz": ["V 酱人到了却躲进厕所、被判迟到那天，罚请什么？", "下午茶", "晚饭", "唱 K", "打车费"]}, {"date": "2026.08.18", "title": "掉头就到，绕了半座城", "tags": ["干饭"], "text": "衡东菜馆终于成行。V 酱让 i 酱来地铁口接，i 酱一句马上掉头就到，结果选错出口绕了半座城；Ariana 和 Amber 早早到店，菜都点好了。", "quiz": ["去衡东菜馆那天，i 酱一句「马上掉头就到」，结果呢？", "选错出口，绕了半座城", "真的一分钟就到", "车没油了", "走错了餐厅"]}, {"date": "2026.08.21", "title": "新成员报到：布偶猫", "tags": ["撸猫"], "text": "Ariana 和 Amber 下班领回一只布偶猫，附赠一份爱吃罐头、不让抱的领养须知。i 酱下课赶来 rua 猫，Ariana 备好了烧烤和糖水，V 酱这天缺席。", "quiz": ["8 月 21 日，Ariana 和 Amber 领回来的新成员是？", "一只布偶猫", "一只柯基", "一只橘猫", "一只仓鼠"]}, {"date": "2026.08.25", "title": "大快人心冬阴功", "tags": ["干饭"], "text": "V 酱说有件大快人心的事必须庆祝，四人去吃冬阴功。Ariana 最早去排队，Amber 加班迟到，i 酱取号还过了号；回家路上 Ariana 的车被蹭，成了这晚的小插曲。", "quiz": ["庆祝「大快人心」的冬阴功那晚，回家路上出了什么插曲？", "Ariana 的车被蹭了", "突然下暴雨", "开错上了高速", "手机丢了"]}, {"date": "2026.08.29", "title": "纯K 不够，转场魅KTV", "tags": ["唱K"], "text": "纯K 的套餐只有两小时，根本不够唱，一行人转战魅KTV 续摊。Amber 十二点撤退，i 酱凌晨还在停车场按喇叭找车。", "quiz": ["纯K 套餐只有两小时不够唱，一行人转战去了哪？", "魅KTV", "麻将馆", "烧烤摊", "另一家纯K"]}, {"date": "2026.09.04", "title": "没车位的周五晚饭", "tags": ["干饭"], "text": "一顿饭改了好几次期，终于落到周五。Ariana 和 Amber 先到点菜，i 酱绕着找车位转了一圈又一圈，只能让她们先吃；V 酱远在梅州，云围观。", "quiz": ["9 月 4 日改了好几次期的周五晚饭，i 酱一直在干嘛？", "绕圈找车位", "加班", "找餐厅", "堵在高速"]}, {"date": "2026.09.10", "title": "雨夜接驾，下次四个人", "tags": ["干饭"], "text": "V 酱坐地铁坐反了方向，Ariana 撑着伞到站口把他捞回来；i 酱走错路又找不到车位。饭桌上 Ariana 拍下三人合照：Amber 缺席，下次一定四个人。", "quiz": ["「雨夜接驾」那天，V 酱坐地铁出了什么错？", "坐反了方向", "坐过了站", "忘带手机", "没赶上末班"]}, {"date": "2026.09.13", "title": "拖鞋司机来接机", "tags": ["接机"], "text": "两位女士飞了趟济州岛，没抢到票的 V 酱只能嘴上说游过去。回程那天他举着接机牌、踩着拖鞋在机场吹冷风，Ariana 的评语是：拖鞋也挡不住伟岸。", "quiz": ["两位女士从济州岛回来，V 酱是怎么接机的？", "举着接机牌、踩着拖鞋", "开着新车", "捧着花", "人没去"]}, {"date": "2026.09.15", "title": "抢票惨败，干饭续命", "tags": ["干饭"], "text": "i 酱和 V 酱带着电脑抢 Big Bang 的票，排号六位数，十分钟就售罄。四个人转头去吃热菜配白饭加肥肠，边吃边笑；Ariana 到家才发现早上煮的玉米忘了关火。", "quiz": ["抢 Big Bang 的票那天，排号排到了几位数？", "六位数", "三位数", "四位数", "第一个"]}, {"date": "2026.09.18", "title": "迟到罚筹码", "tags": ["麻将"], "text": "i 酱找到一家新的自助棋牌室，提前订房并宣布迟到罚筹码，还特别点名 Amber 的信誉。打到凌晨，V 酱把 i 酱送到楼下，换来一个五星好评；V 酱事后自评：杀疯了。", "quiz": ["i 酱新找的棋牌室宣布迟到罚筹码，还特别点名谁的信誉？", "Amber", "V 酱", "Ariana", "i 酱自己"]}, {"date": "2026.09.24", "title": "无人加钟的麻将局", "tags": ["麻将"], "text": "中秋前夜又回到那家棋牌室，三人几乎同时到场。零点结算，Amber 自摸爽了一把；V 酱没打够，问了两遍为什么没人加钟——Ariana 还要连夜开车回中山。", "quiz": ["中秋前夜的麻将，零点结算时谁自摸爽了一把？", "Amber", "V 酱", "i 酱", "Ariana"]}, {"date": "2026.09.25", "title": "中秋夜，江西菜加魅K", "tags": ["干饭", "唱K"], "text": "中秋夜，i 酱和 Amber 先吃江西菜，V 酱陪完家人赶来会合，一起去了魅KTV。Ariana 在中山陪家人，开着视频在家跟着接唱。", "quiz": ["中秋夜的魅KTV，Ariana 是怎么参加的？", "在中山开视频跟着接唱", "连夜赶回来唱", "语音远程听", "没参加"]}, {"date": "2026.09.26", "title": "洗车赴约的演唱会", "tags": ["追星"], "text": "i 酱特意洗好车、充满电再去接 V 酱，两人去看刘宪华的演唱会，凌晨一点半才到家。第二天 V 酱把视频翻来覆去地看，说想哭。", "quiz": ["i 酱洗好车、充满电，接 V 酱去看谁的演唱会？", "刘宪华", "鹿晗", "Big Bang", "周杰伦"]}, {"date": "2026.09.30", "title": "国庆前夜的热炒局", "tags": ["干饭", "麻将"], "text": "放假前一晚，i 酱、Amber、V 酱在台式热炒店会合，已经在云南徒步的 Ariana 远程查岗。吃完接着麻将，一路打到凌晨两点——然后就有了说走就走的顺德。", "quiz": ["国庆前夜的热炒局，已经在云南徒步的 Ariana 干了什么？", "远程查岗", "发来雪山照片", "点了外卖", "视频唱歌"]}, {"date": "2026.10.01", "title": "说走就走去顺德", "tags": ["麻将", "出城"], "text": "临时 2 点结束麻将，三人说走就走，一脚到了顺德。有一个对工作发了狠忘了情的人在车上开着电脑（并且因为脚放在后座上收到一张黄牌警告）。三位早上 5 点睡着的时候，要去看雪山的 Ariana 应该已经醒了吧。", "quiz": ["说走就走去顺德的车上，有人因为什么收到一张黄牌？", "脚放在后座上", "开电脑工作", "在车里吃东西", "睡着打呼"]}, {"date": "2026.10.09", "title": "思念是一种病", "tags": ["干饭"], "text": "节后首聚，聚会标题为【思念是一种病】，在顾记老贵阳吃烙锅治病。但有个小可怜去完青甘大环线，只能点清淡外卖。", "quiz": ["节后首聚「思念是一种病」，是在哪吃的？", "顾记老贵阳烙锅", "牛百鲜牛腩锅", "辣可可", "农耕记"]}, {"date": "2026.10.10", "title": "V 一赢三", "tags": ["麻将"], "text": "聚会频率就是如此之高，麻将 V 一赢三，无法接受。down down 的 Ariana 收到了天使送来的花花，并附言：男人没一个好东西。", "quiz": ["「V 一赢三」那天，down down 的 Ariana 收到了什么？", "天使送来的花花", "一杯奶茶", "一张彩票", "一只猫"]}, {"date": "2026.10.16", "title": "四人重聚舞台", "tags": ["唱K"], "text": "时隔 N 久四人重聚舞台。不变的是天籁之声，变化的是消费降级，由纯K改为魅KTV。", "quiz": ["四人重聚舞台，那次的「消费降级」是指？", "从纯K 换成魅KTV", "从魅KTV 换成纯K", "不点果盘", "只唱一小时"]}, {"date": "2026.10.23", "title": "杠开与迟到的代价", "tags": ["麻将"], "text": "周五棋牌房，i 酱先到开门点麦当劳，V 酱掐表宣布三十分钟后开骂。Amber 迟到，拉着 Ariana 一起进门壮胆。零点 i 酱杠开中两个码，V 酱也终于胡了把大的；散场后 Amber 的手机落在车上，又掉头送回去。", "quiz": ["「杠开」那晚，V 酱掐表宣布多久后开骂？", "三十分钟后", "十分钟后", "一小时后", "零点以后"]}, {"date": "2026.10.24", "title": "中山之行终于成团", "tags": ["出城", "露营", "唱K"], "text": "约了三个月的中山之行终于成团：露营 ⛺️ 局安排，野餐垫沦为了某人补觉的床垫，只能消费得起中山的纯K了。", "quiz": ["约了三个月的中山露营局，野餐垫最后成了什么？", "某人补觉的床垫", "麻将桌", "餐桌", "雨棚"]}, {"date": "2026.11.01", "title": "阳江喜酒两人行", "tags": ["出城", "干饭"], "text": "i 酱抢先洗好车去接 V 酱，两人奔阳江吃朋友的喜宴。回程路费贵得离谱，V 酱提议拿高速费抵份子钱，i 酱坚决不同意，这笔账先记着，年底再结。", "quiz": ["阳江喜酒回程，V 酱提议拿什么抵份子钱？", "高速费", "洗车费", "油费", "红包"]}, {"date": "2026.11.06", "title": "双赢的牌局", "tags": ["麻将"], "text": "麻将 Winner：Ariana + Amber。", "quiz": ["11 月 6 日「双赢的牌局」，Winner 是谁？", "Ariana + Amber", "V 酱 + i 酱", "i 酱 + Amber", "只有 V 酱"]}, {"date": "2026.11.08", "title": "巴啦啦小魔仙", "tags": ["唱K"], "text": "某人因惹怒 i 酱，在消费降级背景下主动拔毛邀请共度纯K（只能斋唱不允许点单）。Ariana 闻言有人请客，连夜踩着单车从麦理浩径赶回，并献唱一曲《巴啦啦小魔仙》。", "quiz": ["Ariana 连夜骑单车从麦理浩径赶回来，献唱的是哪首？", "《巴啦啦小魔仙》", "《吉祥三宝》", "《思念是一种病》", "《孤勇者》"]}, {"date": "2026.11.15", "title": "佩服之", "tags": ["羽毛球", "干饭", "露营", "唱K"], "text": "首次羽毛球友好交流大会：天价场地费（192/2H），勒令迟到 1 分钟 5 块钱，仍有人在危险边缘试探并赔付 80，佩服之。随后吃了农耕记，下午去大沙河公园露营，晚上唱 K。听了我们这个 daily routine 的人只会说三个字：佩服之。", "quiz": ["首次羽毛球友好交流大会，迟到 1 分钟罚多少？", "5 块钱", "1 块钱", "10 块钱", "50 块钱"]}, {"date": "2026.11.16", "title": "羽毛球后遗症互助会", "tags": ["按摩"], "text": "首次羽毛球的第二天，全员腿废，上楼梯都得扶着。V 酱张罗去按摩，Ariana 临阵改去吃饭，最后 V 酱和 i 酱泡脚泡到舒舒服服。", "quiz": ["羽毛球第二天全员腿废，V 酱和 i 酱最后去干嘛了？", "泡脚", "打麻将", "唱 K", "再打一场"]}, {"date": "2026.11.26", "title": "圆梦辣可可", "tags": ["干饭"], "text": "圆梦辣可可，可惜没吃上吊龙，又是三等一的一天 @迟到大王某V", "quiz": ["11 月 26 日终于圆梦辣可可，可惜没吃上什么？", "吊龙", "肥肠", "生蚝", "冬阴功"]}, {"date": "2026.11.29", "title": "误入高速，奔赴佛山", "tags": ["羽毛球", "出城", "干饭", "追星"], "text": "NPC FM 现身早上羽毛球健康活动，V 酱贴心制定全员接送计划，可惜走错路口，误入高速。下午帅 V 和 Amber 奔赴佛山追星，看到了最帅的鹿晗和最美的烟火，继贵阳行之后再次寻味《食粥坊》。Amber 特别感动，一定要请 V 吃一顿人均 440 的姜东虎，特此记录。", "quiz": ["去佛山追星那天早上，V 酱的全员接送计划出了什么岔子？", "走错路口，误入高速", "车没电了", "起晚了", "忘了接 Amber"]}, {"date": "2026.12.05", "title": "超长待机的周六", "tags": ["羽毛球", "干饭", "麻将"], "text": "上午羽毛球，拉来新球友补位；傍晚牛腩煲，迟到举报一条接一条；晚上 Amber 加完班骑着电驴直奔老地方，四人凑齐麻将，打到凌晨一点多才各自到家。", "quiz": ["超长待机的周六，晚上 Amber 加完班是怎么来的？", "骑着电驴", "打车", "坐地铁", "V 酱去接"]}, {"date": "2026.12.06", "title": "连轴转的纯K", "tags": ["唱K"], "text": "前一晚的麻将还没缓过来，又订了三小时的 K 房。V 酱发版下班晚，Amber 带着宵夜十点后才到，Ariana 提前替她把歌点好了。", "quiz": ["连轴转的纯K，谁提前替 Amber 把歌点好了？", "Ariana", "V 酱", "i 酱", "没人点"]}, {"date": "2026.12.08", "title": "周二米粉，三等一终结", "tags": ["干饭"], "text": "周二晚上四人约在米粉铺，这回谁也没让谁等，吃到十一点才各自回家。", "quiz": ["12 月 8 日的周二米粉局，这回有什么不一样？", "谁也没让谁等", "有人请客", "吃到天亮", "来了新朋友"]}]};
+
+// ---------- 基础 ----------
+const stage = document.getElementById("stage");
+const cv = document.getElementById("gl");
+const hashArgs = new URLSearchParams(location.hash.slice(1));
+const STILL = hashArgs.has("still");
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (STILL) document.documentElement.classList.add("still");
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const SANS = '-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif';
+const MONO = '"SF Mono",Menlo,"Roboto Mono",monospace';
+const SERIF = '"Times New Roman",Georgia,serif';
+const LATIN = '"Helvetica Neue",Helvetica,Arial,sans-serif';
+// 粗标题统一横向压窄，模拟窄体海报字；中文系统字体没有窄体，只能靠缩放
+const CONDENSE = 0.84;
+
+// 品牌色板：每个案例分到一组，像每个项目各有一套 VI
+const PAL = [
+  { bg: "#ECEBE3", fg: "#141414", ac: "#FF5F0F", alt: "#141414", altFg: "#ECEBE3" },
+  { bg: "#FDC98D", fg: "#141414", ac: "#FF5F0F", alt: "#ECEBE3", altFg: "#141414" },
+  { bg: "#1F5F57", fg: "#E4F98C", ac: "#E4F98C", alt: "#ECEBE3", altFg: "#141414" },
+  { bg: "#E4F98C", fg: "#141414", ac: "#1F5F57", alt: "#141414", altFg: "#E4F98C" },
+  { bg: "#FF5F0F", fg: "#141414", ac: "#FDC98D", alt: "#141414", altFg: "#F3EFE6" },
+  { bg: "#3D7AC7", fg: "#F7F5EE", ac: "#8CC7E8", alt: "#F7F5EE", altFg: "#14233A" },
+  { bg: "#0E0E0E", fg: "#F3F0E8", ac: "#FF3B2F", alt: "#ECEBE3", altFg: "#141414" },
+  { bg: "#2A1650", fg: "#E7DDFF", ac: "#C77DFF", alt: "#E7DDFF", altFg: "#1C0F38" },
+  { bg: "#E8352B", fg: "#F7F2E8", ac: "#141414", alt: "#F7F2E8", altFg: "#141414" },
+];
+const MONTH_CN = ["", "一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
+const MONTH_EN = ["", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const WEEK_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const WEEK_CN = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+// 同一个人有几种叫法，按人去重，取正文里最先出现的那个叫法
+const PEOPLE = [["Ariana"], ["Iris", "i 酱"], ["Amber"], ["Vision", "V 酱"]];
+function peopleIn(s) { return PEOPLE.map(names => names.map(k => [s.indexOf(k), k]).filter(h => h[0] >= 0).sort((a, b) => a[0] - b[0])[0]).filter(Boolean).sort((a, b) => a[0] - b[0]).map(h => h[1]); }
+function pad(n, l = 2) { return String(n).padStart(l, "0"); }
+function hexMix(a, b, t) { const p = h => h.match(/\w\w/g).map(x => parseInt(x, 16)); const A = p(a), B = p(b); return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * t).toString(16).padStart(2, "0")).join(""); }
+// 选项顺序按案例编号固定打乱：每次打开都一样，正确答案不总在第一个
+function shuffled(arr, seed) { const a = arr.map((t, k) => ({ t, ok: k === 0 })); let x = seed * 9301 + 49297; for (let i = a.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = Math.floor(x / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+const stories = DATA.stories.map((s, i) => {
+  const [y, m, d] = s.date.split(".").map(Number);
+  return { ...s, i, n: i + 1, y, m, d, wd: new Date(y, m - 1, d).getDay(), pal: PAL[(i * 4) % PAL.length], people: peopleIn(s.title + s.text), opts: shuffled(s.quiz.slice(1), i + 7), q: s.quiz[0] };
+});
+// storyLines 八段：四五月合一段，之后每月一段
+const chapters = [];
+for (const s of stories) { const ci = s.m <= 5 ? 0 : s.m - 5; (chapters[ci] ||= { ci, items: [] }).items.push(s); }
+const chName = ci => ci === 0 ? "四月 · 五月" : MONTH_CN[ci + 5];
+const chEn = ci => ci === 0 ? "APR — MAY" : MONTH_EN[ci + 5];
+
+// ---------- 答题记录：1 答对（点亮），0 答错（看过但不点亮），存在本机 ----------
+const KEY = "guigui-labs-quiz-v1";
+let answers = {};
+try { answers = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { answers = {}; }
+if (hashArgs.has("reset")) answers = {};
+if (hashArgs.has("demo")) { answers = {}; stories.forEach(s => { if (s.n % 3 !== 0) answers[s.n] = s.n % 5 === 1 ? 0 : 1; }); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch (e) { } };
+const stateOf = s => answers[s.n] === 1 ? "lit" : answers[s.n] === 0 ? "miss" : "locked";
+const litCount = () => Object.values(answers).filter(v => v === 1).length;
+const seenCount = () => Object.keys(answers).length;
+
+// ---------- 文字排版工具 ----------
+const mctx = document.createElement("canvas").getContext("2d");
+function tokens(s) { return s.match(/[A-Za-z0-9.%+\-·]+|\s+|[\s\S]/gu) || []; }
+const NO_START = /^[，。！？、；：,.!?）」』”】》]/;
+function wrap(ctx, s, maxW, sx = 1) {
+  const out = [];
+  for (const para of s.split("\n")) {
+    let line = "";
+    for (const t of tokens(para)) {
+      const test = line + t;
+      if (line.trim() && ctx.measureText(test).width * sx > maxW && !/^\s+$/.test(t)) {
+        if (NO_START.test(t)) { line = test; continue; }
+        out.push(line.trimEnd()); line = t.trimStart();
+      } else line = test;
+    }
+    out.push(line.trimEnd());
+  }
+  return out;
+}
+// 找能塞进盒子的最大字号
+function fit(ctx, s, w, h, font, max, min, lh, sx = 1, maxLines = 9) {
+  for (let size = max; size >= min; size -= 1) {
+    ctx.font = font(size);
+    const lines = wrap(ctx, s, w, sx);
+    const widest = Math.max(...lines.map(l => ctx.measureText(l).width * sx));
+    if (lines.length <= maxLines && lines.length * size * lh <= h && widest <= w + 0.5) return { size, lines };
+  }
+  ctx.font = font(min);
+  return { size: min, lines: wrap(ctx, s, w, sx) };
+}
+const fDisp = s => `600 ${s}px ${SANS}`;
+const fNum = s => `800 ${s}px ${LATIN}`;
+function drawLines(ctx, lines, x, y, size, lh, sx = 1, align = "left", w = 0) {
+  lines.forEach((l, k) => {
+    ctx.save();
+    let ox = x;
+    if (align === "center") ox = x + (w - ctx.measureText(l).width * sx) / 2;
+    if (align === "right") ox = x + w - ctx.measureText(l).width * sx;
+    ctx.translate(ox, y + k * size * lh);
+    ctx.scale(sx, 1);
+    ctx.fillText(l, 0, 0);
+    ctx.restore();
+  });
+}
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function mono(ctx, size, color, ls = 0.08) { ctx.font = `500 ${size}px ${MONO}`; ctx.fillStyle = color; ctx.letterSpacing = `${size * ls}px`; }
+function resetLS(ctx) { ctx.letterSpacing = "0px"; }
+// 很淡的纸面颗粒，让平涂色块不那么塑料
+function grain(ctx, w, h, a = 0.05) {
+  const n = Math.floor(w * h / 90);
+  for (let k = 0; k < n; k++) {
+    ctx.fillStyle = Math.random() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`;
+    ctx.fillRect(Math.random() * w, Math.random() * h, 1, 1);
+  }
+}
+
+// ---------- 标签图形：几何图标，像品牌里的辅助图形，不用 emoji ----------
+function glyph(ctx, tag, cx, cy, r, ink, paper) {
+  ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = ink; ctx.strokeStyle = ink; ctx.lineWidth = r * 0.12; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const u = r;
+  switch (tag) {
+    case "麻将": rr(ctx, -u * .48, -u * .66, u * .96, u * 1.32, u * .14); ctx.fill(); ctx.fillStyle = paper; ctx.font = `600 ${u * .78}px ${SANS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("中", 0, u * .04); break;
+    case "德州": ctx.font = `${u * 1.5}px ${SERIF}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("♠", 0, u * .06); break;
+    case "唱K": ctx.beginPath(); ctx.arc(0, -u * .32, u * .34, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(0, -u * .1); ctx.lineTo(0, u * .62); ctx.lineWidth = u * .2; ctx.stroke(); ctx.beginPath(); ctx.moveTo(-u * .3, u * .66); ctx.lineTo(u * .3, u * .66); ctx.stroke(); break;
+    case "干饭": ctx.beginPath(); ctx.arc(0, -u * .02, u * .62, 0, Math.PI); ctx.fill(); ctx.fillRect(-u * .3, u * .58, u * .6, u * .1); ctx.lineWidth = u * .09; ctx.beginPath(); ctx.moveTo(u * .05, -u * .2); ctx.lineTo(u * .6, -u * .82); ctx.moveTo(u * .22, -u * .16); ctx.lineTo(u * .78, -u * .74); ctx.stroke(); break;
+    case "出城": ctx.beginPath(); ctx.moveTo(-u * .3, u * .7); ctx.lineTo(-u * .08, -u * .7); ctx.lineTo(u * .08, -u * .7); ctx.lineTo(u * .3, u * .7); ctx.closePath(); ctx.fill(); ctx.strokeStyle = paper; ctx.lineWidth = u * .06; ctx.setLineDash([u * .14, u * .12]); ctx.beginPath(); ctx.moveTo(0, u * .64); ctx.lineTo(0, -u * .62); ctx.stroke(); break;
+    case "喝酒": ctx.beginPath(); ctx.moveTo(-u * .42, -u * .62); ctx.lineTo(u * .42, -u * .62); ctx.lineTo(u * .32, u * .66); ctx.lineTo(-u * .32, u * .66); ctx.closePath(); ctx.fill(); ctx.fillStyle = paper; ctx.fillRect(-u * .38, -u * .62, u * .76, u * .2); break;
+    case "撸猫": ctx.beginPath(); ctx.moveTo(-u * .6, u * .55); ctx.lineTo(-u * .6, -u * .25); ctx.lineTo(-u * .55, -u * .72); ctx.lineTo(-u * .2, -u * .38); ctx.lineTo(u * .2, -u * .38); ctx.lineTo(u * .55, -u * .72); ctx.lineTo(u * .6, -u * .25); ctx.lineTo(u * .6, u * .55); ctx.closePath(); ctx.fill(); ctx.fillStyle = paper; ctx.beginPath(); ctx.arc(-u * .24, u * .02, u * .09, 0, 7); ctx.arc(u * .24, u * .02, u * .09, 0, 7); ctx.fill(); break;
+    case "接机": ctx.font = `${u * 1.4}px ${SANS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✈︎", 0, 0); break;
+    case "追星": ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr2 = k % 2 ? u * .3 : u * .74; ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } ctx.closePath(); ctx.fill(); break;
+    case "露营": ctx.beginPath(); ctx.moveTo(0, -u * .66); ctx.lineTo(u * .74, u * .6); ctx.lineTo(-u * .74, u * .6); ctx.closePath(); ctx.fill(); ctx.fillStyle = paper; ctx.beginPath(); ctx.moveTo(0, -u * .05); ctx.lineTo(u * .2, u * .6); ctx.lineTo(-u * .2, u * .6); ctx.closePath(); ctx.fill(); break;
+    case "羽毛球": ctx.beginPath(); ctx.arc(0, u * .48, u * .2, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-u * .18, u * .36); ctx.lineTo(-u * .52, -u * .66); ctx.lineTo(u * .52, -u * .66); ctx.lineTo(u * .18, u * .36); ctx.closePath(); ctx.globalAlpha = .9; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = paper; ctx.lineWidth = u * .05; ctx.beginPath(); ctx.moveTo(-u * .34, -u * .2); ctx.lineTo(u * .34, -u * .2); ctx.moveTo(0, u * .3); ctx.lineTo(0, -u * .64); ctx.stroke(); break;
+    case "按摩": for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(0, 0, u * (.22 + k * .24), 0, 7); ctx.lineWidth = u * .1; ctx.globalAlpha = 1 - k * .28; ctx.stroke(); } ctx.globalAlpha = 1; break;
+    default: ctx.beginPath(); ctx.arc(0, 0, u * .5, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- 卡片绘制：每张卡先画进一张离屏 canvas，再作为贴图交给 WebGL ----------
+function makeCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * DPR); c.height = Math.round(h * DPR);
+  const ctx = c.getContext("2d"); ctx.scale(DPR, DPR); ctx.textBaseline = "top";
+  return [c, ctx];
+}
+const PAD = 16;
+
+// 海报卡：大标题，左上编号，右下一张歪贴的人名贴纸
+function cardHero(w, h, o) {
+  const [c, ctx] = makeCanvas(w, h);
+  const p = o.pal;
+  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
+  mono(ctx, 10, p.fg); ctx.globalAlpha = .75; ctx.fillText(o.kicker, PAD, PAD); ctx.textAlign = "right"; ctx.fillText(o.kickerR || "", w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+  const top = PAD + 26, bottom = o.sticker ? 46 : PAD;
+  const r = fit(ctx, o.title, w - PAD * 2, h - top - bottom, fDisp, o.max || 64, 22, 1.1, CONDENSE, 4);
+  ctx.fillStyle = p.fg; ctx.font = fDisp(r.size);
+  drawLines(ctx, r.lines, PAD, top, r.size, 1.1, CONDENSE);
+  if (o.sub) {
+    const used = top + r.lines.length * r.size * 1.1 + 10;
+    ctx.font = `500 ${o.subSize || 15}px ${SANS}`; ctx.globalAlpha = .82;
+    const sl = wrap(ctx, o.sub, w - PAD * 2);
+    drawLines(ctx, sl, PAD, used, o.subSize || 15, 1.6); ctx.globalAlpha = 1;
+  }
+  if (o.sticker) {
+    ctx.save();
+    ctx.font = `700 15px ${SANS}`; const tw = ctx.measureText(o.sticker).width + 26;
+    ctx.translate(w - PAD - tw / 2 - 4, h - 30); ctx.rotate(-0.12);
+    ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = "#fff"; rr(ctx, -tw / 2, -17, tw, 34, 8); ctx.fill(); ctx.shadowColor = "transparent";
+    ctx.strokeStyle = "#111"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.sticker, 0, 1);
+    ctx.restore();
+  }
+  return c;
+}
+
+// 正文卡：等宽小字栏目头 + 正文
+function bodyMetrics(w, text, size) {
+  mctx.font = `400 ${size}px ${SANS}`;
+  const lines = wrap(mctx, text, w - PAD * 2);
+  return { lines, h: PAD + 14 + 14 + lines.length * size * 1.62 + PAD - 4 };
+}
+function cardBody(w, h, o) {
+  const [c, ctx] = makeCanvas(w, h);
+  const p = o.pal;
+  ctx.fillStyle = p.alt; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .035);
+  mono(ctx, 10, p.altFg); ctx.globalAlpha = .6; ctx.fillText(o.label, PAD, PAD); ctx.textAlign = "right"; ctx.fillText(o.labelR || "", w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+  ctx.fillStyle = p.altFg; ctx.globalAlpha = .18; ctx.fillRect(PAD, PAD + 18, w - PAD * 2, 1); ctx.globalAlpha = 1;
+  ctx.font = `400 ${o.size}px ${SANS}`; ctx.fillStyle = p.altFg;
+  drawLines(ctx, o.lines, PAD, PAD + 28, o.size, 1.62);
+  return c;
+}
+
+// 日期卡：超大数字
+function cardDate(w, h, o) {
+  const [c, ctx] = makeCanvas(w, h);
+  const p = o.pal;
+  ctx.fillStyle = o.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
+  const ink = o.ink;
+  mono(ctx, 10, ink); ctx.globalAlpha = .7; ctx.fillText(o.top, PAD - 2, PAD - 4); ctx.globalAlpha = 1; resetLS(ctx);
+  const r = fit(ctx, o.big, w - PAD * 2 + 4, h - 58, fNum, 120, 18, 1, .8, 1);
+  ctx.fillStyle = ink; ctx.font = fNum(r.size); ctx.textBaseline = "alphabetic";
+  drawLines(ctx, r.lines, PAD - 3, h - 30, r.size, 1, .8);
+  ctx.textBaseline = "top"; mono(ctx, 10, ink); ctx.globalAlpha = .7; ctx.fillText(o.bot, PAD - 2, h - 22); ctx.textAlign = "right"; ctx.fillText(o.botR || "", w - PAD + 2, h - 22); ctx.globalAlpha = 1; resetLS(ctx);
+  return c;
+}
+
+// 徽章卡：一枚圆形徽章，中间是标签图形，外圈一圈小字
+function cardBadge(w, h, o) {
+  const [c, ctx] = makeCanvas(w, h);
+  ctx.fillStyle = o.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
+  const R = Math.min(w, h) * 0.34, cx = w / 2, cy = h / 2;
+  ctx.fillStyle = o.disc; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+  glyph(ctx, o.tag, cx, cy, R * 0.62, o.ink, o.disc);
+  // 外圈字
+  const ring = (o.ring + " · ").repeat(8);
+  ctx.font = `500 9px ${MONO}`; ctx.fillStyle = o.ringInk; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  const rr2 = R + 11, step = 0.02;
+  let a = -Math.PI / 2;
+  for (const ch of ring) { if (a > Math.PI * 1.5 - step) break; ctx.save(); ctx.translate(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); ctx.rotate(a + Math.PI / 2); ctx.fillText(ch, 0, 0); ctx.restore(); a += (ctx.measureText(ch).width + 3) / rr2; }
+  return c;
+}
+
+// 循环圆标条：一排圆形字标，横向循环滚动（贴图在着色器里平移）
+function cardStrip(w, h, o) {
+  const [c, ctx] = makeCanvas(w, h);
+  ctx.fillStyle = o.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .035);
+  const d = Math.min(h * 0.62, 84), n = Math.max(3, Math.round(w / (d * 1.22))), stepX = w / n;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let k = 0; k < n; k++) {
+    const q = o.discs[k % o.discs.length];
+    const cx = stepX * (k + .5), cy = h / 2;
+    ctx.fillStyle = q.bg; ctx.beginPath(); ctx.arc(cx, cy, d / 2, 0, 7); ctx.fill();
+    if (q.ring) { ctx.strokeStyle = "#141414"; ctx.lineWidth = 1.2; ctx.stroke(); }
+    ctx.fillStyle = q.fg; ctx.font = `600 ${d * 0.42}px ${SANS}`;
+    ctx.save(); ctx.translate(cx, cy + 1); ctx.scale(CONDENSE, 1); ctx.fillText(q.t, 0, 0); ctx.restore();
+  }
+  return c;
+}
+
+// 色板卡：像品牌手册里的色值页，四个人四个颜色
+function cardSwatch(w, h, o) {
+  const [c, ctx] = makeCanvas(w, h);
+  const n = o.items.length, cw = w / n;
+  o.items.forEach((it, k) => {
+    ctx.fillStyle = it.color; ctx.fillRect(k * cw, 0, cw + 1, h);
+    mono(ctx, 9, it.ink); ctx.fillText(it.name.toUpperCase(), k * cw + 10, 12);
+    ctx.globalAlpha = .7; ctx.fillText(it.color.toUpperCase(), k * cw + 10, 26);
+    const rgb = it.color.match(/\w\w/g).map(x => parseInt(x, 16)).join(" ");
+    ctx.fillText(rgb, k * cw + 10, 38); ctx.globalAlpha = 1; resetLS(ctx);
+  });
+  grain(ctx, w, h, .035);
+  return c;
+}
+
+// 目录卡：章节页里列出这个月的案例
+function cardIndex(w, h, o) {
+  const [c, ctx] = makeCanvas(w, h);
+  ctx.fillStyle = o.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .035);
+  mono(ctx, 10, o.ink); ctx.globalAlpha = .6; ctx.fillText(o.label, PAD, PAD); ctx.textAlign = "right"; ctx.fillText(o.labelR, w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+  const rowH = o.rowH, y0 = PAD + 26;
+  o.rows.forEach((r, k) => {
+    const y = y0 + k * rowH;
+    ctx.fillStyle = o.ink; ctx.globalAlpha = .14; ctx.fillRect(PAD, y - 4, w - PAD * 2, 1); ctx.globalAlpha = 1;
+    mono(ctx, 10, o.ink); ctx.globalAlpha = .55; ctx.fillText(r.d, PAD, y + 2); ctx.globalAlpha = 1; resetLS(ctx);
+    ctx.font = `500 13px ${SANS}`; ctx.fillStyle = o.ink;
+    let t = r.t; while (ctx.measureText(t).width > w - PAD * 2 - 90 && t.length > 2) t = t.slice(0, -2) + "…";
+    ctx.fillText(t, PAD + 50, y);
+    mono(ctx, 9, o.ink); ctx.globalAlpha = .55; ctx.textAlign = "right"; ctx.fillText(r.tag, w - PAD, y + 2); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+  });
+  return c;
+}
+
+
+
+// ---------- 墙上的卡片 ----------
+const DIM_BG = "#1E1C1C";
+const lum = h => { const [r, g, b] = h.match(/\w\w/g).map(x => parseInt(x, 16) / 255); return .2126 * r + .7152 * g + .0722 * b; };
+// 锁着的卡用品牌主色当字色；主色本身太暗（黑、深紫）就换成它的亮色
+const lockInk = p => lum(p.bg) > .25 ? p.bg : lum(p.ac) > .25 ? p.ac : p.fg;
+// 锁着：压暗的品牌色底，只露编号、日期、标签图形，标题打码
+// 点亮：完整的品牌海报
+// 答错：灰底，标题能看见但不上色
+function cardTile(w, h, s) {
+  const [c, ctx] = makeCanvas(w, h);
+  const p = s.pal, st = stateOf(s);
+  if (st === "lit") {
+    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
+    mono(ctx, 9, p.fg); ctx.globalAlpha = .75; ctx.fillText(`CASE ${pad(s.n, 3)}`, 12, 12); ctx.textAlign = "right"; ctx.fillText(`${pad(s.m)}.${pad(s.d)}`, w - 12, 12); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+    const r = fit(ctx, s.title, w - 24, h - 34 - 40, fDisp, 40, 15, 1.1, CONDENSE, 5);
+    ctx.fillStyle = p.fg; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, 12, 32, r.size, 1.1, CONDENSE);
+    glyph(ctx, s.tags[0], w - 26, h - 26, 13, p.fg, p.bg);
+    mono(ctx, 9, p.fg); ctx.globalAlpha = .7; ctx.fillText(s.tags.join(" · "), 12, h - 22); ctx.globalAlpha = 1; resetLS(ctx);
+  } else if (st === "miss") {
+    const ink = "#8E8983";
+    ctx.fillStyle = "#262323"; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .03);
+    mono(ctx, 9, ink); ctx.fillText(`CASE ${pad(s.n, 3)}`, 12, 12); ctx.textAlign = "right"; ctx.fillText(`${pad(s.m)}.${pad(s.d)}`, w - 12, 12); ctx.textAlign = "left"; resetLS(ctx);
+    const r = fit(ctx, s.title, w - 24, h - 34 - 40, fDisp, 34, 14, 1.12, CONDENSE, 5);
+    ctx.fillStyle = ink; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, 12, 32, r.size, 1.12, CONDENSE);
+    ctx.strokeStyle = ink; ctx.lineWidth = 1; rr(ctx, 12, h - 30, 58, 18, 9); ctx.stroke();
+    mono(ctx, 9, ink); ctx.fillText("没答对", 22, h - 26); resetLS(ctx);
+  } else {
+    const bg = hexMix(p.bg, DIM_BG, .86), ink = lockInk(p);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .03);
+    ctx.strokeStyle = ink; ctx.globalAlpha = .28; ctx.lineWidth = 1; rr(ctx, .5, .5, w - 1, h - 1, 12); ctx.stroke(); ctx.globalAlpha = 1;
+    mono(ctx, 9, ink); ctx.fillText(`CASE ${pad(s.n, 3)}`, 12, 12); ctx.textAlign = "right"; ctx.fillText(`${pad(s.m)}.${pad(s.d)}`, w - 12, 12); ctx.textAlign = "left"; resetLS(ctx);
+    // 大号编号
+    ctx.fillStyle = ink; ctx.globalAlpha = .9; ctx.font = fNum(Math.min(64, h * .3)); ctx.save(); ctx.translate(10, 30); ctx.scale(.8, 1); ctx.fillText(pad(s.n), 0, 0); ctx.restore(); ctx.globalAlpha = 1;
+    // 打码的标题
+    const bars = Math.min(3, Math.ceil(s.title.length / 6));
+    ctx.fillStyle = ink; ctx.globalAlpha = .2;
+    for (let k = 0; k < bars; k++) { const bw = (w - 24) * (k === bars - 1 ? .55 : .92); rr(ctx, 12, h - 58 - (bars - 1 - k) * 16, bw, 10, 3); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    glyph(ctx, s.tags[0], w - 24, h - 24, 11, ink, bg);
+    mono(ctx, 9, ink); ctx.globalAlpha = .8; ctx.fillText("? 答题解锁", 12, h - 24); ctx.globalAlpha = 1; resetLS(ctx);
+  }
+  return c;
+}
+function cardChapterTile(w, h, ch) {
+  const [c, ctx] = makeCanvas(w, h);
+  const lit = ch.items.filter(s => answers[s.n] === 1).length;
+  ctx.fillStyle = "#141313"; ctx.fillRect(0, 0, w, h);
+  mono(ctx, 10, "#F3EFE6"); ctx.globalAlpha = .55; ctx.fillText(`CHAPTER ${pad(ch.ci + 1)} · ${chEn(ch.ci)}`, 14, 14); ctx.textAlign = "right"; ctx.fillText(`点亮 ${lit}/${ch.items.length}`, w - 14, 14); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+  const name = chName(ch.ci);
+  const r = fit(ctx, name, w * .5, h - 50, fDisp, 64, 26, 1, CONDENSE, 1);
+  ctx.fillStyle = "#F3EFE6"; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, 14, h - 16 - r.size, r.size, 1, CONDENSE);
+  ctx.font = `400 13px ${SANS}`; ctx.globalAlpha = .7; ctx.textAlign = "right";
+  const sl = (DATA.storyLines[ch.ci] || "").split("\n");
+  sl.forEach((l, k) => ctx.fillText(l, w - 14, h - 16 - (sl.length - k) * 21 + 4)); ctx.textAlign = "left"; ctx.globalAlpha = 1;
+  // 这一章的进度点：每个案例一个点
+  ch.items.forEach((s, k) => { const st = stateOf(s); ctx.fillStyle = st === "lit" ? s.pal.bg : st === "miss" ? "#6b6661" : "#3a3636"; ctx.beginPath(); ctx.arc(w - 14 - (ch.items.length - 1 - k) * 11, 38, 3.5, 0, 7); ctx.fill(); });
+  return c;
+}
+function cardCoverTile(w, h) {
+  const [c, ctx] = makeCanvas(w, h);
+  const p = PAL[2];
+  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
+  mono(ctx, 10, p.fg); ctx.globalAlpha = .75; ctx.fillText("ANNUAL PUZZLE", PAD, PAD); ctx.textAlign = "right"; ctx.fillText("2026", w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+  const r = fit(ctx, DATA.group, w - PAD * 2, h * .42, fDisp, 66, 26, 1.08, CONDENSE, 3);
+  ctx.fillStyle = p.fg; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, PAD, PAD + 26, r.size, 1.08, CONDENSE);
+  const y0 = PAD + 26 + r.lines.length * r.size * 1.08 + 14;
+  ctx.font = `500 15px ${SANS}`; ctx.fillStyle = p.fg; ctx.globalAlpha = .9;
+  drawLines(ctx, wrap(ctx, "这一年的 55 个故事都锁在下面。点开任意一张卡，答对一道题，它就亮起来；答错也能看，只是不亮。", w - PAD * 2), PAD, y0, 15, 1.65); ctx.globalAlpha = 1;
+  const lit = litCount();
+  ctx.font = fNum(58); ctx.save(); ctx.translate(PAD - 2, h - PAD - 52); ctx.scale(.8, 1); ctx.fillText(`${pad(lit)}`, 0, 0); ctx.restore();
+  mono(ctx, 10, p.fg); ctx.globalAlpha = .75; ctx.fillText(`/ 55 已点亮 · 看过 ${seenCount()}`, PAD + 62, h - PAD - 12); ctx.globalAlpha = 1; resetLS(ctx);
+  // 贴纸
+  ctx.save(); ctx.font = `700 14px ${SANS}`; const t = "往下滑，挑一张"; const tw = ctx.measureText(t).width + 24;
+  ctx.translate(w - PAD - tw / 2, h - PAD - 22); ctx.rotate(-.1); ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  ctx.fillStyle = "#fff"; rr(ctx, -tw / 2, -16, tw, 32, 8); ctx.fill(); ctx.shadowColor = "transparent"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, 0, 1); ctx.restore();
+  return c;
+}
+function cardEndTile(w, h) {
+  const [c, ctx] = makeCanvas(w, h);
+  const p = PAL[8], lit = litCount();
+  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, w, h); grain(ctx, w, h, .04);
+  mono(ctx, 10, p.fg); ctx.globalAlpha = .75; ctx.fillText("CLOSING", PAD, PAD); ctx.textAlign = "right"; ctx.fillText("2026.12", w - PAD, PAD); ctx.textAlign = "left"; ctx.globalAlpha = 1; resetLS(ctx);
+  const r = fit(ctx, DATA.poem, w - PAD * 2, h * .5, fDisp, 50, 22, 1.12, CONDENSE, 4);
+  ctx.fillStyle = p.fg; ctx.font = fDisp(r.size); drawLines(ctx, r.lines, PAD, PAD + 26, r.size, 1.12, CONDENSE);
+  ctx.font = `500 15px ${SANS}`; ctx.globalAlpha = .9;
+  const line = lit === 55 ? "55 个全亮。这一年，你一个都没忘。" : seenCount() === 55 ? `看完了。亮了 ${lit} 个，剩下的，见面再说。` : `还有 ${55 - seenCount()} 个没打开。`;
+  ctx.fillText(line, PAD, h - PAD - 64); ctx.globalAlpha = 1;
+  const sw = (w - PAD * 2) / 4;
+  DATA.members.forEach((m, k) => { ctx.fillStyle = m.color; ctx.fillRect(PAD + k * sw, h - PAD - 36, sw, 36); mono(ctx, 9, "#141414"); ctx.fillText(m.name.toUpperCase(), PAD + k * sw + 8, h - PAD - 26); resetLS(ctx); });
+  return c;
+}
+
+// ---------- 墙的版式：封面、圆标条、每章一张章节卡 + 两列错落的案例卡、片尾 ----------
+let W = 375, H = 667, items = [], wallH = 0;
+const M = 10, G = 8, TOP = 70;
+function layoutWall() {
+  const r = stage.getBoundingClientRect(); W = r.width; H = r.height;
+  items = [];
+  const full = W - M * 2, col = (full - G) / 2;
+  let y = TOP;
+  const coverH = Math.max(340, Math.min(400, H - TOP - 200));
+  items.push({ x: M, y, w: full, h: coverH, kind: "cover" }); y += coverH + G;
+  const discs = [..."闺闺LABS2026"].map((t, k) => { const q = PAL[(k * 4) % 9]; return { bg: k % 5 === 0 ? "#fff" : q.bg, fg: k % 5 === 0 ? "#141414" : q.fg, t, ring: k % 5 === 0 }; });
+  items.push({ x: M, y, w: full, h: 96, kind: "strip", discs, scroll: .03 }); y += 96 + G;
+  for (const ch of chapters) {
+    items.push({ x: M, y, w: full, h: 132, kind: "chapter", ch }); y += 132 + G;
+    const cy = [y, y];
+    ch.items.forEach((s, k) => {
+      const hh = [212, 172, 236, 190, 200, 248][(s.i * 5 + k) % 6];
+      const c = cy[0] <= cy[1] ? 0 : 1;
+      items.push({ x: M + c * (col + G), y: cy[c], w: col, h: hh, kind: "story", s });
+      cy[c] += hh + G;
+    });
+    // 两列底部对齐：差出来的高度平摊给短的那列的每张卡，不让最后一张被拉得很长
+    const lo = cy[0] < cy[1] ? 0 : 1, diff = Math.abs(cy[0] - cy[1]);
+    const short = items.filter(it => it.kind === "story" && it.s.m && ch.items.includes(it.s) && Math.abs(it.x - (M + lo * (col + G))) < 1);
+    if (diff > 0 && short.length) { const add = diff / short.length; short.forEach((it, k) => { it.y += add * k; it.h += add; }); }
+    y = Math.max(cy[0], cy[1]);
+  }
+  const endH = 300;
+  items.push({ x: M, y, w: full, h: endH, kind: "end" }); y += endH + G;
+  wallH = y + 80;
+}
+function drawItem(it) {
+  if (it.kind === "story") return cardTile(it.w, it.h, it.s);
+  if (it.kind === "chapter") return cardChapterTile(it.w, it.h, it.ch);
+  if (it.kind === "cover") return cardCoverTile(it.w, it.h);
+  if (it.kind === "end") return cardEndTile(it.w, it.h);
+  return cardStrip(it.w, it.h, { bg: "#ECEBE3", discs: it.discs });
+}
+
+// ---------- WebGL ----------
+const gl = cv.getContext("webgl", { antialias: true, premultipliedAlpha: true, alpha: false });
+if (!gl) document.getElementById("nogl").style.display = "flex";
+const VS = `
+attribute vec2 a;
+uniform vec4 uRect; uniform vec2 uRes; uniform float uVel; uniform float uLift;
+varying vec2 vUv;
+void main(){
+  vUv = a;
+  vec2 p = uRect.xy + a * uRect.zw;
+  float xn = p.x / uRes.x * 2.0 - 1.0;
+  float yn = clamp(p.y / uRes.y * 2.0 - 1.0, -1.4, 1.4);
+  // 滚动时整面墙像一张被拖着走的纸：中间跟得慢、两边跟得快，卡片边缘弯成弧
+  p.y += uVel * (1.0 - xn * xn) * 0.9;
+  // 越靠近屏幕上下边，越往里收，像贴在一个圆筒上
+  float k = min(abs(uVel), 60.0) * 0.004;
+  p.x = uRes.x * 0.5 + (p.x - uRes.x * 0.5) * (1.0 - k * yn * yn);
+  // 按住的那张卡微微下沉
+  vec2 c = uRect.xy + uRect.zw * 0.5;
+  p = c + (p - c) * (1.0 - uLift * 0.035);
+  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);
+}`;
+const FS = `
+precision highp float;
+varying vec2 vUv; uniform sampler2D uTex; uniform vec4 uRect; uniform float uRad; uniform float uScroll; uniform float uFlash;
+void main(){
+  vec2 sz = uRect.zw; vec2 q = abs(vUv * sz - sz * 0.5) - (sz * 0.5 - uRad);
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRad;
+  float al = clamp(0.5 - d, 0.0, 1.0);
+  vec4 c = texture2D(uTex, vec2(fract(vUv.x + uScroll), vUv.y));
+  // 刚点亮的卡：一道光从左下扫到右上
+  float sweep = smoothstep(0.12, 0.0, abs((vUv.x + (1.0 - vUv.y)) * 0.5 - uFlash * 1.4 + 0.2));
+  vec3 col = c.rgb + sweep * 0.35 * step(0.001, uFlash) * step(uFlash, 0.999);
+  gl_FragColor = vec4(col * al, al);
+}`;
+let nIdx, U = {};
+function initGL() {
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
+  const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw gl.getProgramInfoLog(prog); gl.useProgram(prog);
+  const N = 20, v = [], idx = [];
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) v.push(i / N, j / N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * (N + 1) + i; idx.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW); nIdx = idx.length;
+  const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  for (const n of ["uRect", "uRes", "uVel", "uTex", "uRad", "uScroll", "uLift", "uFlash"]) U[n] = gl.getUniformLocation(prog, n);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+}
+function toTex(canvas, old) {
+  const t = old || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+// 进度变了，封面 / 章节卡 / 片尾 / 那张案例卡都要重画
+function refresh(pred) { for (const it of items) if (it.tex && pred(it)) it.tex = toTex(drawItem(it), it.tex); }
+
+// ---------- 滚动：跟手拖，松手带惯性，两头有回弹 ----------
+let y = 0, v = 0, dragging = false, startY = 0, startScroll = 0, lastY = 0, lastT = 0, flick = 0, downAt = 0, moved = 0, pressed = null, smooth = 0, prevY = 0;
+const maxY = () => Math.max(0, wallH - H);
+function hit(px, py) { const wy = py + y; return items.find(it => px >= it.x && px <= it.x + it.w && wy >= it.y && wy <= it.y + it.h); }
+cv.addEventListener("pointerdown", e => {
+  const r = stage.getBoundingClientRect();
+  dragging = true; startY = lastY = e.clientY; startScroll = y; lastT = downAt = performance.now(); flick = 0; moved = 0; v = 0;
+  pressed = hit(e.clientX - r.left, e.clientY - r.top); cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const now = performance.now(), dy = e.clientY - lastY;
+  flick = flick * .5 + (dy / Math.max(1, now - lastT)) * .5; lastY = e.clientY; lastT = now;
+  moved = Math.max(moved, Math.abs(e.clientY - startY));
+  if (moved > 8) pressed = null;
+  let ny = startScroll - (e.clientY - startY);
+  if (ny < 0) ny *= .35; if (ny > maxY()) ny = maxY() + (ny - maxY()) * .35;
+  y = ny;
+});
+const release = () => {
+  if (!dragging) return; dragging = false;
+  if (pressed && moved < 8 && performance.now() - downAt < 450 && pressed.kind === "story") openCase(pressed.s);
+  pressed = null;
+  v = -flick * 16;
+};
+cv.addEventListener("pointerup", release); cv.addEventListener("pointercancel", release);
+addEventListener("wheel", e => { e.preventDefault(); if (caseOn) return; v += e.deltaY * .09; }, { passive: false });
+addEventListener("keydown", e => {
+  if (caseOn) { if (e.key === "Escape") closeCase(); if (e.key === "ArrowDown" || e.key === "ArrowRight") nextCase(1); if (e.key === "ArrowUp" || e.key === "ArrowLeft") nextCase(-1); return; }
+  if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") v += 22;
+  if (e.key === "ArrowUp" || e.key === "PageUp") v -= 22;
+});
+
+// ---------- 顶部胶囊 / 字条 ----------
+const nowT = document.getElementById("nowT"), run = document.getElementById("run"), cta = document.getElementById("cta"), countEl = document.getElementById("count");
+let nowLabel = "";
+function setNow(t) {
+  if (t === nowLabel) return; nowLabel = t;
+  nowT.classList.add("out");
+  setTimeout(() => { nowT.textContent = t; nowT.className = "in"; requestAnimationFrame(() => requestAnimationFrame(() => nowT.className = "")); }, STILL ? 0 : 220);
+}
+function setTicker(t) { const seg = `<span style="padding-right:2.4em">${t} ·</span>`; run.innerHTML = seg.repeat(4); }
+function setProgress(pop) { cta.textContent = `${litCount()}/55`; if (pop) { cta.classList.remove("pop"); void cta.offsetWidth; cta.classList.add("pop"); } }
+const WALL_TICK = "点开任意一张卡 · 答对点亮 · 答错也能看 · 只有亮的才算 · 干饭 · 麻将 · 唱K · 德州 · 出城";
+
+// ---------- 案例页 ----------
+const caseEl = document.getElementById("case"), cardsEl = document.getElementById("cards");
+let caseOn = null, caseBusy = false;
+const AREA = () => ({ x: 10, y: TOP, w: W - 20, h: H - TOP - 66 });
+// 题目卡的高度直接量真实 DOM：问题和选项换行数估不准
+function quizHeight(s, w) {
+  const q = el("div", "quiz", { position: "absolute", left: "-9999px", top: "0", width: w + "px", visibility: "hidden" });
+  q.innerHTML = `<div class="lab"><span>Q</span></div><h3></h3>`; q.querySelector("h3").textContent = s.q;
+  s.opts.forEach(o => { const b = el("button"); b.innerHTML = "<i>A</i><span></span>"; b.querySelector("span").textContent = o.t; q.appendChild(b); });
+  const r = el("div", "res"); r.textContent = "x"; q.appendChild(r);
+  stage.appendChild(q); const h = q.offsetHeight; q.remove(); return h + 2;
+}
+function el(tag, cls, css) { const e = document.createElement(tag); if (cls) e.className = cls; if (css) Object.assign(e.style, css); return e; }
+function cardBox(x, y2, w, h) { const d = el("div", "cd", { left: x + "px", top: y2 + "px", width: w + "px", height: h + "px" }); cardsEl.appendChild(d); return d; }
+function mount(d, canvas, hide) { canvas.style.width = "100%"; canvas.style.height = "100%"; if (hide) canvas.classList.add("hide"); d.appendChild(canvas); return canvas; }
+
+function buildCase(s) {
+  cardsEl.innerHTML = "";
+  const A = AREA(), p = s.pal, st = stateOf(s), answered = st !== "locked";
+  const size = A.w < 340 ? 14 : 15;
+  const bm = bodyMetrics(A.w, s.text, size);
+  const footH = 34;
+  const mainH = answered ? bm.h + footH : Math.max(bm.h + footH, quizHeight(s, A.w));
+  let smallH = Math.max(96, Math.min(130, A.h * .2));
+  let heroH = A.h - mainH - smallH - G * 2;
+  if (heroH < 150) { smallH = 0; heroH = A.h - mainH - G; }
+  const people = s.people.length ? (s.people.length > 2 ? `${s.people[0]} +${s.people.length - 1}` : s.people.join(" & ")) : null;
+  const heroLit = (w, h) => cardHero(w, h, { pal: p, title: s.title, kicker: `CASE ${pad(s.n, 3)}`, kickerR: smallH ? s.tags[0] : `${pad(s.m)}.${pad(s.d)} · ${WEEK_EN[s.wd]}`, sticker: people });
+  const heroMiss = (w, h) => cardHero(w, h, { pal: { bg: "#262323", fg: "#8E8983" }, title: s.title, kicker: `CASE ${pad(s.n, 3)} · 没答对`, kickerR: `${pad(s.m)}.${pad(s.d)}`, sticker: null });
+  const heroLocked = (w, h) => cardHero(w, h, { pal: { bg: hexMix(p.bg, DIM_BG, .8), fg: lockInk(p) }, title: "▇▇▇▇ ▇▇▇", kicker: `CASE ${pad(s.n, 3)}`, kickerR: `${pad(s.m)}.${pad(s.d)} · ${WEEK_EN[s.wd]}`, sticker: "答对就揭晓" });
+  // 海报：先放锁着的版本，答完淡入结果版本
+  const hero = cardBox(A.x, A.y, A.w, heroH);
+  if (!answered) mount(hero, heroLocked(A.w, heroH));
+  if (answered) mount(hero, (st === "lit" ? heroLit : heroMiss)(A.w, heroH));
+  // 日期 + 徽章
+  const boxes = [hero];
+  if (smallH) {
+    const half = (A.w - G) / 2, ry = A.y + heroH + G;
+    const dB = cardBox(A.x, ry, half, smallH), bB = cardBox(A.x + half + G, ry, half, smallH);
+    mount(dB, cardDate(half, smallH, { bg: p.ac, ink: p.ac === "#141414" || p.ac === "#1F5F57" ? "#F3EFE6" : "#141414", top: `${MONTH_EN[s.m]} · ${s.y}`, big: `${pad(s.m)}.${pad(s.d)}`, bot: WEEK_EN[s.wd], botR: `${pad(s.n)}/55` }));
+    mount(bB, cardBadge(half, smallH, { bg: p.alt, disc: p.bg === "#ECEBE3" ? "#141414" : p.bg, ink: p.fg === "#141414" && p.bg === "#ECEBE3" ? "#ECEBE3" : p.fg, ringInk: p.altFg, tag: s.tags[0], ring: s.tags.join(" · ") + " · " + MONTH_EN[s.m] + " " + pad(s.d) }));
+    boxes.push(dB, bB);
+  }
+  // 正文 / 题目共用一个位置
+  const my = A.y + A.h - mainH;
+  const main = cardBox(A.x, my, A.w, mainH); boxes.push(main);
+  const bodyFor = res => {
+    const c = cardBody(A.w, mainH, { pal: p, label: `BRIEF · ${WEEK_CN[s.wd]}`, labelR: s.tags.map(t => "#" + t).join(" "), lines: bm.lines, size });
+    const ctx = c.getContext("2d");
+    mono(ctx, 10, p.altFg); ctx.globalAlpha = .6;
+    ctx.fillText(res, PAD, mainH - PAD - 10); ctx.globalAlpha = 1; resetLS(ctx);
+    return c;
+  };
+  const right = s.opts.find(o => o.ok).t;
+  const resText = st === "lit" ? `✓ 答对了 · 已点亮` : `✗ 正确答案：${right}`;
+  if (answered) mount(main, bodyFor(resText));
+  if (!answered) {
+    const qz = el("div", "quiz", { position: "absolute", inset: "0", background: p.alt, color: p.altFg, "--ink": p.altFg, "--paper": p.alt });
+    qz.innerHTML = `<div class="lab"><span>QUESTION · CASE ${pad(s.n, 3)}</span><span>${s.tags.map(t => "#" + t).join(" ")}</span></div><h3></h3>`;
+    qz.querySelector("h3").textContent = s.q;
+    const res = el("div", "res");
+    s.opts.forEach((o, k) => {
+      const b = el("button"); b.innerHTML = `<i>${"ABCD"[k]}</i><span></span>`; b.querySelector("span").textContent = o.t;
+      b.addEventListener("click", () => {
+        if (answers[s.n] !== undefined) return;
+        const ok = o.ok; answers[s.n] = ok ? 1 : 0; save();
+        [...qz.querySelectorAll("button")].forEach((x, j) => { if (s.opts[j].ok) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); else x.classList.add("dim"); });
+        res.textContent = ok ? "✓ 答对了，这张卡点亮了" : `✗ 不对，是「${right}」`;
+        setProgress(ok);
+        refresh(it => it.kind !== "story" && it.kind !== "strip" || it.s === s);
+        if (ok) flashAt.set(s.n, performance.now() + 500);
+        // 停一下让人看清对错，再揭晓故事
+        // 停一下让人看清对错，再整版换成揭晓后的排版（题目卡比正文高，揭晓后海报和日期卡要重新分空间）
+        setTimeout(() => {
+          [...cardsEl.children].forEach(c => c.classList.add("leave"));
+          setTimeout(() => { if (caseOn === s) buildCase(s); }, STILL ? 0 : 320);
+        }, STILL ? 0 : 1100);
+      });
+      qz.appendChild(b);
+    });
+    qz.appendChild(res);
+    main.appendChild(qz);
+  }
+  // 依次浮现
+  boxes.forEach((b, k) => setTimeout(() => b.classList.add("on"), STILL ? 0 : 40 + k * 80));
+  setNow(answered ? s.title : `CASE ${pad(s.n, 3)}`);
+  setTicker([...s.tags, `${s.date}`, WEEK_EN[s.wd], `CASE ${pad(s.n, 3)} / 055`].join(" · "));
+}
+function openCase(s) {
+  caseOn = s; caseEl.classList.add("on"); stage.classList.add("casing");
+  buildCase(s);
+}
+function closeCase() {
+  if (!caseOn) return;
+  // 回到墙上时把刚看的那张卡滚到屏幕中间附近
+  const it = items.find(i => i.s === caseOn);
+  if (it && (it.y - y < TOP || it.y + it.h - y > H - 70)) { y = Math.max(0, Math.min(maxY(), it.y - H / 2 + it.h / 2)); v = 0; }
+  caseOn = null; caseEl.classList.remove("on"); stage.classList.remove("casing");
+  setTicker(WALL_TICK); nowLabel = "";
+}
+function nextCase(dir) {
+  if (!caseOn || caseBusy) return;
+  const n = caseOn.n + dir; if (n < 1 || n > 55) { if (n > 55) closeCase(); return; }
+  caseBusy = true;
+  [...cardsEl.children].forEach(c => c.classList.add("leave"));
+  setTimeout(() => { caseBusy = false; caseOn = stories[n - 1]; buildCase(caseOn); }, STILL ? 0 : 300);
+}
+document.getElementById("back").addEventListener("click", closeCase);
+document.getElementById("next").addEventListener("click", () => nextCase(1));
+// 案例页里上滑看下一个、下滑看上一个
+let cy0 = null;
+caseEl.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; cy0 = e.clientY; });
+caseEl.addEventListener("pointerup", e => { if (cy0 === null) return; const d = e.clientY - cy0; cy0 = null; if (d < -50) nextCase(1); else if (d > 50) nextCase(-1); });
+caseEl.addEventListener("wheel", e => { e.preventDefault(); const now = performance.now(); if (now < (caseEl._lock || 0) || Math.abs(e.deltaY) < 14) return; caseEl._lock = now + 700; nextCase(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+
+// ---------- 线框地球 ----------
+function drawGlobe(c, t, rgb) {
+  const x = c.getContext("2d"), s = c.width, R = s * .44, cx = s / 2, cy = s / 2;
+  x.clearRect(0, 0, s, s); x.lineWidth = s / 120;
+  const col = (yy, a) => rgb ? `hsla(${yy < 0 ? 255 : yy < .45 ? 140 : 0},85%,58%,${a})` : `rgba(243,239,230,${a})`;
+  for (let k = 0; k < 12; k++) {
+    const lon = k / 12 * Math.PI + t; x.beginPath();
+    for (let j = 0; j <= 40; j++) { const lat = -Math.PI / 2 + j / 40 * Math.PI, px = Math.cos(lat) * Math.sin(lon), py = Math.sin(lat); j ? x.lineTo(cx + px * R, cy + py * R) : x.moveTo(cx + px * R, cy + py * R); }
+    x.strokeStyle = col(.3, Math.cos(lon) > 0 ? .55 : .18); x.stroke();
+  }
+  for (let j = 1; j < 12; j++) { const lat = -Math.PI / 2 + j / 12 * Math.PI, yy = Math.sin(lat), r2 = Math.cos(lat) * R; x.beginPath(); x.moveTo(cx - r2, cy + yy * R); x.lineTo(cx + r2, cy + yy * R); x.strokeStyle = col(yy, .45); x.stroke(); }
+  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.strokeStyle = col(.3, .5); x.stroke();
+  if (!rgb) { x.fillStyle = "#f3efe6"; x.font = `700 ${s * .26}px ${LATIN}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("26", cx, cy + 1); }
+}
+const gSmall = document.getElementById("globe"), gLoad = document.getElementById("lglobe"), load = document.getElementById("load");
+
+// ---------- 主循环 ----------
+const flashAt = new Map();
+function frame(now) {
+  if (!dragging) {
+    y += v; v *= .94; if (Math.abs(v) < .05) v = 0;
+    if (y < 0) { v *= .5; y += (0 - y) * .16; } else if (y > maxY()) { v *= .5; y += (maxY() - y) * .16; }
+  }
+  smooth += (Math.max(-60, Math.min(60, y - prevY)) - smooth) * .3; prevY = y;
+  const bend = REDUCE || STILL ? 0 : smooth;
+  // 胶囊里显示现在滚到哪一章
+  if (!caseOn) {
+    const mid = y + H * .4; let label = "故事谜题";
+    for (const it of items) if (it.kind === "chapter" && it.y < mid) label = chName(it.ch.ci);
+    if (items.length && items[items.length - 1].y < mid) label = "片尾";
+    setNow(label);
+    countEl.textContent = `${pad(Math.min(100, Math.round(y / Math.max(1, maxY()) * 100)))}%`;
+  }
+  if (gl) {
+    gl.clearColor(.094, .086, .086, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uVel, -bend); gl.uniform1f(U.uRad, 12);
+    for (const it of items) {
+      const sy = it.y - y;
+      const near = sy + it.h > -H * 1.5 && sy < H * 2.5;
+      if (!near) { if (it.tex) { gl.deleteTexture(it.tex); it.tex = null; } continue; }
+      if (!it.tex) it.tex = toTex(drawItem(it));
+      if (sy + it.h < -80 || sy > H + 80) continue;
+      gl.uniform4f(U.uRect, it.x, sy, it.w, it.h);
+      gl.uniform1f(U.uScroll, it.scroll && !STILL && !REDUCE ? (now / 1000 * it.scroll) % 1 : 0);
+      gl.uniform1f(U.uLift, pressed === it ? 1 : 0);
+      const fa = it.s && flashAt.get(it.s.n);
+      gl.uniform1f(U.uFlash, fa && !caseOn ? Math.min(1, Math.max(0, (now - fa) / 900)) : 0);
+      if (fa && !caseOn && now - fa > 900) flashAt.delete(it.s.n);
+      if (fa && caseOn) flashAt.set(it.s.n, now + 400);
+      gl.bindTexture(gl.TEXTURE_2D, it.tex);
+      gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+  if (!STILL) drawGlobe(gSmall, now / 2600, false);
+  if (!load.classList.contains("off")) drawGlobe(gLoad, now / 1500, true);
+  requestAnimationFrame(frame);
+}
+function resize() {
+  layoutWall();
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  if (gl) { gl.viewport(0, 0, cv.width, cv.height); for (const it of items) it.tex = null; }
+  if (caseOn) buildCase(caseOn);
+}
+addEventListener("resize", resize);
+
+if (gl) {
+  initGL(); resize();
+  y = prevY = Math.max(0, Math.min(maxY(), +(hashArgs.get("y") || 0)));
+  setProgress(false); setTicker(WALL_TICK); drawGlobe(gSmall, .4, false);
+  const c0 = +(hashArgs.get("case") || 0);
+  if (c0 >= 1 && c0 <= 55) openCase(stories[c0 - 1]);
+  if (STILL) load.style.transition = "none";
+  setTimeout(() => load.classList.add("off"), STILL ? 0 : 1100);
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
