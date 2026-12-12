@@ -19,6 +19,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
 #haze{background:#fffaf0;mix-blend-mode:screen}
 #frost{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;mix-blend-mode:screen;opacity:0;pointer-events:none}
 #wincam{position:absolute;inset:0;opacity:0;will-change:transform,opacity}
+/* 夏天的蝴蝶：放在镜头里，跟着镜头一起缩放；左右翅膀各一半，绕身体转，翅膀才是真的在扇 */
+#bfly{position:absolute;left:0;top:0;aspect-ratio:400/283;display:none;transform-style:preserve-3d;will-change:transform,filter}
+#bfly i{position:absolute;top:0;width:50%;height:100%;background:url(assets/butterfly.png) no-repeat;background-size:200% 100%;backface-visibility:visible}
+#bfly .l{left:0;background-position:left center;transform-origin:right center}
+#bfly .r{right:0;background-position:right center;transform-origin:left center}
 #winimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .bar{position:absolute;left:0;right:0;height:9vh;background:#000;z-index:3;transition:transform 1.6s cubic-bezier(.65,0,.35,1)}
@@ -48,6 +53,7 @@ h1{margin:14px 0 0;font-family:var(--serif);font-weight:700;font-size:31px;line-
   <div id="shot">
     <div id="cam">
       <img id="plate" alt="">
+      <div id="bfly"><i class="l"></i><i class="r"></i></div>
       <div class="tint" id="night"></div>
       <div class="tint" id="warm"></div>
       <div class="tint" id="haze"></div>
@@ -83,6 +89,8 @@ const SEASONS = [
     bright: [1.12, 1.03], sat: [.3, 1.14], light: [.6, 3.8],
     night: "linear-gradient(180deg,#b9c3c9,#c9c2b4)", warm: "radial-gradient(75% 50% at 8% 4%,rgba(255,236,170,.95),rgba(255,220,140,0) 70%)", haze: .75,
     sun: [.07, .04], sunT: [1.2, 4.4], beam: .95, beamT: [2.2, 5], fx: "summer",
+    // 蝴蝶：停的位置和飞行路线都按原图的比例写；t 是起飞到飞出画面的时间
+    fly: { path: [[.215, .70], [.25, .62], [.33, .57], [.44, .55], [.56, .48], [.68, .42], [.82, .33], [1.02, .22], [1.2, .12]], t: [1.1, 6.6], size: .2, rest: -15, hz: 5.5 },
     ink: "#0f2c47", glow: "rgba(235,246,255,.8)", kick: "夏 · 6 – 8 月", title: ["六月，", "换了工作，没换搭子"], small: "6.01 V 酱拿下 offer，七个烧烤，就在春天那家。" },
   { key: "autumn", name: "秋", plate: "assets/autumn.jpg",
     cam: { from: [2.2, 62, 6], to: [1, 50, 58], t: [.5, 5.2] }, blur: [1.5, .5, 3],
@@ -105,6 +113,7 @@ const HOLD = 9.5; // 每季停多久再进下一季（连播时）
 const stage = document.getElementById("stage"), shot = document.getElementById("shot"), cam = document.getElementById("cam"), plate = document.getElementById("plate");
 const night = document.getElementById("night"), warm = document.getElementById("warm"), haze = document.getElementById("haze"), frost = document.getElementById("frost");
 const win = document.getElementById("wincam");
+const bfly = document.getElementById("bfly"), wingL = bfly.querySelector(".l"), wingR = bfly.querySelector(".r");
 // 冬天开场的霜画在一张离屏画布上：先长满再擦开，再叠到主画面
 const frostImg = new Image(); frostImg.src = "assets/frost.jpg";
 const fc = document.createElement("canvas"), fx2 = fc.getContext("2d");
@@ -166,7 +175,9 @@ function draw(T) {
   const ox = mix(c.from[1], c.to[1], k), oy = mix(c.from[2], c.to[2], k);
   cam.style.transformOrigin = `${ox}% ${oy}%`; cam.style.transform = `scale(${s.toFixed(4)})`;
   const light = ioSine(prog(T, S.light[0], S.light[1]));
-  plate.style.filter = `blur(${mix(S.blur[0], 0, out(prog(T, S.blur[1], S.blur[2]))).toFixed(2)}px) brightness(${mix(S.bright[0], S.bright[1], light).toFixed(3)}) saturate(${mix(S.sat[0], S.sat[1], out(light)).toFixed(3)})`;
+  const grade = `brightness(${mix(S.bright[0], S.bright[1], light).toFixed(3)}) saturate(${mix(S.sat[0], S.sat[1], out(light)).toFixed(3)})`;
+  plate.style.filter = `blur(${mix(S.blur[0], 0, out(prog(T, S.blur[1], S.blur[2]))).toFixed(2)}px) ${grade}`;
+  if (S.fly) drawFly(T, grade); else bfly.style.display = "none";
   night.style.opacity = (1 - light).toFixed(3);
   warm.style.opacity = (Math.sin(prog(T, S.light[0] + 1.5, S.light[1] + 2) * Math.PI) * .9).toFixed(3);
   haze.style.opacity = (S.haze * (1 - out(prog(T, .2, 2.6)))).toFixed(3);
@@ -279,6 +290,35 @@ function draw(T) {
   // 连播：停一会儿，黑场接下一季
   if (auto && !leaving && T >= HOLD && cur < SEASONS.length - 1) { leaving = true; shot.style.opacity = "0"; stage.classList.remove("open"); setTimeout(() => load(cur + 1), 750); }
 }
+// 过 path 上的点的平滑曲线（Catmull-Rom），p 从 0 到 1
+function along(pts, p) {
+  const n = pts.length - 1, f = clamp(p) * n - 1e-6, i = Math.max(0, Math.floor(f)), u = f - i;
+  const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
+  return [0, 1].map((k) => .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u));
+}
+function drawFly(T, grade) {
+  const F = S.fly, iw = plate.naturalWidth || 864, ih = plate.naturalHeight || 1536;
+  const u = prog(T, F.t[0], F.t[1]);
+  if (u >= 1) { bfly.style.display = "none"; return; }
+  // 原图按 cover 铺满，算出原图比例到屏幕像素的换算
+  const k = Math.max(W / iw, H / ih), offx = (W - iw * k) / 2, offy = (H - ih * k) / 2;
+  // 起飞先慢后快，之后匀速
+  const a = .2, p = (u < a ? u * u / (2 * a) : u - a / 2) / (1 - a / 2);
+  const [x, y0] = along(F.path, p), [x2, y2] = along(F.path, p + .01);
+  const lift = ioSine(clamp(u / .1)), beat = T * F.hz * TAU;
+  const y = y0 + lift * .008 * Math.sin(beat);
+  // 越飞越远，越来越小，最后带一点景深的虚
+  const depth = mix(1, .3, ioSine(u)), w = F.size * iw * k * depth;
+  const head = Math.atan2((y2 - y0) * ih, (x2 - x) * iw) * 180 / Math.PI + 90;
+  const rz = mix(F.rest, head, ioSine(clamp(u / .18))), rx = mix(58, 42, lift);
+  // 停着时翅膀慢慢一开一合，飞起来扇得快
+  const rest = 22 + 30 * (.5 - .5 * Math.cos(T * 1.8)), flap = 12 + 62 * (.5 + .5 * Math.sin(beat)), wa = mix(rest, flap, lift);
+  bfly.style.display = "block";
+  bfly.style.width = `${w.toFixed(1)}px`;
+  bfly.style.transform = `translate(${(offx + x * iw * k).toFixed(1)}px,${(offy + y * ih * k).toFixed(1)}px) translate(-50%,-50%) perspective(900px) rotateX(${rx.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg)`;
+  wingL.style.transform = `rotateY(${wa.toFixed(1)}deg)`; wingR.style.transform = `rotateY(${(-wa).toFixed(1)}deg)`;
+  bfly.style.filter = `${grade} blur(${(.9 * prog(u, .55, 1)).toFixed(2)}px)`;
+}
 function drawFrost(T, winA, gx0, gy0, gw, gh, ws, wcx, wcy) {
   const [x0, y0, x1, y1] = S.win.glass, bw = (x1 - x0) * W, bh = (y1 - y0) * H;
   if (fc.width !== Math.round(bw * D) || fc.height !== Math.round(bh * D)) { fc.width = Math.round(bw * D); fc.height = Math.round(bh * D); }
@@ -315,7 +355,7 @@ ctrl.addEventListener("click", (e) => {
   if (b.id === "slow") { speed = speed === 1 ? .4 : 1; b.setAttribute("aria-pressed", String(speed !== 1)); }
 });
 // 五张图都下载好再开机
-Promise.all([...SEASONS.map((s) => s.plate), "assets/frost.jpg", "assets/winter-window.jpg"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }))
+Promise.all([...SEASONS.map((s) => s.plate), "assets/frost.jpg", "assets/winter-window.jpg", "assets/butterfly.png"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }))
   .then(() => { document.getElementById("load").remove(); load(0); requestAnimationFrame(frame); });
 }
 </script>
