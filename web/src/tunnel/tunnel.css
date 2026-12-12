@@ -64,8 +64,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* 顶上的位置，底下的月份 */
 #hud{position:absolute;inset:0;pointer-events:none}
-#where{position:absolute;top:18px;left:20px;font-size:13px;letter-spacing:.2em;color:rgba(246,241,232,.8)}
-#months{position:absolute;left:14px;right:14px;bottom:18px;display:flex;justify-content:space-between;pointer-events:auto}
+#where{position:absolute;top:calc(18px + env(safe-area-inset-top));left:calc(20px + env(safe-area-inset-left));font-size:13px;letter-spacing:.2em;color:rgba(246,241,232,.8)}
+#months{position:absolute;left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;pointer-events:auto}
 #months button{flex:1;padding:10px 0 6px;font-size:12px;color:rgba(246,241,232,.5);border-bottom:2px solid rgba(255,255,255,.15);transition:.3s}
 #months button.on{color:#fff;font-weight:800;border-bottom-color:#fff}
 
