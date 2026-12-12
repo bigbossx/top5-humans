@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>四季转场 · 一镜到底</title>
-<meta name="claude:search" content="Four cinematic season transitions for a year-in-review, each a single continuous camera move over one photoreal scene: dawn rising out of a spring meadow, a summer flower field bursting into colour, a camera tilting down from a glowing autumn ginkgo canopy as leaves fall, and frost melting off a window onto a snowy street at blue hour. Plays in sequence with season buttons, letterbox bars and film grain, like a film title sequence.">
+<meta name="claude:search" content="Four cinematic season transitions for a year-in-review, each a single continuous camera move over one photoreal scene: dawn rising out of a spring meadow, a summer flower field bursting into colour, a camera tilting down from a glowing autumn ginkgo canopy as leaves fall, and frost forming on a candlelit window, wiped clear, the camera pushing through the glass onto a snowy street at blue hour. Plays in sequence with season buttons, letterbox bars and film grain, like a film title sequence.">
 <style>
 :root{--serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif}
 *{box-sizing:border-box}
@@ -18,6 +18,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-user-sele
 #warm{mix-blend-mode:soft-light}
 #haze{background:#fffaf0;mix-blend-mode:screen}
 #frost{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;mix-blend-mode:screen;opacity:0;pointer-events:none}
+#wincam{position:absolute;inset:0;opacity:0;will-change:transform,opacity}
+#winimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .bar{position:absolute;left:0;right:0;height:9vh;background:#000;z-index:3;transition:transform 1.6s cubic-bezier(.65,0,.35,1)}
 .bar.top{top:0}.bar.bot{bottom:0}
@@ -50,6 +52,7 @@ h1{margin:14px 0 0;font-family:var(--serif);font-weight:700;font-size:31px;line-
       <div class="tint" id="warm"></div>
       <div class="tint" id="haze"></div>
     </div>
+    <div id="wincam"><img id="winimg" src="assets/winter-window.jpg" alt=""></div>
     <img id="frost" src="assets/frost.jpg" alt="">
     <canvas id="fx"></canvas>
     <div class="copy" id="copy"><div class="kick" id="kick"></div><h1 id="title"></h1><p class="small" id="small"></p></div>
@@ -89,16 +92,22 @@ const SEASONS = [
     beamA: .07, scrim: "linear-gradient(180deg,rgba(40,20,4,.66),rgba(40,20,4,.38) 55%,rgba(40,20,4,0))",
     ink: "#fff6e4", glow: "rgba(30,14,2,.55)", kick: "秋 · 9 – 11 月", title: ["秋天，", "说走就走"], small: "9.13 两位女士从济州岛回来，V 酱踩着拖鞋、举着牌子来接机。" },
   { key: "winter", name: "冬", plate: "assets/winter.jpg",
-    cam: { from: [1.02, 50, 60], to: [1.12, 50, 70], t: [.4, 8] }, blur: [6, .8, 3.6],
-    bright: [.8, 1.04], sat: [.6, 1.05], light: [.8, 4.4],
+    cam: { from: [1.3, 50, 48], to: [1.04, 50, 60], t: [4, 9.5] }, blur: [8, 4.4, 6.4],
+    bright: [.8, 1.04], sat: [.6, 1.05], light: [4.2, 6.8], open: 6.2, show: 6.6,
     night: "linear-gradient(180deg,#5d6f8f,#43526e)", warm: "radial-gradient(60% 40% at 18% 62%,rgba(255,190,110,.9),rgba(255,170,90,0) 70%)", haze: 0,
-    sun: null, frost: true, fx: "winter",
+    sun: null, fx: "winter",
+    // 先在屋里看窗：玻璃的位置（占画面的比例），霜结在这块玻璃上，手指擦过的几道
+    win: { glass: [.166, .122, .868, .775], wipe: [[.2, .36], [.8, .39], [.22, .48], [.8, .5], [.24, .6], [.76, .58]], candle: [.22, .86] },
     ink: "#f4f7ff", glow: "rgba(10,20,45,.55)", kick: "冬 · 12 月", title: ["这回，", "谁也没让谁等"], small: "12.08 周二晚上，四个人约在米粉铺，吃到十一点才各自回家。" },
 ];
 const HOLD = 9.5; // 每季停多久再进下一季（连播时）
 
 const stage = document.getElementById("stage"), shot = document.getElementById("shot"), cam = document.getElementById("cam"), plate = document.getElementById("plate");
 const night = document.getElementById("night"), warm = document.getElementById("warm"), haze = document.getElementById("haze"), frost = document.getElementById("frost");
+const win = document.getElementById("wincam");
+// 冬天开场的霜画在一张离屏画布上：先长满再擦开，再叠到主画面
+const frostImg = new Image(); frostImg.src = "assets/frost.jpg";
+const fc = document.createElement("canvas"), fx2 = fc.getContext("2d");
 const copy = document.getElementById("copy"), cv = document.getElementById("fx"), g = cv.getContext("2d");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -169,6 +178,18 @@ function draw(T) {
     const m = `radial-gradient(circle at 50% 55%, transparent ${r.toFixed(1)}%, #000 ${(r + 22).toFixed(1)}%)`;
     frost.style.webkitMaskImage = m; frost.style.maskImage = m;
   } else frost.style.opacity = "0";
+  // 冬天：先在屋里看窗——玻璃上从四边结霜，有人在中间擦了几下，镜头从擦开的地方穿出去
+  let winA = 0, gx0 = 0, gy0 = 0, gw = 0, gh = 0, ws = 1, wcx = 0, wcy = 0;
+  if (S.win) {
+    const [x0, y0, x1, y1] = S.win.glass;
+    wcx = (x0 + x1) / 2; wcy = (y0 + y1) / 2;
+    ws = mix(1, 3.4, io(prog(T, 3.7, 6.2)));
+    winA = 1 - prog(T, 4.9, 5.9);
+    win.style.opacity = winA.toFixed(3);
+    win.style.transformOrigin = `${wcx * 100}% ${wcy * 100}%`; win.style.transform = `scale(${ws.toFixed(4)})`;
+    cam.style.opacity = prog(T, 4.3, 5.5).toFixed(3);
+    gx0 = (x0 * W - wcx * W) * ws + wcx * W; gy0 = (y0 * H - wcy * H) * ws + wcy * H; gw = (x1 - x0) * W * ws; gh = (y1 - y0) * H * ws;
+  } else { win.style.opacity = "0"; cam.style.opacity = "1"; }
 
   g.clearRect(0, 0, W, H);
   g.fillStyle = `rgba(0,0,0,${(1 - fade).toFixed(3)})`; g.fillRect(0, 0, W, H);
@@ -198,16 +219,18 @@ function draw(T) {
     }
     g.globalCompositeOperation = "source-over";
   }
-  // 冬天：窗户的暖光一呼一吸
+  // 冬天：窗户的暖光一呼一吸（穿出窗户以后）
   if (S.key === "winter") {
     g.globalCompositeOperation = "lighter";
-    const wl = prog(T, 2, 5) * (.8 + .2 * Math.sin(T * 1.4));
+    const wl = prog(T, 5, 7) * (.8 + .2 * Math.sin(T * 1.4));
     const wg = g.createRadialGradient(W * .14, H * .62, 0, W * .14, H * .62, W * .5);
     wg.addColorStop(0, `rgba(255,190,110,${.22 * wl})`); wg.addColorStop(1, "rgba(255,190,110,0)"); g.fillStyle = wg; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = "source-over";
   }
-  // 飘浮物
+  // 飘浮物（冬天还在屋里时，雪只落在窗外）
   const mood = S.sun ? prog(T, S.beamT[0], S.beamT[1]) : 0;
+  const inRoom = S.win && winA > .02;
+  if (inRoom) { g.save(); g.beginPath(); g.rect(gx0, gy0, gw, gh); g.clip(); }
   for (const p of P) {
     if (p.t === "mote") {
       if (!mood) continue;
@@ -245,6 +268,8 @@ function draw(T) {
       g.fillStyle = gr; g.fillRect(x - p.r, y - p.r, p.r * 2, p.r * 2);
     }
   }
+  if (inRoom) g.restore();
+  if (inRoom) drawFrost(T, winA, gx0, gy0, gw, gh, ws, wcx, wcy);
   // 暗角 + 颗粒
   const vig = g.createRadialGradient(W / 2, H * .48, Math.min(W, H) * .3, W / 2, H * .48, Math.max(W, H) * .78);
   vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, `rgba(0,0,0,${mix(.55, .2, light)})`); g.fillStyle = vig; g.fillRect(0, 0, W, H);
@@ -252,10 +277,51 @@ function draw(T) {
   g.save(); g.translate((T * 1013) % 180, (T * 577) % 180); g.fillRect(-180, -180, W + 360, H + 360); g.restore();
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 
-  if (!opened && T >= 5) { opened = true; stage.classList.add("open"); }
-  if (!shown && T >= 5.5) { shown = true; copy.classList.add("show"); }
+  if (!opened && T >= (S.open ?? 5)) { opened = true; stage.classList.add("open"); }
+  if (!shown && T >= (S.show ?? 5.5)) { shown = true; copy.classList.add("show"); }
   // 连播：停一会儿，黑场接下一季
   if (auto && !leaving && T >= HOLD && cur < SEASONS.length - 1) { leaving = true; shot.style.opacity = "0"; stage.classList.remove("open"); setTimeout(() => load(cur + 1), 750); }
+}
+function drawFrost(T, winA, gx0, gy0, gw, gh, ws, wcx, wcy) {
+  const [x0, y0, x1, y1] = S.win.glass, bw = (x1 - x0) * W, bh = (y1 - y0) * H;
+  if (fc.width !== Math.round(bw * D) || fc.height !== Math.round(bh * D)) { fc.width = Math.round(bw * D); fc.height = Math.round(bh * D); }
+  fx2.setTransform(D, 0, 0, D, 0, 0); fx2.globalCompositeOperation = "source-over"; fx2.clearRect(0, 0, bw, bh);
+  // 冰晶 + 一层呵出来的雾气
+  const iw = frostImg.naturalWidth || 1, ih = frostImg.naturalHeight || 1, k = Math.max(bw / iw, bh / ih);
+  fx2.drawImage(frostImg, (bw - iw * k) / 2, (bh - ih * k) / 2, iw * k, ih * k);
+  fx2.fillStyle = "rgba(190,205,230,.16)"; fx2.fillRect(0, 0, bw, bh);
+  // 从四边往中间长：椭圆形的遮罩一点点往里收
+  const grow = io(prog(T, .5, 3));
+  fx2.globalCompositeOperation = "destination-in";
+  fx2.save(); fx2.translate(bw / 2, bh / 2); fx2.scale(1, bh / bw);
+  const maxR = bw * .78, rIn = mix(maxR * 1.05, maxR * .18, grow), feather = maxR * .32;
+  const m = fx2.createRadialGradient(0, 0, Math.max(0, rIn), 0, 0, rIn + feather);
+  m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(1, "rgba(0,0,0,1)");
+  fx2.fillStyle = m; fx2.fillRect(-bw, -bw * 2, bw * 2, bw * 4); fx2.restore();
+  // 有人用手在中间擦了几下
+  const wipe = prog(T, 2.7, 3.9), pts = S.win.wipe;
+  if (wipe > 0) {
+    fx2.globalCompositeOperation = "destination-out"; fx2.lineCap = "round"; fx2.lineJoin = "round"; fx2.strokeStyle = "#000";
+    const segs = pts.length - 1, upto = wipe * segs;
+    // 由粗到细、由淡到浓叠几层，擦过的边缘才有过渡，不像剪出来的洞
+    for (const [wk, al] of [[1.55, .14], [1.3, .22], [1.1, .4], [.9, .7], [.7, 1]]) {
+      fx2.globalAlpha = al; fx2.lineWidth = bw * .17 * wk;
+      fx2.beginPath(); fx2.moveTo(pts[0][0] * bw, pts[0][1] * bh);
+      for (let i = 1; i <= Math.ceil(upto); i++) {
+        const f = Math.min(1, upto - (i - 1)), a = pts[i - 1], b = pts[i];
+        fx2.lineTo(mix(a[0], b[0], f) * bw, mix(a[1], b[1], f) * bh);
+      }
+      fx2.stroke();
+    }
+    fx2.globalAlpha = 1;
+  }
+  g.save(); g.globalAlpha = .95 * winA; g.globalCompositeOperation = "screen"; g.drawImage(fc, gx0, gy0, gw, gh); g.restore();
+  // 窗台上的蜡烛，火苗一晃一晃
+  const [cx, cy] = S.win.candle, px = (cx * W - wcx * W) * ws + wcx * W, py = (cy * H - wcy * H) * ws + wcy * H;
+  const fl = .8 + .2 * Math.sin(T * 9) * Math.sin(T * 5.3), r = W * .28 * ws;
+  g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = winA;
+  const cg = g.createRadialGradient(px, py, 0, px, py, r); cg.addColorStop(0, `rgba(255,190,110,${.28 * fl})`); cg.addColorStop(1, "rgba(255,190,110,0)");
+  g.fillStyle = cg; g.fillRect(px - r, py - r, r * 2, r * 2); g.restore();
 }
 function frame(now) { const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; t += dt * speed; draw(t); requestAnimationFrame(frame); }
 
@@ -269,7 +335,7 @@ ctrl.addEventListener("click", (e) => {
   if (b.id === "slow") { speed = speed === 1 ? .4 : 1; b.setAttribute("aria-pressed", String(speed !== 1)); }
 });
 // 五张图都下载好再开机
-Promise.all([...SEASONS.map((s) => s.plate), "assets/frost.jpg"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }))
+Promise.all([...SEASONS.map((s) => s.plate), "assets/frost.jpg", "assets/winter-window.jpg"].map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); }))
   .then(() => { document.getElementById("load").remove(); load(0); requestAnimationFrame(frame); });
 }
 </script>
